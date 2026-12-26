@@ -1,4 +1,5 @@
 import BattleshipsRules
+import CheckersRules
 import Foundation
 import GameCore
 import Observation
@@ -91,7 +92,7 @@ final class AppModel {
     func startLoopback() {
       let loopback = Loopback(me: me, games: games)
       self.loopback = loopback
-      session = loopback.host
+      session = loopback.mine
       loopback.start()
     }
   #endif
@@ -114,6 +115,7 @@ final class AppModel {
 @MainActor
 enum GameCatalog {
   static let definitions = [
-    GameDefinition(.battleships, rules: BattleshipsRules.self)
+    GameDefinition(.battleships, rules: BattleshipsRules.self),
+    GameDefinition(.checkers, rules: CheckersRules.self),
   ]
 }
