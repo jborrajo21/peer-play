@@ -72,6 +72,16 @@ struct ChessView: View {
       guard view.ending == nil, let move = notation.last else { return }
       AccessibilityNotification.Announcement("\(move). \(status(view))").post()
     }
+    .onChange(of: view.ending) {
+      // The opponent can end the game while a question is on screen.
+      selection = PathSelection()
+      promoting = []
+      isResigning = false
+    }
+    .onChange(of: view.drawOffer) { _, player in
+      guard player == match.me.other else { return }
+      AccessibilityNotification.Announcement("\(opponent) offers a draw").post()
+    }
     .confirmationDialog(
       "Promote to", isPresented: isPromoting, titleVisibility: .visible, presenting: promoting
     ) { moves in
