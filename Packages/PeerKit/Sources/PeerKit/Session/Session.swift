@@ -75,7 +75,7 @@ public final class Session {
   static let longestTick = Duration.milliseconds(500)
   private static let saveInterval = Duration.seconds(5)
 
-  private let me: PlayerIdentity
+  public let me: PlayerIdentity
   @ObservationIgnored private var lastFinished: FinishedMatch?
   @ObservationIgnored private var unsaved = Duration.zero
   private let configuration: Configuration

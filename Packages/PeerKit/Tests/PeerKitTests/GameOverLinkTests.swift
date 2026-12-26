@@ -1,5 +1,6 @@
 import BattleshipsRules
 import CheckersRules
+import ChessRules
 import Foundation
 import GameCore
 import Testing
@@ -81,6 +82,86 @@ func playMatchAndRematch<Rules: GameRules>(
       return cells.first.map { .fire($0) }
     }
     #expect(outcomes.count == 2)
+  }
+
+  @Test func chess() async throws {
+    let outcomes = try await playMatchAndRematch(.chess, ChessRules.self, dropAfter: 15) {
+      view, me, generator in
+      if view.timeControl == nil { return me == .host ? .chooseTime(.untimed) : nil }
+      guard view.turn == me, !view.legalMoves.isEmpty else { return nil }
+      // Random games are long, so players resign after a while.
+      if view.notation.count > 60 { return .resign }
+      return .move(view.legalMoves[generator.next(below: view.legalMoves.count)])
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S5-09: position, turn and clocks survive a disconnect and a host relaunch")
+  func chessResumes() async throws {
+    let meeting = Meeting()
+    let chess = [GameDefinition(.chess, rules: ChessRules.self)]
+    let identity = PlayerIdentity(id: UUID(), name: "Host")
+    var host = try Phone(.host, at: meeting, me: identity, definitions: chess)
+    let guest = try Phone(.guest, at: meeting, definitions: chess)
+    func match(_ phone: Phone) -> Match<ChessRules>? { phone.session.match as? Match<ChessRules> }
+    func connect() async throws {
+      try #require(
+        await eventually {
+          host.session.status == .connected && guest.session.status == .connected
+            && match(guest)?.view
+              == match(host).flatMap {
+                $0.rulesState.map { ChessRules.view(of: $0, for: .guest) }
+              }
+            && match(guest)?.view != nil
+        })
+    }
+    host.session.start()
+    guest.session.start()
+    try #require(await eventually { host.session.status == .connected })
+    host.session.startMatch(of: .chess)
+    try await connect()
+
+    match(host)?.play(.chooseTime(.fiveMinutes))
+    host.session.tick(.milliseconds(1_250))
+    for _ in 0..<3 {
+      for phone in [host, guest] {
+        try await connect()
+        let move = try #require(match(phone)?.view?.legalMoves.first)
+        match(phone)?.play(.move(move))
+        try #require(await eventually { match(phone)?.view?.turn != match(phone)?.me })
+        host.session.tick(.milliseconds(2_750))
+      }
+    }
+    let before = try #require(match(host)?.rulesState)
+    let view = try #require(match(host)?.view)
+    #expect(view.notation.count == 6)
+    #expect(view.clocks[.host] == .milliseconds(300_000 - 1_250 - 3 * 2_750))
+    #expect(view.clocks[.guest] == .milliseconds(300_000 - 3 * 2_750))
+
+    meeting.isBlocked = true
+    meeting.drop()
+    try #require(await eventually { host.session.status == .waiting })
+    host.session.tick(.seconds(60))
+    meeting.isBlocked = false
+    try await connect()
+    #expect(match(host)?.rulesState == before)
+
+    // The host app is killed and opened again from what it had saved.
+    let copy = host.folder.appendingPathExtension("copy")
+    try FileManager.default.copyItem(at: host.folder, to: copy)
+    meeting.isBlocked = true
+    meeting.drop()
+    host.session.leave()
+    #expect(await eventually { !meeting.isWaiting(.host) })
+    host = try Phone(
+      .host, at: meeting, me: identity, folder: copy, resume: true, definitions: chess)
+    #expect(match(host)?.rulesState == before)
+    host.session.start()
+    meeting.isBlocked = false
+    try await connect()
+    #expect(match(guest)?.view?.turn == view.turn)
+    #expect(match(guest)?.view?.clocks == view.clocks)
+    #expect(match(guest)?.view?.board == view.board)
   }
 
   @Test func checkers() async throws {

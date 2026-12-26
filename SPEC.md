@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **4**
+Current stage: **5**
 
 ## 1. How this spec works
 
@@ -37,7 +37,7 @@ It checks: formatting, compiler warnings as errors, forbidden APIs and imports, 
 4. Never weaken a criterion, an expected number, a coverage minimum or the validator to get a pass. If one looks wrong, stop and report it.
 5. Work on a branch named `stage-N`. Commit each time a criterion passes and the command does not exit 1.
 6. **Finishing a stage:** when the command exits 0, tick the stage's `[auto]` and `[gate]` boxes, commit, push the branch and open a PR. A subagent reviews it. Fix the real problems, run the full command again, and merge only on exit 0. Then start the next branch by increasing `Current stage` by one. Do not wait for `[device]` checks.
-7. When the Stage 11 PR is merged, stop and list every unticked `[device]` check.
+7. When the Stage 12 PR is merged, stop and list every unticked `[device]` check.
 8. Record every decision the owner has not made in `Decisions.md`. Ask the owner only about large, urgent ones, and keep working on whatever does not depend on the answer.
 
 Device checks queue up, and the validator lists them on every full run. Do the Stage 1 and 2 checks as early as possible: until then, nothing proves that the connection works on real phones, and every game depends on it. If one fails, fixing it comes before new work.
@@ -229,17 +229,17 @@ The host picks the first player at random for the first match, and the other pla
 - Untimed, 5-minute and 10-minute games. The host's clock is the real one; both pause on disconnect.
 - Threefold repetition, the 50-move rule and insufficient material are automatic draws.
 
-- [ ] S5-01 [auto] Move counts from the start at depths 1 to 4 are 20, 400, 8902 and 197281
-- [ ] S5-02 [auto] From r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - counts at depths 1 to 3 are 48, 2039 and 97862
-- [ ] S5-03 [auto] Castling is rejected out of, through and into check, and after the king or that rook has moved
-- [ ] S5-04 [auto] En passant works only on the next move, and is rejected when it exposes the king
-- [ ] S5-05 [auto] Promotion requires a choice and works for queen, rook, bishop and knight
-- [ ] S5-06 [auto] Checkmate, stalemate, threefold repetition, 50-move and insufficient-material positions each end correctly
-- [ ] S5-07 [auto] A draw offer can be accepted only by the opponent, and lapses when the opponent moves
-- [ ] S5-08 [auto] With an injected clock, time runs only for the side to move, reaching zero loses, and disconnecting pauses it
-- [ ] S5-09 [auto] After a disconnect and after a host relaunch, position, turn and clocks match the values before
-- [ ] S5-10 [auto] PGN export of three stored games matches the expected files exactly
-- [ ] S5-11 [auto] UI test: play a short checkmate that includes a promotion in loopback mode
+- [x] S5-01 [auto] Move counts from the start at depths 1 to 4 are 20, 400, 8902 and 197281
+- [x] S5-02 [auto] From r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - counts at depths 1 to 3 are 48, 2039 and 97862
+- [x] S5-03 [auto] Castling is rejected out of, through and into check, and after the king or that rook has moved
+- [x] S5-04 [auto] En passant works only on the next move, and is rejected when it exposes the king
+- [x] S5-05 [auto] Promotion requires a choice and works for queen, rook, bishop and knight
+- [x] S5-06 [auto] Checkmate, stalemate, threefold repetition, 50-move and insufficient-material positions each end correctly
+- [x] S5-07 [auto] A draw offer can be accepted only by the opponent, and lapses when the opponent moves
+- [x] S5-08 [auto] With an injected clock, time runs only for the side to move, reaching zero loses, and disconnecting pauses it
+- [x] S5-09 [auto] After a disconnect and after a host relaunch, position, turn and clocks match the values before
+- [x] S5-10 [auto] PGN export of three stored games matches the expected files exactly
+- [x] S5-11 [auto] UI test: play a short checkmate that includes a promotion in loopback mode
 - [ ] S5-12 [device] Two people play a 5-minute game offline with one phone locked midway, and the clocks resume correctly
 
 ## Stage 6: Liar's dice
@@ -361,3 +361,23 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S11-10 [auto] UI test: win one round, lose one round, and see the roles swap in loopback mode
 - [ ] S11-11 [device] Two people who have never seen the game finish the tutorial with no help from anyone else
 - [ ] S11-12 [device] Two people play one round in each role offline, using all four modules
+
+## Stage 12: Visual design
+
+**Goal:** every game looks like a popular minimalist game app, in light and dark mode. Requested by the owner after seeing the first games.
+
+- **Shared style:** one set of colours, spacing and controls for all games. The play area is centred and as large as the screen allows, with little empty space around it.
+- **Chess pieces:** large, solid and flat, in the style of chess.com. The artwork is our own, because theirs is copyrighted.
+- **Top right buttons:** "Drop connection" (debug builds only) and "Share the game" are icon buttons in the navigation bar, not links in the page.
+- **Chess moves:** the list is collapsed by default and opens with a tap.
+- **Battleships:** ships are drawn as ships instead of blocks, and hit marks are centred in their squares.
+
+- [ ] S12-01 [auto] UI test: in every game, the main play area is centred horizontally within 2 points and nothing covers it
+- [ ] S12-02 [auto] UI test: boards and grids are at least 92% of the screen width on the smallest and largest supported iPhone
+- [ ] S12-03 [auto] Chess pieces fill at least 80% of their square's height, except pawns, which fill at least 65%
+- [ ] S12-04 [auto] UI test: "Drop connection" and "Share the game" are buttons in the navigation bar's top right, and appear nowhere else
+- [ ] S12-05 [auto] UI test: the chess move list is hidden at first, and a tap shows and hides it
+- [ ] S12-06 [auto] Every colour in the shared style has a light and a dark value, and text and pieces reach 4.5:1 and 3:1 contrast in both
+- [ ] S12-07 [auto] Ships are drawn as one hull across all their squares in both directions, and hit marks are centred within 1 point
+- [ ] S12-08 [auto] UI test: every game screen is captured in light and dark mode, and at the largest text size no control is cut off
+- [ ] S12-09 [device] The owner looks at every game on a real iPhone in light and dark mode and accepts the design

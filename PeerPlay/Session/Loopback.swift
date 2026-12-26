@@ -1,6 +1,7 @@
 #if DEBUG
   import BattleshipsRules
   import CheckersRules
+  import ChessRules
   import Foundation
   import GameCore
   import PeerKit
@@ -93,6 +94,7 @@
       case let match as Match<BattleshipsRules>: play(match, battleships)
       case let match as Match<CheckersRules>:
         play(match) { view, me in view.turn == me ? view.legalMoves.first : nil }
+      case let match as Match<ChessRules>: play(match, chess)
       default: break
       }
     }
@@ -104,6 +106,20 @@
         let move = choose(view, match.me)
       else { return }
       match.play(move)
+    }
+
+    /// Helps white promote a pawn: see ChessUITests.
+    private static func chess(
+      _ view: ChessRules.PlayerView, _ me: Player
+    ) -> ChessRules.Move? {
+      if view.timeControl == nil { return me == .host ? .chooseTime(.untimed) : nil }
+      guard view.turn == me else { return nil }
+      let script = ["a7a5", "d7d6", "g8f6", "c7c5", "b7b6", "b8a6", "h7h6"]
+      let index = view.notation.count / 2
+      let planned = view.legalMoves.first {
+        index < script.count && $0.from.name + $0.to.name == script[index]
+      }
+      return (planned ?? view.legalMoves.first).map { .move($0) }
     }
 
     /// One ship per row from the left edge, then shots from the bottom right.
