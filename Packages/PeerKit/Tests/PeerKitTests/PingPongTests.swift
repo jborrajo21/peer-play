@@ -102,6 +102,7 @@ private struct Hall {
     for point in 1...10 {
       let server: Player = (point - 1) / 2 % 2 == 0 ? .guest : .host
       #expect(hall.matches.allSatisfy { $0.isServing == ($0.me == server) })
+      #expect(hall.matches.allSatisfy { $0.isOpponentServing == ($0.me != server) })
       try await hall.playPoint(losing: .guest)
       #expect(hall.matches.allSatisfy { $0.score.of(.host) == point && $0.outcome == nil })
       try await hall.untilReady()
