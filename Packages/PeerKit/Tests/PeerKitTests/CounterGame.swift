@@ -71,6 +71,7 @@ final class Meeting {
   /// When set, the next connection breaks at this message.
   var breakAt: Int?
   private(set) var connections = 0
+  var delay: @Sendable () -> Duration = { .zero }
   private(set) var ends: [FakeTransport] = []
   private let mute = OSAllocatedUnfairLock(initialState: false)
   var isMuted: Bool {
@@ -107,7 +108,7 @@ final class Meeting {
 
   private func meet() {
     guard !isBlocked, waiting.count == 2 else { return }
-    let (host, guest) = FakeTransport.pair()
+    let (host, guest) = FakeTransport.pair(delay: delay)
     ends = [host, guest]
     connections += 1
     let remaining = OSAllocatedUnfairLock(initialState: breakAt ?? .max)

@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **8**
+Current stage: **9**
 
 ## 1. How this spec works
 
@@ -305,13 +305,13 @@ The host picks the first player at random for the first match, and the other pla
 - The phone that owns the puck reports goals; the host keeps score. First to 7. After a disconnect, the puck resets to the centre and the score stays.
 - Every iPhone uses the same logical play area, letterboxed.
 
-- [ ] S9-01 [auto] Applying the handoff transform twice returns the original position and velocity
-- [ ] S9-02 [auto] Duplicate and old handoff IDs are ignored
-- [ ] S9-03 [auto] Over FakeTransport with 0 to 200 ms delay, after 200 crossings exactly one puck exists, and never two at any step
-- [ ] S9-04 [auto] At maximum puck and paddle speed, 10,000 seeded collisions never pass through a paddle or wall
-- [ ] S9-05 [auto] Each goal scores once for the correct player, and the seventh ends the match
-- [ ] S9-06 [auto] A disconnect at any moment, including during a handoff, leaves one centred puck and the same score
-- [ ] S9-07 [auto] The logical play area is the same size on the smallest and largest supported iPhone
+- [x] S9-01 [auto] Applying the handoff transform twice returns the original position and velocity
+- [x] S9-02 [auto] Duplicate and old handoff IDs are ignored
+- [x] S9-03 [auto] Over FakeTransport with 0 to 200 ms delay, after 200 crossings exactly one puck exists, and never two at any step
+- [x] S9-04 [auto] At maximum puck and paddle speed, 10,000 seeded collisions never pass through a paddle or wall
+- [x] S9-05 [auto] Each goal scores once for the correct player, and the seventh ends the match
+- [x] S9-06 [auto] A disconnect at any moment, including during a handoff, leaves one centred puck and the same score
+- [x] S9-07 [auto] The logical play area is the same size on the smallest and largest supported iPhone
 - [ ] S9-08 [device] Two iPhones of different sizes make 200 crossings with no lost or duplicated puck, counted by an on-screen debug counter
 - [ ] S9-09 [device] Two people finish a match on phones of different sizes, swap phones, and finish another
 
