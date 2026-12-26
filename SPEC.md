@@ -229,17 +229,17 @@ The host picks the first player at random for the first match, and the other pla
 - Untimed, 5-minute and 10-minute games. The host's clock is the real one; both pause on disconnect.
 - Threefold repetition, the 50-move rule and insufficient material are automatic draws.
 
-- [ ] S5-01 [auto] Move counts from the start at depths 1 to 4 are 20, 400, 8902 and 197281
-- [ ] S5-02 [auto] From r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - counts at depths 1 to 3 are 48, 2039 and 97862
-- [ ] S5-03 [auto] Castling is rejected out of, through and into check, and after the king or that rook has moved
-- [ ] S5-04 [auto] En passant works only on the next move, and is rejected when it exposes the king
-- [ ] S5-05 [auto] Promotion requires a choice and works for queen, rook, bishop and knight
-- [ ] S5-06 [auto] Checkmate, stalemate, threefold repetition, 50-move and insufficient-material positions each end correctly
-- [ ] S5-07 [auto] A draw offer can be accepted only by the opponent, and lapses when the opponent moves
-- [ ] S5-08 [auto] With an injected clock, time runs only for the side to move, reaching zero loses, and disconnecting pauses it
-- [ ] S5-09 [auto] After a disconnect and after a host relaunch, position, turn and clocks match the values before
-- [ ] S5-10 [auto] PGN export of three stored games matches the expected files exactly
-- [ ] S5-11 [auto] UI test: play a short checkmate that includes a promotion in loopback mode
+- [x] S5-01 [auto] Move counts from the start at depths 1 to 4 are 20, 400, 8902 and 197281
+- [x] S5-02 [auto] From r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - counts at depths 1 to 3 are 48, 2039 and 97862
+- [x] S5-03 [auto] Castling is rejected out of, through and into check, and after the king or that rook has moved
+- [x] S5-04 [auto] En passant works only on the next move, and is rejected when it exposes the king
+- [x] S5-05 [auto] Promotion requires a choice and works for queen, rook, bishop and knight
+- [x] S5-06 [auto] Checkmate, stalemate, threefold repetition, 50-move and insufficient-material positions each end correctly
+- [x] S5-07 [auto] A draw offer can be accepted only by the opponent, and lapses when the opponent moves
+- [x] S5-08 [auto] With an injected clock, time runs only for the side to move, reaching zero loses, and disconnecting pauses it
+- [x] S5-09 [auto] After a disconnect and after a host relaunch, position, turn and clocks match the values before
+- [x] S5-10 [auto] PGN export of three stored games matches the expected files exactly
+- [x] S5-11 [auto] UI test: play a short checkmate that includes a promotion in loopback mode
 - [ ] S5-12 [device] Two people play a 5-minute game offline with one phone locked midway, and the clocks resume correctly
 
 ## Stage 6: Liar's dice

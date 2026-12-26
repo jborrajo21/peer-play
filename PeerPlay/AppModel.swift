@@ -1,5 +1,6 @@
 import BattleshipsRules
 import CheckersRules
+import ChessRules
 import Foundation
 import GameCore
 import Observation
@@ -117,5 +118,6 @@ enum GameCatalog {
   static let definitions = [
     GameDefinition(.battleships, rules: BattleshipsRules.self),
     GameDefinition(.checkers, rules: CheckersRules.self),
+    GameDefinition(.chess, rules: ChessRules.self),
   ]
 }

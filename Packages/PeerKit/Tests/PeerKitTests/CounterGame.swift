@@ -136,14 +136,15 @@ final class Phone {
   init(
     _ role: Player, at meeting: Meeting, me: PlayerIdentity? = nil, folder: URL? = nil,
     resume: Bool = false, id: UUID? = nil, first: Player = .host,
-    tickInterval: Duration = .seconds(3_600), games: [Game] = [.checkers]
+    tickInterval: Duration = .seconds(3_600), games: [Game] = [.checkers],
+    definitions: [GameDefinition]? = nil
   ) throws {
     let folder =
       folder ?? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     self.folder = folder
     let me = me ?? PlayerIdentity(id: UUID(), name: role.rawValue)
     var configuration = Session.Configuration(
-      games: games.map { GameDefinition($0, rules: CounterRules.self) },
+      games: definitions ?? games.map { GameDefinition($0, rules: CounterRules.self) },
       store: SessionStore(folder: folder), tallies: TallyStore(folder: folder),
       connect: { try await meeting.connect(role) })
     configuration.retryDelay = .milliseconds(1)
