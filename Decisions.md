@@ -20,3 +20,10 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Reactor | Level module accepts 3 degrees either side | The plan gave no tolerance |
 | Tallies | Opponents are recognised by a random ID, not by name; co-op games have no tally | A name change keeps the history |
 | Quality | Coverage minimums: GameCore 90%, PeerKit 80% | Rules are easy to cover; networking is harder |
+
+## Stage 0
+
+| Area | Decision | Why |
+|---|---|---|
+| Randomness | Our own shuffle and range code, not the Swift standard library's | The library's algorithms may differ between iOS versions, so two phones could disagree |
+| Bundle ID | `io.github.jborrajo21.PeerPlay` | Follows the public repo name; change it before first installing on a phone if you prefer another |
