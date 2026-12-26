@@ -127,5 +127,6 @@ enum GameCatalog {
     GameDefinition(.poker, rules: PokerRules.self),
     .airHockey,
     .tiltMaze,
+    .reactor(),
   ]
 }

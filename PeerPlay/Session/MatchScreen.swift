@@ -124,6 +124,8 @@ struct MatchView: View {
         AirHockeyView(match: match, opponent: session.opponentName)
       case let match as TiltMazeMatch:
         TiltMazeView(match: match, opponent: session.opponentName)
+      case let match as ReactorMatch:
+        ReactorView(match: match, opponent: session.opponentName)
       default:
         ProgressView()
       }
