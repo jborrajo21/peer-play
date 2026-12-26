@@ -115,9 +115,18 @@ func turns() throws {
   #expect(state.turn == .guest)
 }
 
-@Test("S3-04: leak test, unhit host cells never affect the guest's view")
+/// Every place where a ship of this length fits on the board.
+private func placements(of length: Int) -> [Ship] {
+  Cell.all.flatMap { cell in
+    [true, false].map { Ship(origin: cell, length: length, isVertical: $0) }
+  }.filter { $0.cells.allSatisfy(\.isOnBoard) }
+}
+
+@Test("S3-04: leak test, the guest's view depends only on what its shots revealed")
 func leaks() throws {
   var compared = 0
+  var positionsWithSeveralSunk = 0
+  var movedHitShips = 0
   for seed in 0..<1_000 {
     var generator = SplitMix64(seed: UInt64(seed))
     var state = Rules.initial(seed: 0, firstPlayer: .guest)
@@ -125,39 +134,67 @@ func leaks() throws {
     try Rules.apply(.placeFleet(fleet), by: .host, to: &state)
     try Rules.apply(.placeFleet(Fleet.random(using: &generator)), by: .guest, to: &state)
 
-    // Play some shots, keeping the game unfinished.
-    var cells = [Player.host: Cell.all, .guest: Cell.all]
-    generator.shuffle(&cells[.host]!)
-    generator.shuffle(&cells[.guest]!)
-    for _ in 0..<generator.next(below: 60) where Rules.outcome(of: state) == nil {
+    // The guest knows where to aim half of the time, so that ships are hit and sunk.
+    let targets = Set(fleet.flatMap(\.cells))
+    for _ in 0..<generator.next(below: 50) where Rules.outcome(of: state) == nil {
       let player = state.turn
-      try Rules.apply(.fire(cells[player]!.removeLast()), by: player, to: &state)
+      var cells = Cell.all.filter { !state.shots[player]!.contains($0) }
+      generator.shuffle(&cells)
+      let aimed = player == .guest && generator.next(below: 2) == 0
+      let cell = (aimed ? cells.first(where: targets.contains) : nil) ?? cells[0]
+      try Rules.apply(.fire(cell), by: player, to: &state)
     }
     guard Rules.outcome(of: state) == nil else { continue }
     let view = try encoded(Rules.view(of: state, for: .guest))
 
-    // Move every ship that was never hit, and change the order they were placed in.
+    // Other fleets that would have answered every shot in the same way: the sunk ships stay,
+    // and the rest go anywhere that explains the same hits and misses without sinking.
     let shots = Set(state.shots[.guest]!)
-    for _ in 0..<20 {
-      var other = fleet
-      for index in other.indices where shots.isDisjoint(with: other[index].cells) {
-        let isVertical = generator.next(below: 2) == 0
-        other[index] = Ship(
-          origin: Cell(x: generator.next(below: 10), y: generator.next(below: 10)),
-          length: other[index].length, isVertical: isVertical)
+    let sunk = fleet.filter { shots.isSuperset(of: $0.cells) }
+    let afloat = fleet.filter { !shots.isSuperset(of: $0.cells) }
+    let openHits = shots.intersection(afloat.flatMap(\.cells))
+    let misses = shots.subtracting(targets)
+    if sunk.count > 1 { positionsWithSeveralSunk += 1 }
+    let choices = afloat.map { ship in
+      placements(of: ship.length).filter {
+        misses.isDisjoint(with: $0.cells) && !shots.isSuperset(of: $0.cells)
       }
+    }
+    for _ in 0..<60 {
+      var other = sunk + choices.map { $0[generator.next(below: $0.count)] }
+      guard Fleet.isValid(other),
+        shots.intersection(other.dropFirst(sunk.count).flatMap(\.cells)) == openHits
+      else { continue }
+      if !openHits.isEmpty { movedHitShips += 1 }
       generator.shuffle(&other)
-      let isSameToTheGuest =
-        Fleet.isValid(other)
-        && shots.intersection(other.flatMap(\.cells)) == shots.intersection(fleet.flatMap(\.cells))
-      guard isSameToTheGuest, other != fleet else { continue }
       var changed = state
       changed.fleets[.host] = other
       #expect(try encoded(Rules.view(of: changed, for: .guest)) == view)
       compared += 1
     }
+    // The order in which ships were placed is not public either.
+    var reordered = state
+    reordered.fleets[.host] = fleet.reversed()
+    #expect(try encoded(Rules.view(of: reordered, for: .guest)) == view)
   }
+  // The test means little unless it covered the interesting cases.
   #expect(compared >= 1_000)
+  #expect(positionsWithSeveralSunk >= 100)
+  #expect(movedHitShips >= 100)
+}
+
+@Test func damagedShipsDoNotCrash() {
+  for value in [Int.max, .min, -1] {
+    let ship = Ship(origin: Cell(x: value, y: value), length: value, isVertical: false)
+    #expect(ship.cells.count <= Cell.boardSize)
+    #expect(Ship(origin: ship.origin, length: 5, isVertical: true).cells.count == 5)
+  }
+}
+
+@Test(arguments: Player.allCases) func theFirstPlayerFiresFirst(first: Player) throws {
+  let state = try started(first: first)
+  #expect(Rules.view(of: state, for: .host).turn == first)
+  expectRefused(.fire(Cell(x: 0, y: 0)), by: first.other, in: state)
 }
 
 @Test("S3-05: 1,000 random games all finish with one winner")

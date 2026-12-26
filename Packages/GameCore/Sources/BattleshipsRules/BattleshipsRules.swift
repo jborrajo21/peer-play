@@ -33,8 +33,6 @@ public enum BattleshipsRules: GameRules {
     public let turn: Player
     /// The other fleet, once the game is over.
     public let revealedFleet: [Ship]?
-
-    public var isPlacing: Bool { myFleet.isEmpty || !opponentIsReady }
   }
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {

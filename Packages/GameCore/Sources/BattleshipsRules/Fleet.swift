@@ -34,10 +34,10 @@ public struct Ship: Codable, Equatable, Sendable {
   }
 
   public var cells: [Cell] {
-    // The length may come from the other phone, so it can be anything.
+    // Ships can come from the other phone, so the numbers can be anything.
     (0..<max(0, min(length, Cell.boardSize))).map {
       isVertical
-        ? Cell(x: origin.x, y: origin.y + $0) : Cell(x: origin.x + $0, y: origin.y)
+        ? Cell(x: origin.x, y: origin.y &+ $0) : Cell(x: origin.x &+ $0, y: origin.y)
     }
   }
 }
@@ -47,7 +47,6 @@ public enum Fleet {
 
   public static func isValid(_ ships: [Ship]) -> Bool {
     guard ships.map(\.length).sorted(by: >) == lengths,
-      // Checked first so that the additions in `cells` cannot overflow.
       ships.allSatisfy(\.origin.isOnBoard)
     else { return false }
     let cells = ships.flatMap(\.cells)
