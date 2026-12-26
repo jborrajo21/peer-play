@@ -17,11 +17,21 @@ final class LiarsDiceUITests: XCTestCase {
     let dice = app.descendants(matching: .any)["my-dice"].firstMatch
     XCTAssertTrue(dice.waitForExistence(timeout: 10))
     XCTAssertEqual(dice.value as? String, "covered")
+    // Let the roll button finish fading first.
+    _ = roll.waitForNonExistence(timeout: 5)
+    var covered = dice.screenshot().pngRepresentation
+    for _ in 0..<20 {
+      let next = dice.screenshot().pngRepresentation
+      if next == covered { break }
+      covered = next
+    }
     var valueWhileHeld: String?
+    var pictureWhileHeld: Data?
     var screenshot: XCUIScreenshot?
     let timer = Timer(timeInterval: 1.5, repeats: false) { _ in
       MainActor.assumeIsolated {
         valueWhileHeld = dice.value as? String
+        pictureWhileHeld = dice.screenshot().pngRepresentation
         screenshot = XCUIScreen.main.screenshot()
       }
     }
@@ -30,6 +40,14 @@ final class LiarsDiceUITests: XCTestCase {
     if let screenshot { keep(screenshot, named: "Holding dice") }
     XCTAssertEqual(valueWhileHeld, "1, 1, 2, 2, 5")
     XCTAssertEqual(dice.value as? String, "covered")
+    // The picture changes too, and changes back.
+    XCTAssertNotNil(pictureWhileHeld)
+    let settled = covered
+    XCTAssertNotEqual(pictureWhileHeld, settled)
+    let isCoveredAgain = NSPredicate { _, _ in
+      MainActor.assumeIsolated { dice.screenshot().pngRepresentation == settled }
+    }
+    wait(for: [expectation(for: isCoveredAgain, evaluatedWith: nil)], timeout: 10)
 
     let result = app.staticTexts["result"]
     let call = app.buttons["Call liar"]
@@ -50,5 +68,29 @@ final class LiarsDiceUITests: XCTestCase {
     }
     XCTAssertTrue(result.exists)
     XCTAssertFalse(roll.exists)
+  }
+
+  @MainActor
+  func test_thePageScrollsFromTheDice() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-loopback", "-seed", "42", "-UIPreferredContentSizeCategoryName",
+      "UICTContentSizeCategoryAccessibilityXXXL",
+    ]
+    app.launch()
+    let game = app.buttons["game-liarsDice"]
+    XCTAssertTrue(game.waitForExistence(timeout: 20))
+    for _ in 0..<5 where !game.isHittable { app.swipeUp() }
+    game.tap()
+    let roll = app.buttons["roll"]
+    XCTAssertTrue(roll.waitForExistence(timeout: 10))
+    roll.tap()
+    let dice = app.descendants(matching: .any)["my-dice"].firstMatch
+    XCTAssertTrue(dice.waitForExistence(timeout: 10))
+    let before = dice.frame.minY
+    let start = dice.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+    start.press(
+      forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
+    XCTAssertLessThan(dice.frame.minY, before - 50)
   }
 }
