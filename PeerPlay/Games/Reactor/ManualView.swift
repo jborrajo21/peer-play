@@ -72,7 +72,6 @@ struct ManualView: View {
       .accessibilityIdentifier("expert-key")
     }
     .sensoryFeedback(.impact, trigger: presses)
-    .accessibilityIdentifier("manual")
   }
 }
 
