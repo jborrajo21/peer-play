@@ -79,6 +79,49 @@ private func listen(code: PairingCode) async throws -> (PeerHost, NWEndpoint) {
     await guest.close()
   }
 
+  @Test func aConnectionNobodyTakesIsClosed() async throws {
+    var host: PeerHost? = try await { try await listen(code: code) }().0
+    let port = try #require(host?.port)
+    let guest = try await PeerConnector.connect(
+      to: .hostPort(host: "127.0.0.1", port: port), code: code, timeout: .seconds(5))
+    host?.stop()
+    host = nil
+    var last: TransportEvent?
+    for await event in guest.events { last = event }
+    #expect(last != nil)
+  }
+
+  @Test func aGoodbyeIsReadEvenWhileSending() async throws {
+    let (host, endpoint) = try await listen(code: code)
+    defer { host.stop() }
+    var accepted = host.events.makeAsyncIterator()
+    for _ in 0..<20 {
+      let guest = PeerLink(
+        transport: try await PeerConnector.connect(to: endpoint, code: code, timeout: .seconds(5)),
+        sessionID: UUID())
+      guard case .connected(let transport) = await accepted.next() else {
+        Issue.record("not accepted")
+        return
+      }
+      let link = PeerLink(transport: transport, sessionID: UUID())
+      try await link.start()
+      try await guest.start()
+      let sender = Task {
+        while (try? await link.send(.event, payload: Data(count: 2_000))) != nil {
+          await Task.yield()
+        }
+      }
+      for await event in guest.events {
+        if case .message = event { break }
+      }
+      await guest.close()
+      var last: PeerLinkEvent?
+      for await event in link.events { last = event }
+      #expect(last == .closed(nil))
+      await sender.value
+    }
+  }
+
   @Test func connectingToNothingTimesOut() async throws {
     let (host, endpoint) = try await listen(code: code)
     host.stop()
@@ -112,6 +155,8 @@ private func listen(code: PairingCode) async throws -> (PeerHost, NWEndpoint) {
   @Test func deniedPermissionHasItsOwnError() {
     #expect(PeerError(.dns(-65570)) == .permissionDenied)
     #expect(PeerError(.posix(.ENETDOWN)) != .permissionDenied)
+    #expect(PeerError(.tls(errSSLPeerBadRecordMac)) == .wrongCode)
+    #expect(PeerError(.tls(errSSLClosedAbort)) != .wrongCode)
   }
 
   @Test func pairingCodesAreSixDigits() {

@@ -42,11 +42,17 @@ enum PeerParameters {
 }
 
 extension PeerError {
+  /// What either phone sees when the two derived different keys.
+  private static let keyMismatches = [
+    errSSLPeerBadRecordMac, errSSLPeerDecryptionFail, errSSLPeerDecryptError, errSSLBadRecordMac,
+    errSSLDecryptionFail,
+  ]
+
   init(_ error: NWError) {
     switch error {
     case .dns(let code) where code == DNSServiceErrorType(kDNSServiceErr_PolicyDenied):
       self = .permissionDenied
-    case .tls:
+    case .tls(let status) where Self.keyMismatches.contains(status):
       self = .wrongCode
     default:
       self = .network(String(describing: error))

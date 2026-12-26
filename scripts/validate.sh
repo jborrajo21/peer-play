@@ -101,7 +101,6 @@ if [ ${#SOURCES[@]} -gt 0 ] && [ -n "$(swift_files "${SOURCES[@]}" | head -1)" ]
   check_absent "Network framework is used only in PeerKit" \
     "$(scan 'import (struct |class |enum |protocol |func )?Network([^A-Za-z]|$)' "${SOURCES[@]}" | grep -v '^Packages/PeerKit/')"
   check_absent "no disabled, skipped or known-failing tests" \
-    \
     "$(scan '\.disabled\(|XCTSkip|withKnownIssue|XCTExpectFailure' "${SOURCES[@]}" | grep -E '^[^:]*Tests/')"
 fi
 

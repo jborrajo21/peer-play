@@ -8,6 +8,7 @@ public struct NearbyHost: Hashable, Identifiable, Sendable {
 }
 
 public enum PeerBrowserEvent: Sendable {
+  case ready
   case found([NearbyHost])
   case failed(PeerError)
 }
@@ -29,7 +30,11 @@ public final class PeerBrowser: Sendable {
   public func start() {
     browser.stateUpdateHandler = { [continuation] state in
       switch state {
-      case .waiting(let error), .failed(let error):
+      case .ready: continuation.yield(.ready)
+      case .waiting(let error):
+        // Anything else may pass, for example while the network changes.
+        if PeerError(error) == .permissionDenied { continuation.yield(.failed(.permissionDenied)) }
+      case .failed(let error):
         continuation.yield(.failed(PeerError(error)))
       case .cancelled: continuation.finish()
       default: break
