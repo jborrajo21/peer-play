@@ -37,9 +37,9 @@ struct BoardView<Piece: View>: View {
     } label: {
       ZStack {
         Rectangle().fill(.palette(isDark ? .boardDark : .boardLight))
-        if lastMove.contains(square) { Rectangle().fill(Color.yellow.opacity(0.45)) }
+        if lastMove.contains(square) { Rectangle().fill(.palette(.highlight).opacity(0.6)) }
         if selected == square {
-          Rectangle().fill(Color.yellow.opacity(0.6))
+          Rectangle().fill(.palette(.highlight))
           Rectangle().strokeBorder(.palette(.accent), lineWidth: 3)
         }
         piece(square)

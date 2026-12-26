@@ -28,6 +28,25 @@ public final class AirHockeyMatch: AnyMatch {
     case puck(Handoff)
     /// The puck went into the sender's own goal.
     case goal(round: Int)
+    /// Where things are on the sender's half. Only for showing, and never for deciding.
+    case motion(Motion)
+  }
+
+  private struct Motion: Codable {
+    let round: Int
+    let paddle: Vector
+    let puck: Vector?
+    let velocity: Vector
+
+    var isPossible: Bool {
+      [paddle, puck ?? .zero, velocity].allSatisfy { $0.x.isFinite && $0.y.isFinite }
+    }
+  }
+
+  /// The other half of the table, as last heard from the other phone, in its own positions.
+  private struct FarSide {
+    var paddle = Vector(0.5, HockeyTable.depth * 0.8)
+    var puck: HockeyTable.Puck?
   }
 
   public let id: UUID
@@ -47,6 +66,8 @@ public final class AirHockeyMatch: AnyMatch {
   @ObservationIgnored private(set) var isRoundOver = false
   @ObservationIgnored private var round: Round
   @ObservationIgnored private var ledger = HandoffLedger()
+  @ObservationIgnored private var farSide = FarSide()
+  @ObservationIgnored private var sinceMotion = 0.0
   @ObservationIgnored private let channel: MatchChannel
 
   /// A new match, on either phone.
@@ -72,15 +93,32 @@ public final class AirHockeyMatch: AnyMatch {
   public func disconnected() {
     // A handoff on its way may be lost, so nobody can know where the puck is.
     table.puck = nil
+    farSide.puck = nil
     if me == .host { channel.save() }
   }
 
   /// Time passes in `advance` instead, once per frame.
   public func tick(_ elapsed: Duration) {}
 
+  /// Where the puck is on the whole table, on which the other half has negative `y`.
+  ///
+  /// The phone with the puck knows. The other one shows what it last heard, moved on by the
+  /// puck's speed.
+  public var visiblePuck: Vector? {
+    table.puck?.position ?? farSide.puck.map { Self.turned($0.position) }
+  }
+
+  /// The other player's paddle on the whole table.
+  public var opponentPaddle: Vector { Self.turned(farSide.paddle) }
+
+  /// The same place as the other player sees it.
+  private static func turned(_ position: Vector) -> Vector { Vector(1 - position.x, -position.y) }
+
   /// Moves everything on this phone. Call once per frame.
   public func advance(by seconds: Double, paddleTo target: Vector) {
     guard outcome == nil else { return }
+    farSide.puck?.move(for: seconds)
+    defer { sendMotion(after: seconds) }
     let event = table.advance(by: seconds, paddleTo: target)
     if table.hits != hits { hits = table.hits }
     switch event {
@@ -89,6 +127,10 @@ public final class AirHockeyMatch: AnyMatch {
       crossings += 1
       handoffsSent += 1
       send(.puck(handoff))
+      // Shown at once, until the other phone tells more.
+      let arriving = handoff.mirrored
+      farSide.puck = .init(
+        position: Vector(arriving.x, 0), velocity: Vector(arriving.vx, arriving.vy))
     case .goal where me == .host: scoreGoal(for: .guest)
     case .goal:
       isRoundOver = true
@@ -104,6 +146,14 @@ public final class AirHockeyMatch: AnyMatch {
       guard outcome == nil, table.puck == nil, try ledger.accept(handoff) else { return }
       crossings += 1
       table.receive(handoff.mirrored)
+      farSide.puck = nil
+    case (.motion(let motion), _):
+      guard motion.isPossible else { throw PeerError.malformedMessage }
+      guard motion.round == round.number, outcome == nil else { return }
+      farSide.paddle = HockeyTable.onTable(motion.paddle)
+      // Without a puck, the message was sent before the puck got there.
+      guard table.puck == nil, let puck = motion.puck else { return }
+      farSide.puck = .init(position: HockeyTable.onTable(puck), velocity: motion.velocity)
     case (.goal(let number), .host):
       // Only the phone with the puck can report a goal, and only once a round.
       guard number == round.number, table.puck == nil, outcome == nil else { return }
@@ -142,13 +192,34 @@ public final class AirHockeyMatch: AnyMatch {
     isRoundOver = false
     (score, outcome) = (round.score, round.outcome)
     let hasPuck = outcome == nil && round.server == me
-    table.puck = hasPuck ? .init(position: HockeyTable.centre) : nil
+    let puck = HockeyTable.Puck(position: HockeyTable.centre)
+    table.puck = hasPuck ? puck : nil
+    farSide.puck = hasPuck || outcome != nil ? nil : puck
     if outcome != nil { channel.outcomeChanged() }
+  }
+
+  /// About 60 times a second.
+  private func sendMotion(after seconds: Double) {
+    sinceMotion += seconds
+    guard sinceMotion >= 1.0 / 65, outcome == nil else { return }
+    sinceMotion = 0
+    send(
+      .motion(
+        Motion(
+          round: round.number, paddle: table.paddle, puck: table.puck?.position,
+          velocity: table.puck?.velocity ?? .zero)))
   }
 
   private func send(_ message: Message) {
     guard let data = try? JSONEncoder().encode(message) else { return }
     channel.send(.event, data)
+  }
+}
+
+extension HockeyTable.Puck {
+  /// Along its way for a moment, but not off the table.
+  fileprivate mutating func move(for seconds: Double) {
+    position = HockeyTable.onTable(position + velocity * min(max(0, seconds), 0.1))
   }
 }
 

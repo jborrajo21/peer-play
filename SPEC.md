@@ -370,6 +370,8 @@ The host picks the first player at random for the first match, and the other pla
 - **Chess pieces:** large, solid and flat, in the style of chess.com. The artwork is our own, because theirs is copyrighted.
 - **Top right buttons:** "Drop connection" (debug builds only) and "Share the game" are icon buttons in the navigation bar, not links in the page.
 - **Chess moves:** the list is collapsed by default and opens with a tap.
+- **Chess colours:** our own board colours, not those of chess.com.
+- **Air hockey:** each phone shows the whole table with both players, its own side at the bottom. This replaces the half table of Stage 9. The phone with the puck still decides where it is; positions are sent only to show them.
 - **Battleships:** ships are drawn as ships instead of blocks, and hit marks are centred in their squares.
 
 - [ ] S12-01 [auto] UI test: in every game, the main play area is centred horizontally within 2 points and nothing covers it
@@ -380,4 +382,5 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S12-06 [auto] Every colour in the shared style has a light and a dark value, and text and pieces reach 4.5:1 and 3:1 contrast in both
 - [ ] S12-07 [auto] Ships are drawn as one hull across all their squares in both directions, and hit marks are centred within 1 point
 - [ ] S12-08 [auto] UI test: every game screen is captured in light and dark mode, and at the largest text size no control is cut off
+- [ ] S12-10 [auto] Each phone shows the other player's paddle and the puck where they are on the other phone, with one puck at most, and shown positions never change the game
 - [ ] S12-09 [device] The owner looks at every game on a real iPhone in light and dark mode and accepts the design

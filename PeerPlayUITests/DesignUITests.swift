@@ -36,7 +36,9 @@ final class DesignUITests: XCTestCase {
       for _ in 0..<8 where !first.isHittable { app.swipeUp(velocity: .slow) }
       first.tap()
     }
-    XCTAssertTrue(playArea(app).waitForExistence(timeout: 10), game)
+    _ = playArea(app).waitForExistence(timeout: 5)
+    for _ in 0..<4 where !playArea(app).exists { app.swipeUp(velocity: .slow) }
+    XCTAssertTrue(playArea(app).exists, game)
     if game == "battleships" {
       XCTAssertTrue(app.buttons["Ready"].waitForNonExistence(timeout: 10))
       XCTAssertTrue(

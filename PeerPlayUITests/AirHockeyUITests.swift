@@ -14,9 +14,9 @@ final class AirHockeyUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["You 0 – 0 Robin"].exists)
     keepScreenshot("Air hockey")
 
-    // The puck starts at the top. Hit it over the edge; Robin sends it back.
-    let below = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-    let top = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+    // The puck starts at the centre line. Hit it over; Robin sends it back.
+    let below = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+    let top = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     below.press(forDuration: 0.3, thenDragTo: top)
     let crossings = app.staticTexts["crossings"]
     let isBack = NSPredicate { _, _ in

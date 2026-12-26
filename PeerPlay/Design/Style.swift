@@ -4,9 +4,9 @@ import SwiftUI
 enum Palette: String, CaseIterable {
   case background, surface, line
   case text, secondaryText, accent, onAccent, warning
-  case boardLight, boardDark, whitePiece, blackPiece
+  case boardLight, boardDark, highlight, whitePiece, blackPiece
   case sea, shipHull, shipDeck, hit, onHit
-  case table, puck, wall, gate, exit
+  case table, puck, opponent, wall, gate, exit
   case cover, onCover
 
   /// Written as 0xRRGGBB.
@@ -20,8 +20,9 @@ enum Palette: String, CaseIterable {
     case .accent: (0x2B5BD7, 0x8FB2FF)
     case .onAccent: (0xFFFFFF, 0x101B33)
     case .warning: (0xB3261E, 0xFF8A80)
-    case .boardLight: (0xEDEDD5, 0xC9CBB0)
-    case .boardDark: (0x759656, 0x5F7D47)
+    case .boardLight: (0xE6EAF3, 0xC6CEDF)
+    case .boardDark: (0x6B84B0, 0x5B74A3)
+    case .highlight: (0xF4A261, 0xE8935A)
     case .whitePiece: (0xFAFAFA, 0xF4F4F2)
     case .blackPiece: (0x2B2A29, 0x232221)
     case .sea: (0xCFE1F0, 0x22384D)
@@ -31,6 +32,7 @@ enum Palette: String, CaseIterable {
     case .onHit: (0xFFFFFF, 0xFFFFFF)
     case .table: (0xE7EDF6, 0x20262F)
     case .puck: (0x1D2126, 0xF1F0EC)
+    case .opponent: (0xC2412D, 0xFF8F78)
     case .wall: (0x3B4452, 0xC3CAD5)
     case .gate: (0xB4540A, 0xFFB061)
     case .exit: (0x1F7A3D, 0x6FD08C)

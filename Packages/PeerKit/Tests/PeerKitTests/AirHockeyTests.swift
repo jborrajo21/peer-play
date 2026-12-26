@@ -245,4 +245,74 @@ private struct Rink {
       #expect(throws: PeerError.self) { try restore(number, host, guest) }
     }
   }
+
+  @Test("S12-10: each phone shows the other half as it is there, and always at most one puck")
+  func wholeTable() async throws {
+    let rink = try await Rink { .milliseconds(3) }
+    func turned(_ position: Vector) -> Vector { Vector(1 - position.x, -position.y) }
+    var shown = 0
+    var problem: String?
+    try #require(
+      await eventually(within: .seconds(60)) {
+        for match in rink.matches { rink.play(match) }
+        for (match, other) in zip(rink.matches, rink.matches.reversed()) {
+          guard match.roundNumber == other.roundNumber, !match.isRoundOver, !other.isRoundOver
+          else { continue }
+          // Never both an own puck and a far one: the own one is what is shown.
+          if let puck = match.table.puck, match.visiblePuck != puck.position {
+            problem = "shows another puck than its own"
+          }
+          if match.visiblePuck == nil { problem = "shows no puck" }
+          if match.table.puck == nil, let puck = other.table.puck?.position,
+            let seen = match.visiblePuck
+          {
+            let error = seen - turned(puck)
+            // A few milliseconds at full speed.
+            if (error * error).sum().squareRoot() < 0.15 { shown += 1 }
+          }
+        }
+        return problem != nil || shown > 1_000 && rink.received > 20
+      })
+    #expect(problem == nil)
+
+    // Standing still, both see exactly the same.
+    let target = Vector(0.3, 0.5)
+    try #require(
+      await eventually {
+        for match in rink.matches {
+          match.table.puck?.velocity = .zero
+          match.advance(by: 1.0 / 60, paddleTo: target)
+        }
+        return rink.matches.allSatisfy { match in
+          let error = match.opponentPaddle - turned(target)
+          return (error * error).sum() < 1e-6
+        }
+      })
+  }
+
+  @Test("S12-10: what the other phone shows never moves the puck or the score here")
+  func motionIsOnlyShown() throws {
+    let match = AirHockeyMatch(
+      id: UUID(), firstPlayer: .host, me: .host,
+      channel: MatchChannel(send: { _, _ in }, save: {}, outcomeChanged: {}))
+    match.connected()
+    let before = match.table
+    func receive(_ round: Int, _ x: String) throws {
+      try match.receive(
+        .event,
+        Data(
+          #"{"motion":{"_0":{"round":\#(round),"paddle":[\#(x),0.4],"puck":[0.2,0.2],"velocity":[1,1]}}}"#
+            .utf8))
+    }
+    try receive(1, "0.25")
+    #expect(match.opponentPaddle == Vector(0.75, -0.4))
+    #expect(match.table == before && match.visiblePuck == before.puck?.position)
+    // Old ones are ignored, and impossible places are not shown.
+    try receive(0, "0.9")
+    #expect(match.opponentPaddle == Vector(0.75, -0.4))
+    try receive(1, "1e30")
+    #expect(match.opponentPaddle == Vector(0, -0.4))
+    #expect(throws: (any Error).self) { try receive(1, "1e999") }
+    #expect(match.score == [.host: 0, .guest: 0])
+  }
 }

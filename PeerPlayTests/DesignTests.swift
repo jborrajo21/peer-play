@@ -34,6 +34,7 @@ import Testing
     // The outline of a white piece is black, so that it shows on light squares.
     let pieces: [(Palette, Palette)] = [
       (.blackPiece, .boardDark), (.blackPiece, .boardLight), (.whitePiece, .boardDark),
+      (.blackPiece, .highlight), (.opponent, .table),
       (.blackPiece, .whitePiece), (.shipHull, .sea), (.hit, .sea), (.onHit, .hit), (.text, .sea),
       (.puck, .table), (.accent, .table), (.hit, .table), (.wall, .table), (.gate, .table),
       (.exit, .table), (.cover, .background), (.cover, .surface), (.onCover, .cover),
