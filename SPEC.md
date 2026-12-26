@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **1**
+Current stage: **2**
 
 ## 1. How this spec works
 
@@ -85,8 +85,12 @@ protocol GameRules {
     static func initial(seed: UInt64, firstPlayer: Player) -> State
     static func apply(_ move: Move, by player: Player, to state: inout State) throws
     static func view(of state: State, for player: Player) -> PlayerView
+    static func outcome(of state: State) -> Outcome?
+    static func advance(_ state: inout State, by elapsed: Duration, freshSeed: () -> UInt64) -> Bool
 }
 ```
+
+`advance` lets the host pass time and supply fresh randomness, for clocks and poker deals. It runs only while connected.
 
 The guest sends a `Move`; the host validates and applies it, then sends a fresh `PlayerView`. A rejected move leaves the state unchanged. Reconnecting means sending the latest view again.
 
@@ -164,20 +168,20 @@ The host picks the first player at random for the first match, and the other pla
 - While disconnected, show "Waiting for other player" and pause timers. Auto-lock is off during a match.
 - These tests use a tiny counter game that lives in the test target.
 
-- [ ] S2-01 [auto] Host and guest play a complete counter game over FakeTransport and finish with matching views
-- [ ] S2-02 [auto] Illegal and out-of-turn guest moves are rejected, and the host state is unchanged
-- [ ] S2-03 [auto] Dropping the link at each message index in turn, then reconnecting, always ends in the same final state as no drop
-- [ ] S2-04 [auto] A duplicated or old sequence number is never applied twice
-- [ ] S2-05 [auto] A reconnect with an unknown sessionID is refused
-- [ ] S2-06 [auto] A host recreated from its saved file resumes with an identical state
-- [ ] S2-07 [auto] A corrupt or older-format save file is discarded with a message and does not crash
-- [ ] S2-08 [auto] Match timers do not advance while disconnected
-- [ ] S2-09 [auto] UI test: a dropped link shows "Waiting for other player" and clears on reconnect
-- [ ] S2-10 [auto] Auto-lock is disabled when a match starts and restored when it ends
-- [ ] S2-14 [auto] Player name and ID are exchanged on connecting, and the ID survives a relaunch and a name change
-- [ ] S2-15 [auto] The first player is random for the first match under an injected generator, and alternates on every rematch
-- [ ] S2-16 [auto] A finished match is tallied once on each phone, even after a reconnect or host relaunch, and a quit match is not tallied
-- [ ] S2-17 [auto] Tallies are kept separately per opponent and per game, and survive a relaunch
+- [x] S2-01 [auto] Host and guest play a complete counter game over FakeTransport and finish with matching views
+- [x] S2-02 [auto] Illegal and out-of-turn guest moves are rejected, and the host state is unchanged
+- [x] S2-03 [auto] Dropping the link at each message index in turn, then reconnecting, always ends in the same final state as no drop
+- [x] S2-04 [auto] A duplicated or old sequence number is never applied twice
+- [x] S2-05 [auto] A reconnect with an unknown sessionID is refused
+- [x] S2-06 [auto] A host recreated from its saved file resumes with an identical state
+- [x] S2-07 [auto] A corrupt or older-format save file is discarded with a message and does not crash
+- [x] S2-08 [auto] Match timers do not advance while disconnected
+- [x] S2-09 [auto] UI test: a dropped link shows "Waiting for other player" and clears on reconnect
+- [x] S2-10 [auto] Auto-lock is disabled when a match starts and restored when it ends
+- [x] S2-14 [auto] Player name and ID are exchanged on connecting, and the ID survives a relaunch and a name change
+- [x] S2-15 [auto] The first player is random for the first match under an injected generator, and alternates on every rematch
+- [x] S2-16 [auto] A finished match is tallied once on each phone, even after a reconnect or host relaunch, and a quit match is not tallied
+- [x] S2-17 [auto] Tallies are kept separately per opponent and per game, and survive a relaunch
 - [ ] S2-11 [device] Locking either phone for 30 seconds recovers without restarting the app; test each phone
 - [ ] S2-12 [device] Force-quitting the host app and reopening it resumes the match
 - [ ] S2-13 [device] An incoming call, and Low Power Mode, each leave the match recoverable

@@ -17,15 +17,23 @@ public actor PeerLink {
   private let version: Int
   private var decoder: FrameDecoder
   private var nextSequence = 0
+  private var lastReceived = -1
   private var isReady = false
   private var isClosed = false
   private var reader: Task<Void, Never>?
   private var deadline: Task<Void, any Error>?
   private var pongs: AsyncStream<Int>.Continuation?
+  private let heartbeat: Duration
+  private var lastHeard = ContinuousClock.now
+  private var heart: Task<Void, Never>?
 
+  /// Pings every `heartbeat` and gives up after three without hearing anything. TCP alone
+  /// can look alive for a long time after the other app was suspended.
   public init(
-    transport: any ByteTransport, sessionID: UUID, version: Int = Envelope.currentVersion
+    transport: any ByteTransport, sessionID: UUID, version: Int = Envelope.currentVersion,
+    heartbeat: Duration = .seconds(2)
   ) {
+    self.heartbeat = heartbeat
     self.transport = transport
     self.sessionID = sessionID
     self.version = version
@@ -57,16 +65,41 @@ public actor PeerLink {
     nextSequence += 1
   }
 
+  /// Says goodbye, so that the other phone knows this was on purpose.
   public func close() {
     guard !isClosed else { return }
     try? send(.bye)
     finish(with: nil)
   }
 
+  /// Breaks the connection without a goodbye, so that both phones try again.
+  public func drop() {
+    finish(with: .disconnected)
+  }
+
+  private func startHeart() {
+    heart = Task { [weak self, heartbeat] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: heartbeat)
+        guard !Task.isCancelled, let self else { return }
+        await beat()
+      }
+    }
+  }
+
+  private func beat() {
+    if ContinuousClock.now - lastHeard > heartbeat * 3 {
+      finish(with: .disconnected)
+    } else {
+      try? send(.ping)
+    }
+  }
+
   private func handle(_ event: TransportEvent) {
     guard !isClosed else { return }
     switch event {
     case .received(let data):
+      lastHeard = .now
       decoder.append(data)
       do {
         while !isClosed, let envelope = try decoder.next() { try handle(envelope) }
@@ -80,9 +113,12 @@ public actor PeerLink {
   }
 
   private func handle(_ envelope: Envelope) throws {
+    guard envelope.sequence > lastReceived else { return }
+    lastReceived = envelope.sequence
     guard isReady else {
       guard envelope.kind == .hello else { throw PeerError.malformedMessage }
       isReady = true
+      startHeart()
       deadline?.cancel()
       continuation.yield(.ready(envelope))
       return
@@ -99,6 +135,7 @@ public actor PeerLink {
   private func finish(with error: PeerError?) {
     guard !isClosed else { return }
     isClosed = true
+    heart?.cancel()
     deadline?.cancel()
     transport.close()
     pongs?.finish()

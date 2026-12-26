@@ -1,7 +1,7 @@
 import Foundation
+import GameCore
 import Observation
 import PeerKit
-import UIKit
 
 @MainActor @Observable
 final class PairingModel {
@@ -10,34 +10,40 @@ final class PairingModel {
     case hosting(PairingCode)
     case browsing([NearbyHost])
     case connecting
-    case connected
     case failed(PeerError)
   }
 
   private(set) var phase = Phase.choosing
   private(set) var wifiSeemsOff = false
-  private(set) var pingReport: PingReport?
-  private(set) var pingFailed = false
-  private(set) var isMeasuring = false
 
+  /// Called with the first connection, which becomes a session.
+  private let onConnect: (Player, PairingCode, UUID?, any ByteTransport) -> Void
+  private let playerName: String
   private var retry: (() -> Void)?
   private var isSuspended = false
   private var host: PeerHost?
   private var browser: PeerBrowser?
-  private var link: PeerLink?
   private var work: Task<Void, Never>?
 
-  func startHosting() {
-    host(with: .random())
+  init(
+    playerName: String,
+    onConnect: @escaping (Player, PairingCode, UUID?, any ByteTransport) -> Void
+  ) {
+    self.playerName = playerName
+    self.onConnect = onConnect
   }
 
-  private func host(with code: PairingCode) {
+  func startHosting() {
+    host(with: .random(), session: UUID())
+  }
+
+  private func host(with code: PairingCode, session: UUID) {
     reset()
-    retry = { [weak self] in self?.host(with: code) }
+    retry = { [weak self] in self?.host(with: code, session: session) }
     guard !simulateDenial() else { return }
     phase = .hosting(code)
     do {
-      let host = try PeerHost(code: code, reach: .nearby(name: UIDevice.current.name))
+      let host = try PeerHost(code: code, reach: .nearby(name: playerName, session: session))
       self.host = host
       host.start()
       work = Task { [weak self] in
@@ -47,7 +53,7 @@ final class PairingModel {
           case .ready: phase = .hosting(code)
           case .failed(let error): phase = .failed(error)
           case .connected(let transport):
-            await use(transport)
+            finish(.host, code, session, transport)
             return
           }
         }
@@ -88,7 +94,8 @@ final class PairingModel {
     work = Task { [weak self] in
       do {
         let transport = try await PeerConnector.connect(to: host, code: code)
-        await self?.use(transport)
+        guard !Task.isCancelled else { return }
+        self?.finish(.guest, code, nil, transport)
       } catch {
         guard !Task.isCancelled else { return }
         self?.phase = .failed(error as? PeerError ?? .disconnected)
@@ -108,7 +115,7 @@ final class PairingModel {
   var isPairing: Bool {
     switch phase {
     case .hosting, .browsing, .connecting: true
-    case .choosing, .connected, .failed: false
+    case .choosing, .failed: false
     }
   }
 
@@ -137,46 +144,19 @@ final class PairingModel {
     }
   }
 
-  func measurePings() async {
-    guard let link, !isMeasuring else { return }
-    isMeasuring = true
-    pingFailed = false
-    pingReport = nil
-    let report = try? await link.measurePings()
-    isMeasuring = false
-    guard self.link === link else { return }
-    pingReport = report
-    pingFailed = report == nil
-  }
-
-  private func use(_ transport: NetworkTransport) async {
-    guard !Task.isCancelled else {
-      transport.close()
-      return
-    }
-    host?.stop()
-    browser?.stop()
-    phase = .connecting
-    let link = PeerLink(transport: transport, sessionID: UUID())
-    self.link = link
-    try? await link.start()
-    for await event in link.events {
-      guard !Task.isCancelled else { return }
-      switch event {
-      case .ready: phase = .connected
-      case .message: break
-      case .closed(let error): phase = .failed(error ?? .disconnected)
-      }
-    }
+  private func finish(
+    _ role: Player, _ code: PairingCode, _ session: UUID?, _ transport: any ByteTransport
+  ) {
+    reset()
+    phase = .choosing
+    onConnect(role, code, session, transport)
   }
 
   private func reset() {
     work?.cancel()
     host?.stop()
     browser?.stop()
-    if let link { Task { await link.close() } }
-    (work, host, browser, link, retry, pingReport) = (nil, nil, nil, nil, nil, nil)
-    pingFailed = false
+    (work, host, browser, retry) = (nil, nil, nil, nil)
     isSuspended = false
   }
 

@@ -2,10 +2,17 @@ import PeerKit
 import SwiftUI
 
 struct PairingView: View {
-  @State private var model = PairingModel()
+  @State private var model: PairingModel
   @State private var chosenHost: NearbyHost?
   @State private var typedCode = ""
   @Environment(\.scenePhase) private var scenePhase
+
+  init(app: AppModel) {
+    _model = State(
+      initialValue: PairingModel(playerName: app.me.name) { role, code, session, transport in
+        app.startSession(role: role, code: code, id: session, transport: transport)
+      })
+  }
 
   var body: some View {
     List {
@@ -28,7 +35,6 @@ struct PairingView: View {
     }
     .onChange(of: model.phase) { _, phase in
       switch phase {
-      case .connected: AccessibilityNotification.Announcement("Connected").post()
       case .failed(let error): AccessibilityNotification.Announcement(error.title).post()
       default: break
       }
@@ -62,7 +68,6 @@ struct PairingView: View {
     case .connecting:
       ProgressView("Connecting…")
       Button("Cancel", role: .cancel, action: model.cancel)
-    case .connected: connected
     case .failed(let error): failure(error)
     }
   }
@@ -106,26 +111,6 @@ struct PairingView: View {
     }
   }
 
-  private var connected: some View {
-    Section {
-      Label("Connected", systemImage: "checkmark.circle.fill")
-        .accessibilityIdentifier("connected")
-      Button(model.isMeasuring ? "Testing…" : "Test the connection") {
-        Task { await model.measurePings() }
-      }
-      .disabled(model.isMeasuring)
-      if let report = model.pingReport {
-        LabeledContent("Median", value: milliseconds(report.median))
-        LabeledContent("Worst", value: milliseconds(report.worst))
-        LabeledContent("In order", value: report.arrivedInOrder ? "Yes" : "No")
-      }
-      if model.pingFailed { Text("The test didn’t finish.") }
-      Button("Disconnect", role: .destructive, action: model.cancel)
-    } footer: {
-      Text("The test sends 1,000 short messages and takes about 10 seconds.")
-    }
-  }
-
   private func failure(_ error: PeerError) -> some View {
     Section {
       VStack(alignment: .leading, spacing: 8) {
@@ -141,10 +126,6 @@ struct PairingView: View {
       Button("Cancel", role: .cancel, action: model.cancel)
     }
   }
-
-  private func milliseconds(_ duration: Duration) -> String {
-    duration.formatted(.units(allowed: [.milliseconds], fractionalPart: .show(length: 1)))
-  }
 }
 
 extension PeerError {
@@ -155,6 +136,7 @@ extension PeerError {
     case .wrongCode: "That code didn’t match"
     case .timedOut: "Couldn’t reach the other phone"
     case .disconnected: "The other phone disconnected"
+    case .unknownSession: "That match is no longer available"
     case .messageTooLarge, .malformedMessage, .network: "The connection failed"
     }
   }
@@ -166,6 +148,7 @@ extension PeerError {
     case .versionMismatch:
       "The phones have different versions of PeerPlay. Install the same version on both."
     case .wrongCode: "Check the six digits on the other phone and try again."
+    case .unknownSession: "Connect again to start a new one."
     case .timedOut: "Keep both phones close, unlocked and with Wi-Fi switched on."
     case .disconnected, .messageTooLarge, .malformedMessage, .network:
       "Check that Wi-Fi is switched on for both phones, then try again."

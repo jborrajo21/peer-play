@@ -5,7 +5,7 @@ import Testing
 
 @MainActor @Suite struct PairingModelTests {
   @Test func hostingKeepsItsCodeAcrossTheBackground() throws {
-    let model = PairingModel()
+    let model = PairingModel(playerName: "Test") { _, _, _, _ in }
     model.startHosting()
     guard case .hosting(let code) = model.phase else {
       Issue.record("not hosting")
@@ -21,7 +21,7 @@ import Testing
   }
 
   @Test func becomingActiveDoesNothingWhenIdle() {
-    let model = PairingModel()
+    let model = PairingModel(playerName: "Test") { _, _, _, _ in }
     model.appEnteredBackground()
     model.appBecameActive()
     #expect(model.phase == .choosing)
