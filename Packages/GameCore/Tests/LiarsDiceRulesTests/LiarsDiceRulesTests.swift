@@ -161,3 +161,41 @@ func leaks() throws {
       .host: [1, 1, 2, 2, 5], .guest: [1, 2, 2, 3, 3],
     ])
 }
+
+@Test func damagedStatesAreRefusedWhenDecoded() throws {
+  var state = Rules.initial(seed: 1, firstPlayer: .host)
+  try Rules.apply(.bid(Bid(count: 1, face: 1)), by: .host, to: &state)
+  try Rules.apply(.callLiar, by: .guest, to: &state)
+  let view = Rules.view(of: state, for: .guest)
+  #expect(try JSONDecoder().decode(Rules.State.self, from: JSONEncoder().encode(state)) == state)
+  #expect(try JSONDecoder().decode(Rules.PlayerView.self, from: encoded(view)) == view)
+
+  func damaged(_ value: some Encodable, _ key: String, _ replacement: Any) throws -> Data {
+    let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(value))
+    var fields = try #require(object as? [String: Any])
+    #expect(fields[key] != nil)
+    fields[key] = replacement
+    return try JSONSerialization.data(withJSONObject: fields)
+  }
+  for count in [-1, 6, Int.max] {
+    let data = try damaged(view, "opponentDiceCount", count)
+    #expect(throws: DecodingError.self) {
+      try JSONDecoder().decode(Rules.PlayerView.self, from: data)
+    }
+  }
+  for dice in [[0], [7], [1, 1, 1, 1, 1, 1]] {
+    let data = try damaged(view, "myDice", dice)
+    #expect(throws: DecodingError.self) {
+      try JSONDecoder().decode(Rules.PlayerView.self, from: data)
+    }
+  }
+  for (key, value) in [("count", 0), ("count", 11), ("count", .max), ("face", 0), ("face", 7)] {
+    let data = try damaged(Bid(count: 1, face: 1), key, value)
+    #expect(throws: DecodingError.self) { try JSONDecoder().decode(Bid.self, from: data) }
+  }
+
+  // A save in which the loser has no dice is over instead of dealing a negative number.
+  var empty = LiarsDiceRulesTests.state(host: [], guest: [3, 3], bid: Bid(count: 2, face: 3))
+  try Rules.apply(.callLiar, by: .host, to: &empty)
+  #expect(Rules.outcome(of: empty) == .win(.guest))
+}

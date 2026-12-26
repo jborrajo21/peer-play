@@ -110,7 +110,9 @@ public enum LiarsDiceRules: GameRules {
 
   /// The match ends as soon as a player's last die is lost.
   public static func outcome(of state: State) -> Outcome? {
-    guard let reveal = state.reveal, reveal.hands[reveal.loser]?.count == 1 else { return nil }
+    guard let reveal = state.reveal, (reveal.hands[reveal.loser]?.count ?? 0) <= 1 else {
+      return nil
+    }
     return .win(reveal.loser.other)
   }
 }
@@ -131,8 +133,79 @@ extension LiarsDiceRules.State {
     self.reveal = nil
     ready = []
     bid = nil
-    round += 1
+    round &+= 1
     turn = reveal.loser
     roll(counts: counts)
+  }
+}
+
+// MARK: Decoding
+
+// Bids, dice and counts can come from the other phone or from a damaged save. Decoding refuses
+// impossible ones, so that the rest of the code need not check.
+
+extension KeyedDecodingContainer {
+  fileprivate func require(_ isValid: Bool, _ key: Key) throws {
+    guard isValid else {
+      throw DecodingError.dataCorruptedError(
+        forKey: key, in: self, debugDescription: "Not possible in liar's dice")
+    }
+  }
+}
+
+private func isHand(_ dice: [Int]) -> Bool {
+  dice.count <= LiarsDiceRules.startingDice && dice.allSatisfy((1...6).contains)
+}
+
+extension LiarsDiceRules.Bid {
+  public init(from decoder: any Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    count = try values.decode(Int.self, forKey: .count)
+    face = try values.decode(Int.self, forKey: .face)
+    try values.require((1...2 * LiarsDiceRules.startingDice).contains(count), .count)
+    try values.require((1...6).contains(face), .face)
+  }
+}
+
+extension LiarsDiceRules.Reveal {
+  public init(from decoder: any Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    bid = try values.decode(LiarsDiceRules.Bid.self, forKey: .bid)
+    bidder = try values.decode(Player.self, forKey: .bidder)
+    hands = try values.decode([Player: [Int]].self, forKey: .hands)
+    actualCount = try values.decode(Int.self, forKey: .actualCount)
+    loser = try values.decode(Player.self, forKey: .loser)
+    try values.require(hands.values.allSatisfy(isHand), .hands)
+  }
+}
+
+extension LiarsDiceRules.State {
+  public init(from decoder: any Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    generator = try values.decode(SplitMix64.self, forKey: .generator)
+    dice = try values.decode([Player: [Int]].self, forKey: .dice)
+    bid = try values.decodeIfPresent(LiarsDiceRules.Bid.self, forKey: .bid)
+    turn = try values.decode(Player.self, forKey: .turn)
+    round = try values.decode(Int.self, forKey: .round)
+    reveal = try values.decodeIfPresent(LiarsDiceRules.Reveal.self, forKey: .reveal)
+    ready = try values.decode(Set<Player>.self, forKey: .ready)
+    try values.require(dice.values.allSatisfy(isHand), .dice)
+  }
+}
+
+extension LiarsDiceRules.PlayerView {
+  public init(from decoder: any Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    myDice = try values.decode([Int].self, forKey: .myDice)
+    opponentDiceCount = try values.decode(Int.self, forKey: .opponentDiceCount)
+    bid = try values.decodeIfPresent(LiarsDiceRules.Bid.self, forKey: .bid)
+    turn = try values.decode(Player.self, forKey: .turn)
+    round = try values.decode(Int.self, forKey: .round)
+    reveal = try values.decodeIfPresent(LiarsDiceRules.Reveal.self, forKey: .reveal)
+    isReady = try values.decode(Bool.self, forKey: .isReady)
+    opponentIsReady = try values.decode(Bool.self, forKey: .opponentIsReady)
+    try values.require(isHand(myDice), .myDice)
+    try values.require(
+      (0...LiarsDiceRules.startingDice).contains(opponentDiceCount), .opponentDiceCount)
   }
 }

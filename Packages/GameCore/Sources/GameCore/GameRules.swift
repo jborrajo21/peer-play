@@ -23,6 +23,8 @@ public protocol GameRules: Sendable {
   /// Only what `player` is allowed to know.
   static func view(of state: State, for player: Player) -> PlayerView
   static func outcome(of state: State) -> Outcome?
+  /// Whether a saved state could have come from a game. Damaged ones are not restored.
+  static func isPossible(_ state: State) -> Bool
   /// Lets time pass and lets the host supply fresh randomness. Called often while both players
   /// are connected, and never while they are not. Returns whether the players must be told.
   static func advance(
@@ -31,6 +33,8 @@ public protocol GameRules: Sendable {
 }
 
 extension GameRules {
+  public static func isPossible(_ state: State) -> Bool { true }
+
   public static func advance(
     _ state: inout State, by elapsed: Duration, freshSeed: () -> UInt64
   ) -> Bool {
