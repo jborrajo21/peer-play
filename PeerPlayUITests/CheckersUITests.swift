@@ -1,6 +1,36 @@
 import XCTest
 
 final class CheckersUITests: XCTestCase {
+  /// The corners are where they should be on screen, with the player's own pieces nearest.
+  @MainActor
+  func test_S4_05_eachPlayerSeesTheirPiecesAtTheBottom() {
+    for (arguments, mine, bottomLeft, topLeft) in [
+      (["-loopback"], "2-2", "0-0", "7-0"),
+      (["-loopback", "-playAsGuest", "checkers"], "5-5", "7-7", "0-7"),
+    ] {
+      let app = XCUIApplication()
+      app.launchArguments = arguments
+      app.launch()
+      if arguments.count == 1 {
+        let game = app.buttons["game-checkers"]
+        XCTAssertTrue(game.waitForExistence(timeout: 20))
+        game.tap()
+      }
+      func square(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any)["square-\(name)"].firstMatch
+      }
+      XCTAssertTrue(square("0-0").waitForExistence(timeout: 20))
+      let frames = (0..<8).flatMap { row in (0..<8).map { square("\(row)-\($0)").frame } }
+      XCTAssertEqual(square(bottomLeft).frame.minX, frames.map(\.minX).min()!, accuracy: 1)
+      XCTAssertEqual(square(bottomLeft).frame.maxY, frames.map(\.maxY).max()!, accuracy: 1)
+      XCTAssertEqual(square(topLeft).frame.minX, frames.map(\.minX).min()!, accuracy: 1)
+      XCTAssertEqual(square(topLeft).frame.minY, frames.map(\.minY).min()!, accuracy: 1)
+      XCTAssertEqual(square(mine).value as? String, "your man")
+      XCTAssertGreaterThan(square(mine).frame.midY, square("3-1").frame.midY)
+      XCTAssertGreaterThan(square(mine).frame.midY, square("4-0").frame.midY)
+    }
+  }
+
   @MainActor
   func test_S4_06_selectingShowsLegalSquaresAndTappingMoves() {
     let app = XCUIApplication()

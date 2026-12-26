@@ -8,8 +8,7 @@ public enum CheckersRules: GameRules {
   }
 
   public struct State: Codable, Equatable, Sendable {
-    /// 64 squares in the order of `Square.all`.
-    var board: [Piece?]
+    var board: Board<Piece>
     var turn: Player
     /// Half-moves since a capture or a man moved.
     var quietMoves = 0
@@ -26,19 +25,17 @@ public enum CheckersRules: GameRules {
   }
 
   public struct PlayerView: Codable, Equatable, Sendable {
-    public let board: [Piece?]
+    public let board: Board<Piece>
     public let turn: Player
     public let lastMove: [Square]
     /// All moves the player to move can make.
     public let legalMoves: [Move]
-
-    public subscript(square: Square) -> Piece? { board[square.row * 8 + square.column] }
   }
 
   static let quietMoveLimit = 80
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {
-    let board = Square.all.map { square -> Piece? in
+    let board = Board<Piece> { square in
       guard (square.row + square.column).isMultiple(of: 2) else { return nil }
       return switch square.row {
       case 0...2: Piece(owner: .host)
@@ -70,18 +67,19 @@ public enum CheckersRules: GameRules {
 
   /// Moves a piece along an already checked path.
   static func perform(_ move: Move, on state: inout State) {
-    guard let start = move.path.first, let end = move.path.last, var piece = state[start] else {
+    guard let start = move.path.first, let end = move.path.last, var piece = state.board[start]
+    else {
       return
     }
-    state[start] = nil
+    state.board[start] = nil
     var hasCaptured = false
     for (from, to) in zip(move.path, move.path.dropFirst()) where abs(from.row - to.row) == 2 {
-      state[middle(from, to)] = nil
+      state.board[middle(from, to)] = nil
       hasCaptured = true
     }
     state.quietMoves = hasCaptured || !piece.isKing ? 0 : state.quietMoves + 1
     if end.row == lastRow(for: piece.owner) { piece.isKing = true }
-    state[end] = piece
+    state.board[end] = piece
     state.turn = state.turn.other
     state.lastMove = move.path
   }
@@ -90,12 +88,14 @@ public enum CheckersRules: GameRules {
     var captures: [Move] = []
     var steps: [Move] = []
     for square in Square.all {
-      guard let piece = state[square], piece.owner == state.turn else { continue }
+      guard let piece = state.board[square], piece.owner == state.turn else { continue }
       addCaptures(from: [square], piece: piece, state: state, captured: [], to: &captures)
       guard captures.isEmpty else { continue }
       for (row, column) in directions(for: piece) {
         let target = Square(row: square.row + row, column: square.column + column)
-        if target.isOnBoard, state[target] == nil { steps.append(Move(path: [square, target])) }
+        if target.isOnBoard, state.board[target] == nil {
+          steps.append(Move(path: [square, target]))
+        }
       }
     }
     return captures.isEmpty ? steps : captures
@@ -113,9 +113,10 @@ public enum CheckersRules: GameRules {
       for (row, column) in directions(for: piece) {
         let over = Square(row: square.row + row, column: square.column + column)
         let landing = Square(row: square.row + 2 * row, column: square.column + 2 * column)
-        guard landing.isOnBoard, !captured.contains(over), state[over]?.owner == piece.owner.other,
+        guard landing.isOnBoard, !captured.contains(over),
+          state.board[over]?.owner == piece.owner.other,
           // The piece's own starting square is free once it has left.
-          state[landing] == nil || landing == path[0]
+          state.board[landing] == nil || landing == path[0]
         else { continue }
         canContinue = true
         addCaptures(
@@ -136,13 +137,5 @@ public enum CheckersRules: GameRules {
 
   private static func middle(_ from: Square, _ to: Square) -> Square {
     Square(row: (from.row + to.row) / 2, column: (from.column + to.column) / 2)
-  }
-}
-
-extension CheckersRules.State {
-  /// The square must be on the board.
-  subscript(square: Square) -> CheckersRules.Piece? {
-    get { board[square.row * 8 + square.column] }
-    set { board[square.row * 8 + square.column] = newValue }
   }
 }

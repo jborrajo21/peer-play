@@ -6,7 +6,8 @@
   import GameCore
   import PeerKit
 
-  /// Plays against a scripted guest inside this app. Used by UI tests: `-loopback`.
+  /// Plays against a scripted player inside this app. Used by UI tests: `-loopback`.
+  /// With `-playAsGuest <game>`, the scripted player hosts and starts that game.
   @MainActor
   final class Loopback {
     private(set) var host: Session!
@@ -15,8 +16,16 @@
     private var waiting: [Player: CheckedContinuation<any ByteTransport, any Error>] = [:]
     private var readyAt = ContinuousClock.now
     private var bot: Task<Void, Never>?
+    private let gameToHost = UserDefaults.standard.string(forKey: "playAsGuest")
+      .flatMap(Game.init)
+
+    /// The person's side.
+    var mine: Session { gameToHost == nil ? host : guest }
+    private var theirs: Session { gameToHost == nil ? guest : host }
 
     init(me: PlayerIdentity, games: [GameDefinition]) {
+      let robin = PlayerIdentity(id: UUID(), name: "Robin")
+      let isHosting = gameToHost == nil
       let code = PairingCode("000000")!
       let folder = URL.temporaryDirectory.appending(path: "loopback-\(UUID().uuidString)")
       let seed = UserDefaults.standard.string(forKey: "seed").flatMap(UInt64.init)
@@ -28,13 +37,15 @@
           guard let self else { throw CancellationError() }
           return try await connect(role)
         }
-        configuration.randomFirstPlayer = { .host }
+        configuration.randomFirstPlayer = { isHosting ? .host : .guest }
         if let seed { configuration.randomSeed = { seed } }
         return configuration
       }
-      host = Session(role: .host, code: code, me: me, configuration: configuration(.host))
+      host = Session(
+        role: .host, code: code, me: isHosting ? me : robin,
+        configuration: configuration(.host))
       guest = Session(
-        role: .guest, code: code, me: PlayerIdentity(id: UUID(), name: "Robin"),
+        role: .guest, code: code, me: isHosting ? robin : me,
         configuration: configuration(.guest))
     }
 
@@ -43,7 +54,13 @@
       guest.start()
       bot = Task { [weak self] in
         while !Task.isCancelled, let self {
-          if let match = guest.match, guest.status == .connected { LoopbackBot.act(in: match) }
+          if theirs.status == .connected {
+            if let match = theirs.match {
+              LoopbackBot.act(in: match)
+            } else if let gameToHost {
+              theirs.startMatch(of: gameToHost)
+            }
+          }
           try? await Task.sleep(for: .milliseconds(200))
         }
       }
@@ -95,6 +112,7 @@
     private static func chess(
       _ view: ChessRules.PlayerView, _ me: Player
     ) -> ChessRules.Move? {
+      if view.timeControl == nil { return me == .host ? .chooseTime(.untimed) : nil }
       guard view.turn == me else { return nil }
       let script = ["a7a5", "d7d6", "g8f6", "c7c5", "b7b6", "b8a6", "h7h6"]
       let index = view.notation.count / 2

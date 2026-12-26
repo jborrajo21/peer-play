@@ -47,7 +47,7 @@ public enum ChessRules: GameRules {
 
   /// Nothing in chess is hidden.
   public struct PlayerView: Codable, Equatable, Sendable {
-    public let board: [Piece?]
+    public let board: Board<Piece>
     public let white: Player
     public let turn: Player
     /// Nil until the host has chosen.
@@ -60,8 +60,6 @@ public enum ChessRules: GameRules {
     public let canOfferDraw: Bool
     public let notation: [String]
     public let ending: Ending?
-
-    public subscript(square: Square) -> Piece? { board[square.row * 8 + square.column] }
   }
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {

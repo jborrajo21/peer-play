@@ -22,7 +22,7 @@ private func move(_ text: some StringProtocol) -> ChessMove {
 
 private func position(_ fen: String) -> Position {
   let fields = fen.split(separator: " ")
-  var position = Position(board: Array(repeating: nil, count: 64))
+  var position = Position(board: Board())
   for (index, rank) in fields[0].split(separator: "/").enumerated() {
     var column = 0
     for letter in rank {

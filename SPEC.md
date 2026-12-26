@@ -37,7 +37,7 @@ It checks: formatting, compiler warnings as errors, forbidden APIs and imports, 
 4. Never weaken a criterion, an expected number, a coverage minimum or the validator to get a pass. If one looks wrong, stop and report it.
 5. Work on a branch named `stage-N`. Commit each time a criterion passes and the command does not exit 1.
 6. **Finishing a stage:** when the command exits 0, tick the stage's `[auto]` and `[gate]` boxes, commit, push the branch and open a PR. A subagent reviews it. Fix the real problems, run the full command again, and merge only on exit 0. Then start the next branch by increasing `Current stage` by one. Do not wait for `[device]` checks.
-7. When the Stage 11 PR is merged, stop and list every unticked `[device]` check.
+7. When the Stage 12 PR is merged, stop and list every unticked `[device]` check.
 8. Record every decision the owner has not made in `Decisions.md`. Ask the owner only about large, urgent ones, and keep working on whatever does not depend on the answer.
 
 Device checks queue up, and the validator lists them on every full run. Do the Stage 1 and 2 checks as early as possible: until then, nothing proves that the connection works on real phones, and every game depends on it. If one fails, fixing it comes before new work.
@@ -361,3 +361,23 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S11-10 [auto] UI test: win one round, lose one round, and see the roles swap in loopback mode
 - [ ] S11-11 [device] Two people who have never seen the game finish the tutorial with no help from anyone else
 - [ ] S11-12 [device] Two people play one round in each role offline, using all four modules
+
+## Stage 12: Visual design
+
+**Goal:** every game looks like a popular minimalist game app, in light and dark mode. Requested by the owner after seeing the first games.
+
+- **Shared style:** one set of colours, spacing and controls for all games. The play area is centred and as large as the screen allows, with little empty space around it.
+- **Chess pieces:** large, solid and flat, in the style of chess.com. The artwork is our own, because theirs is copyrighted.
+- **Top right buttons:** "Drop connection" (debug builds only) and "Share the game" are icon buttons in the navigation bar, not links in the page.
+- **Chess moves:** the list is collapsed by default and opens with a tap.
+- **Battleships:** ships are drawn as ships instead of blocks, and hit marks are centred in their squares.
+
+- [ ] S12-01 [auto] UI test: in every game, the main play area is centred horizontally within 2 points and nothing covers it
+- [ ] S12-02 [auto] UI test: boards and grids are at least 92% of the screen width on the smallest and largest supported iPhone
+- [ ] S12-03 [auto] Chess pieces fill at least 80% of their square's height, except pawns, which fill at least 65%
+- [ ] S12-04 [auto] UI test: "Drop connection" and "Share the game" are buttons in the navigation bar's top right, and appear nowhere else
+- [ ] S12-05 [auto] UI test: the chess move list is hidden at first, and a tap shows and hides it
+- [ ] S12-06 [auto] Every colour in the shared style has a light and a dark value, and text and pieces reach 4.5:1 and 3:1 contrast in both
+- [ ] S12-07 [auto] Ships are drawn as one hull across all their squares in both directions, and hit marks are centred within 1 point
+- [ ] S12-08 [auto] UI test: every game screen is captured in light and dark mode, and at the largest text size no control is cut off
+- [ ] S12-09 [device] The owner looks at every game on a real iPhone in light and dark mode and accepts the design
