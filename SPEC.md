@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **12**
+Current stage: **13**
 
 ## 1. How this spec works
 
@@ -394,7 +394,7 @@ The host picks the first player at random for the first match, and the other pla
 - Each phone shows the whole table from above, its own side at the bottom. Drag to move the bat; it follows the finger.
 - **The phone the ball is flying towards decides what happens to it**, so a hit is judged where the player sees it. A hit sends the ball back as one numbered handoff.
 - Hitting off-centre or with a moving bat changes the angle. The ball gets a little faster with every hit, up to a limit.
-- The ball bounces once on each side and can leave the table at the sides or the end. Missing it gives the other player the point.
+- The ball bounces once, on the receiver's side, and can only be hit after that. Missing it gives the other player the point.
 - Rules: first to 11, two points ahead. Each player serves twice in a row, and from 10-10 once. The server starts by hitting the ball.
 - After a disconnect the point is played again and the score stays.
 

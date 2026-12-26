@@ -52,10 +52,12 @@ public struct HandoffLedger: Equatable, Sendable {
   ///
   /// Throws if handoffs are missing. Ignoring that would leave neither phone with the puck, but
   /// after an error the phones connect again and start a new round.
-  public mutating func accept(_ handoff: Handoff) throws -> Bool {
-    guard handoff.id <= last &+ 1 else { throw HandoffError.missing }
-    guard handoff.id == last &+ 1 else { return false }
-    last = handoff.id
+  public mutating func accept(_ handoff: Handoff) throws -> Bool { try accept(id: handoff.id) }
+
+  public mutating func accept(id: Int) throws -> Bool {
+    guard id <= last &+ 1 else { throw HandoffError.missing }
+    guard id == last &+ 1 else { return false }
+    last = id
     return true
   }
 }

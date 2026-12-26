@@ -1,6 +1,7 @@
 /// The games in the app, in menu order. Raw values are sent between phones and saved to disk.
 public enum Game: String, CaseIterable, Codable, Sendable {
-  case battleships, checkers, chess, liarsDice, crazyEights, poker, airHockey, tiltMaze, reactor
+  case battleships, checkers, chess, liarsDice, crazyEights, poker, airHockey, pingPong, tiltMaze,
+    reactor
 
   public var title: String {
     switch self {
@@ -11,6 +12,7 @@ public enum Game: String, CaseIterable, Codable, Sendable {
     case .crazyEights: "Crazy Eights"
     case .poker: "Poker"
     case .airHockey: "Air Hockey"
+    case .pingPong: "Ping Pong"
     case .tiltMaze: "Tilt Maze"
     case .reactor: "Reactor"
     }
