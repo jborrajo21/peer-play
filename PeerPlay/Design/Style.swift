@@ -8,6 +8,7 @@ enum Palette: String, CaseIterable {
   case sea, shipHull, shipDeck, hit, onHit
   case table, puck, opponent, wall, gate, exit
   case cover, onCover
+  case tableTop, onTableTop, ball, batHandle
 
   /// How strongly `warning` covers the squares of a planned move. Pieces must stay clear on it.
   static let plannedOpacity = 0.2
@@ -41,6 +42,10 @@ enum Palette: String, CaseIterable {
     case .exit: (0x1F7A3D, 0x6FD08C)
     case .cover: (0x3B4E8C, 0x6379C9)
     case .onCover: (0xFFFFFF, 0xFFFFFF)
+    case .tableTop: (0x1F5C52, 0x1B4A43)
+    case .onTableTop: (0xFFFFFF, 0xF1F0EC)
+    case .ball: (0xFFB45C, 0xFFB45C)
+    case .batHandle: (0x8A5A33, 0xB98558)
     }
   }
 

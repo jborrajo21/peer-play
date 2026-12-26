@@ -146,3 +146,17 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Player name | Edited at the top of the home page, and the settings screen is gone | Asked for by the owner; the screen held nothing else |
 | Chess premove | One move. A pawn that reaches the end becomes a queen | Asked for by the owner; there is no time to ask for the piece when it is played |
 | Premove and draw offers | A planned move is dropped if the opponent has offered a draw | Moving declines the offer, which the player may not have seen |
+
+## Stage 13
+
+| Area | Decision | Why |
+|---|---|---|
+| Ball | Bounces once, on the receiver's half, also when serving | The real double bounce of a serve is hard to see from above |
+| When to hit | Only after the bounce | As in table tennis, where a volley loses the point |
+| Returns | Always land on the table. Aim depends on where the bat meets the ball and how it moves | Missing the table by accident is no fun without a real bat |
+| Speed | From 1.05 to 2.6 screen widths a second, 0.06 more with every hit | To be judged on real iPhones (S13-08) |
+| Serve | Swipe up through the resting ball. The bat must first be away from it | Otherwise a bat lying there would serve by accident |
+| Points after a disconnect | Played again | As in air hockey: nobody can know where the ball was |
+| Menu | Between air hockey and the tilt maze | Next to the game it is most like |
+| Speed of a bat or paddle | That of the last 50 milliseconds, now also in air hockey | It was that of one short step, which made the same swipe soft or hard by chance |
+| Ball on the hitter's screen | Slows down until it agrees with the other phone, and never jumps back | The other phone gets the ball a moment later |

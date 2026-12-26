@@ -4,7 +4,7 @@ import XCTest
 final class DesignUITests: XCTestCase {
   private static let games = [
     "battleships", "checkers", "chess", "liarsDice", "crazyEights", "poker", "airHockey",
-    "tiltMaze", "reactor",
+    "pingPong", "tiltMaze", "reactor",
   ]
 
   override func setUp() async throws { continueAfterFailure = true }
@@ -78,7 +78,8 @@ final class DesignUITests: XCTestCase {
           "\(button.label) covers \(game)")
       }
 
-      let isBoard = ["battleships", "checkers", "chess", "airHockey", "tiltMaze"].contains(game)
+      let isBoard = ["battleships", "checkers", "chess", "airHockey", "pingPong", "tiltMaze"]
+        .contains(game)
       if isBoard {
         XCTAssertGreaterThanOrEqual(boardWidth(app, game) / window.width, 0.92, game)
       }
@@ -98,7 +99,7 @@ final class DesignUITests: XCTestCase {
     let (first, last): (String, String) =
       switch game {
       case "battleships": ("target-0-0", "target-9-0")
-      case "airHockey": ("table", "table")
+      case "airHockey", "pingPong": ("table", "table")
       case "tiltMaze": ("maze", "maze")
       default: ("square-0-0", "square-0-7")
       }

@@ -37,7 +37,9 @@ public struct HockeyTable: Equatable, Sendable {
 
   /// Nil while the other phone has it, or while it is on its way.
   public var puck: Puck?
-  public private(set) var paddle = Vector(0.5, depth * 0.8)
+  public var paddle: Vector { follower.position }
+  private var follower = FingerFollower(
+    position: Vector(0.5, depth * 0.8), step: step, maximumSpeed: maximumPaddleSpeed)
   public private(set) var hits = 0
   private var unusedTime = 0.0
 
@@ -56,30 +58,28 @@ public struct HockeyTable: Equatable, Sendable {
     // Anything longer is a pause, not play.
     unusedTime += min(max(0, seconds), 0.25)
     while unusedTime >= Self.step {
+      let stepsLeft = Int(unusedTime / Self.step)
       unusedTime -= Self.step
-      if let event = takeStep(towards: target) { return event }
+      follower.move(towards: Self.insidePaddleArea(target), stepsLeft: stepsLeft)
+      if let event = takeStep() { return event }
     }
     return nil
   }
 
-  private mutating func takeStep(towards target: Vector) -> Event? {
-    let start = paddle
-    let way = Self.insidePaddleArea(target) - start
-    let longest = Self.maximumPaddleSpeed * Self.step
-    paddle += Self.length(way) > longest ? way * (longest / Self.length(way)) : way
+  private mutating func takeStep() -> Event? {
     guard var puck else { return nil }
 
     puck.position += puck.velocity * Self.step
     puck.velocity *= 1 - 0.25 * Self.step
     Self.bounce(&puck)
-    hit(&puck, paddleVelocity: (paddle - start) / Self.step)
+    hit(&puck, paddleVelocity: follower.velocity)
     Self.bounce(&puck)
     // A puck squeezed against a wall stops the paddle.
     let offset = puck.position - paddle
     let distance = Self.length(offset)
     if distance < Self.contact {
       let direction = distance > 0 ? offset / distance : Vector(0, -1)
-      paddle = Self.insidePaddleArea(puck.position - direction * Self.contact)
+      follower.position = Self.insidePaddleArea(puck.position - direction * Self.contact)
     }
 
     self.puck = puck

@@ -113,3 +113,24 @@ func noTunnelling() {
     #expect(Table.length(puck.position - table.paddle) >= contact - 1e-9)
   }
 }
+
+@Test func theSamePushGivesTheSameSpeedWheneverTheFramesFall() {
+  var speeds: [Double] = []
+  for (frames, touches) in [(60.0, 60.0), (120, 120), (120, 60)] {
+    let (frame, touch) = (1 / frames, 1 / touches)
+    for number in 0..<20 {
+      var table = Table()
+      for _ in 0..<10 { _ = table.advance(by: 0.1, paddleTo: Vector(0.5, 0.7)) }
+      table.puck = .init(position: Vector(0.5, 0.4))
+      var time = (Double(number) + 0.4) / 20 * touch
+      while time < 1, table.hits == 0 {
+        time += frame
+        let seen = (time / touch).rounded(.down) * touch
+        _ = table.advance(by: frame, paddleTo: Vector(0.5, 0.7 - seen))
+      }
+      speeds.append(-(table.puck?.velocity.y ?? 0))
+    }
+  }
+  // 1.8 times the paddle's speed of 1.
+  #expect(speeds.allSatisfy { abs($0 - 1.8) < 0.01 }, "\(speeds)")
+}
