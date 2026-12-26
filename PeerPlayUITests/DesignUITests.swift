@@ -32,8 +32,9 @@ final class DesignUITests: XCTestCase {
       default: nil
       }
     if let first {
-      XCTAssertTrue(first.waitForExistence(timeout: 10), game)
-      for _ in 0..<8 where !first.isHittable { app.swipeUp(velocity: .slow) }
+      // Lists load only the rows near the screen.
+      _ = first.waitForExistence(timeout: 5)
+      for _ in 0..<8 where !first.exists || !first.isHittable { app.swipeUp(velocity: .slow) }
       first.tap()
     }
     _ = playArea(app).waitForExistence(timeout: 5)

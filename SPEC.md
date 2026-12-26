@@ -384,3 +384,23 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S12-08 [auto] UI test: every game screen is captured in light and dark mode, and at the largest text size no control is cut off
 - [ ] S12-10 [auto] Each phone shows the other player's paddle and the puck where they are on the other phone, with one puck at most, and shown positions never change the game
 - [ ] S12-09 [device] The owner looks at every game on a real iPhone in light and dark mode and accepts the design
+
+## Stage 13: Ping pong
+
+**Goal:** a tenth game: quick table tennis on the whole-table screen that air hockey uses. Requested by the owner.
+
+- Each phone shows the whole table from above, its own side at the bottom. Drag to move the bat; it follows the finger.
+- **The phone the ball is flying towards decides what happens to it**, so a hit is judged where the player sees it. A hit sends the ball back as one numbered handoff.
+- Hitting off-centre or with a moving bat changes the angle. The ball gets a little faster with every hit, up to a limit.
+- The ball bounces once on each side and can leave the table at the sides or the end. Missing it gives the other player the point.
+- Rules: first to 11, two points ahead. Each player serves twice in a row, and from 10-10 once. The server starts by hitting the ball.
+- After a disconnect the point is played again and the score stays.
+
+- [ ] S13-01 [auto] Over 10,000 seeded rallies, every return by a bat inside its area lands on the other half, and the ball never passes through a bat it touches
+- [ ] S13-02 [auto] Serves change after two points, and after every point from 10-10; a match ends at 11 or more with two points ahead
+- [ ] S13-03 [auto] Over FakeTransport with 0 to 200 ms delay, through 200 hits exactly one phone decides the ball at every step, and each point counts once
+- [ ] S13-04 [auto] A disconnect at any moment replays the point with the same score and server
+- [ ] S13-05 [auto] Each phone shows the other player's bat and the ball where they are on the other phone, and shown positions never change the game
+- [ ] S13-06 [auto] The table has the same proportions on the smallest and largest supported iPhone, and fills at least 92% of the width
+- [ ] S13-07 [auto] UI test: serve, win a point and lose a point in loopback mode
+- [ ] S13-08 [device] Two people finish a match offline, and both agree that hits and misses look right

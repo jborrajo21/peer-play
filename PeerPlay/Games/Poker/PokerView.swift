@@ -54,11 +54,13 @@ struct PokerView: View {
         Text(isMe ? "You" : opponent)
           .fontWeight(view.turn == player ? .bold : .regular)
         if view.button == player {
-          Text("Dealer")
+          // Like the button on a real table.
+          Text("D")
             .font(.caption.bold())
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
-            .background(Color(.surface), in: .capsule)
+            .padding(6)
+            .background(Circle().fill(.palette(.surface)))
+            .overlay { Circle().strokeBorder(.palette(.secondaryText)) }
+            .accessibilityLabel("Dealer")
         }
         Spacer()
         Text("\(view.stacks[player] ?? 0) chips")
