@@ -18,7 +18,11 @@ public enum Framing {
 public struct FrameDecoder: Sendable {
   private var buffer = Data()
 
-  public init() {}
+  private let version: Int
+
+  public init(version: Int = Envelope.currentVersion) {
+    self.version = version
+  }
 
   public mutating func append(_ data: Data) {
     buffer.append(data)
@@ -33,18 +37,18 @@ public struct FrameDecoder: Sendable {
     guard buffer.count >= Framing.headerSize + size else { return nil }
     let body = Data(buffer.dropFirst(Framing.headerSize).prefix(size))
     buffer = Data(buffer.dropFirst(Framing.headerSize + size))
-    return try Self.decode(body)
+    return try decode(body)
   }
 
-  private static func decode(_ body: Data) throws -> Envelope {
+  private func decode(_ body: Data) throws -> Envelope {
     // Read the version alone first: other fields may have changed between versions.
     struct Version: Decodable { let protocolVersion: Int }
     let decoder = JSONDecoder()
-    guard let version = try? decoder.decode(Version.self, from: body) else {
+    guard let received = try? decoder.decode(Version.self, from: body) else {
       throw PeerError.malformedMessage
     }
-    guard version.protocolVersion == Envelope.currentVersion else {
-      throw PeerError.versionMismatch(theirs: version.protocolVersion)
+    guard received.protocolVersion == version else {
+      throw PeerError.versionMismatch(theirs: received.protocolVersion)
     }
     guard let envelope = try? decoder.decode(Envelope.self, from: body) else {
       throw PeerError.malformedMessage

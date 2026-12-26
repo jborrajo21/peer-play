@@ -28,3 +28,12 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Randomness | Our own shuffle and range code, not the Swift standard library's | The library's algorithms may differ between iOS versions, so two phones could disagree |
 | Bundle ID | `io.github.jborrajo21.PeerPlay` | Follows the public repo name; change it before first installing on a phone if you prefer another |
 | Signing | The team ID goes in `Config/Local.xcconfig`, which Git ignores | The repo is public. You need to create this file before installing on a phone |
+
+## Stage 1
+
+| Area | Decision | Why |
+|---|---|---|
+| Wi-Fi switch | Being off is inferred, and shown as advice that never blocks pairing | iOS has no API for the switch. Needs checking on a real phone |
+| Encryption | TLS 1.2 with a pre-shared key | Network framework supports shared keys only through TLS 1.2 cipher suites |
+| Ping test | A "Test the connection" button on the connected screen | You need it to do check S1-13 |
+| Timeout | Joining gives up after 15 seconds | Matches the limit in S1-11 |

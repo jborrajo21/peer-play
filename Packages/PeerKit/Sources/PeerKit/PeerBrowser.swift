@@ -1,0 +1,55 @@
+import Foundation
+import Network
+
+public struct NearbyHost: Hashable, Identifiable, Sendable {
+  public let name: String
+  let endpoint: NWEndpoint
+  public var id: Self { self }
+}
+
+public enum PeerBrowserEvent: Sendable {
+  case found([NearbyHost])
+  case failed(PeerError)
+}
+
+/// Lists phones nearby that are hosting.
+public final class PeerBrowser: Sendable {
+  public let events: AsyncStream<PeerBrowserEvent>
+  private let continuation: AsyncStream<PeerBrowserEvent>.Continuation
+  private let browser: NWBrowser
+
+  var parameters: NWParameters { browser.parameters }
+
+  public init() {
+    browser = NWBrowser(
+      for: .bonjour(type: PeerService.bonjourType, domain: nil), using: PeerParameters.browsing())
+    (events, continuation) = AsyncStream.makeStream()
+  }
+
+  public func start() {
+    browser.stateUpdateHandler = { [continuation] state in
+      switch state {
+      case .waiting(let error), .failed(let error):
+        continuation.yield(.failed(PeerError(error)))
+      case .cancelled: continuation.finish()
+      default: break
+      }
+    }
+    browser.browseResultsChangedHandler = { [continuation] results, _ in
+      continuation.yield(.found(Self.hosts(at: results.map(\.endpoint))))
+    }
+    browser.start(queue: DispatchQueue(label: "PeerBrowser"))
+  }
+
+  public func stop() {
+    browser.cancel()
+  }
+
+  static func hosts(at endpoints: [NWEndpoint]) -> [NearbyHost] {
+    endpoints.compactMap { endpoint in
+      guard case .service(let name, _, _, _) = endpoint else { return nil }
+      return NearbyHost(name: name, endpoint: endpoint)
+    }
+    .sorted { $0.name < $1.name }
+  }
+}
