@@ -21,7 +21,7 @@ struct PokerView: View {
           Text(status(view))
             .font(.headline)
             .multilineTextAlignment(.center)
-            .lineLimit(2, reservesSpace: true)
+            .lineLimit(2...)
             .accessibilityIdentifier("status")
           if view.result != nil {
             if match.outcome == nil { nextHand(view) }
@@ -35,9 +35,9 @@ struct PokerView: View {
         .frame(maxWidth: .infinity)
       }
       .sensoryFeedback(.impact, trigger: view.board.count)
-      .onChange(of: view) { _, view in
+      .onChange(of: status(view)) { _, status in
         guard view.turn == match.me || view.result != nil, match.outcome == nil else { return }
-        AccessibilityNotification.Announcement(status(view)).post()
+        AccessibilityNotification.Announcement(status).post()
       }
     } else {
       ProgressView("Dealing…")
@@ -139,18 +139,9 @@ private struct BettingControls: View {
 
   var body: some View {
     VStack(spacing: 12) {
-      HStack {
-        if view.toCall > 0 {
-          Button("Fold", role: .destructive) { onMove(.fold) }
-          Button("Call \(view.toCall)") { onMove(.call) }
-        } else {
-          Button("Check") { onMove(.check) }
-        }
-        if let limits = view.raiseLimits {
-          Button(title(limits)) { onMove(.raise(to: total(limits))) }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("raise")
-        }
+      ViewThatFits {
+        HStack { buttons }
+        VStack { buttons }
       }
       .controlSize(.large)
       // A slider needs somewhere to go.
@@ -167,6 +158,20 @@ private struct BettingControls: View {
     }
     .buttonStyle(.bordered)
     .font(.body.monospacedDigit())
+  }
+
+  @ViewBuilder private var buttons: some View {
+    if view.toCall > 0 {
+      Button("Fold", role: .destructive) { onMove(.fold) }
+      Button("Call \(view.toCall)") { onMove(.call) }
+    } else {
+      Button("Check") { onMove(.check) }
+    }
+    if let limits = view.raiseLimits {
+      Button(title(limits)) { onMove(.raise(to: total(limits))) }
+        .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier("raise")
+    }
   }
 
   /// Rounded to tens, except at both ends. Small bets get most of the slider.

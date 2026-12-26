@@ -107,6 +107,23 @@ func drawing() throws {
   #expect(refill.discards == [top])
   #expect(Set(refill.drawPile + refill.hands[.host]!) == Set([a, b, c] + hand))
 
+  // The players saw the discards, so without a shuffle they would know every card to come.
+  let below = Suit.allCases.flatMap { suit in [Rank.two, .three, .four].map { Card($0, of: suit) } }
+  var shuffled = CrazyEightsRulesTests.state(host: hand, guest: hand, top: top, below: below)
+  try Rules.apply(.draw, by: .host, to: &shuffled)
+  let order = shuffled.drawPile + [shuffled.hands[.host]!.last!]
+  #expect(
+    Set(order) == Set(below) && order.map(\.rank.rawValue) == [3, 2, 3, 4, 4, 2, 3, 2, 4, 3, 4, 2])
+
+  // A pass after drawing the last card is not a stuck one.
+  var lastCard = CrazyEightsRulesTests.state(host: hand, guest: hand, top: top, drawPile: [a])
+  try Rules.apply(.draw, by: .host, to: &lastCard)
+  try Rules.apply(.pass, by: .host, to: &lastCard)
+  let view = Rules.view(of: lastCard, for: .guest)
+  #expect(!view.canDraw && view.canPass)
+  try Rules.apply(.pass, by: .guest, to: &lastCard)
+  #expect(Rules.outcome(of: lastCard) == nil)
+
   // With nothing left to draw, both players passing ends the match.
   for (guest, outcome) in [(hand + [a], Outcome.win(.host)), (hand, .draw)] {
     var stuck = CrazyEightsRulesTests.state(host: hand, guest: guest, top: top)

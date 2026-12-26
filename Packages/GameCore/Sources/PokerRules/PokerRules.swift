@@ -143,6 +143,19 @@ public enum PokerRules: GameRules {
     return true
   }
 
+  public static func isPossible(_ state: State) -> Bool {
+    let chips = Array(state.stacks.values) + Array(state.bets.values) + [state.pot]
+    let cards = state.deck + state.cards.values.flatMap { $0 } + state.board
+    let isDealt = state.handNumber > 0
+    return chips.allSatisfy((0...2 * startingChips).contains)
+      && chips.reduce(0, +) == 2 * startingChips
+      && (0...1_000_000).contains(state.handNumber)
+      && (0...100_000_000).contains(state.minimumRaise)
+      && (isDealt ? Set(cards).count == 52 && cards.count == 52 : cards.isEmpty)
+      && (!isDealt || Player.allCases.allSatisfy { state.cards[$0]?.count == 2 })
+      && [0, 3, 4, 5].contains(state.board.count)
+  }
+
   private static func toCall(_ player: Player, in state: State) -> Int {
     let missing = state.bets[player.other, default: 0] - state.bets[player, default: 0]
     return min(max(0, missing), state.stacks[player, default: 0])

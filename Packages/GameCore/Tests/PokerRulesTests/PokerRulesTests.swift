@@ -221,15 +221,27 @@ func randomMatches() throws {
 @Test("S8-07: leak test, the guest sees host cards only at a showdown")
 func leaks() throws {
   var (folds, showdowns, open) = (0, 0, 0)
+  var hands = Set<Int>()
   for seed in 0..<3_000 {
     var generator = SplitMix64(seed: UInt64(seed))
     var state = Rules.initial(seed: generator.next(), firstPlayer: .host)
     #expect(Rules.advance(&state, by: .zero) { generator.next() })
+    // Some way into one of the first hands, with either player on the button.
+    for _ in 0..<generator.next(below: 4) {
+      while state.turn != nil {
+        try Rules.apply(randomMove(in: state, &generator), by: state.turn!, to: &state)
+      }
+      if Rules.outcome(of: state) != nil { break }
+      for player in Player.allCases { try Rules.apply(.nextHand, by: player, to: &state) }
+      #expect(Rules.advance(&state, by: .zero) { generator.next() })
+    }
     for _ in 0..<generator.next(below: 12) where state.turn != nil {
       try Rules.apply(randomMove(in: state, &generator), by: state.turn!, to: &state)
     }
+    hands.insert(state.handNumber)
     // Deal every card the guest has not seen again. After a showdown, that is only the deck.
-    let isShown = state.result?.hands != nil
+    // Judged by the moves, because a leaked hand would also be in the result.
+    let isShown = state.result != nil && state.lastMove != .fold
     var hidden = state.deck + (isShown ? [] : state.cards[.host]!)
     generator.shuffle(&hidden)
     var changed = state
@@ -241,13 +253,14 @@ func leaks() throws {
     if isShown {
       #expect(view.result?.hands?[.host] == state.cards[.host])
       showdowns += 1
-    } else if state.result != nil {
+    } else if let result = view.result {
+      #expect(result.hands == nil && result.values == nil)
       folds += 1
     } else {
       open += 1
     }
   }
-  #expect(folds > 300 && showdowns > 300 && open > 300)
+  #expect(folds > 300 && showdowns > 300 && open > 300 && hands == [1, 2, 3, 4])
 }
 
 @Test("S8-08: each hand takes one fresh seed, which is neither kept nor sent")
@@ -275,4 +288,21 @@ func seeds() throws {
     for player in Player.allCases { try Rules.apply(.nextHand, by: player, to: &state) }
   }
   #expect(Set(used).count == 20 && deals.count == 20)
+}
+
+@Test func damagedSavesAreNotPossible() throws {
+  var state = Rules.initial(seed: 1, firstPlayer: .host)
+  #expect(Rules.isPossible(state))
+  #expect(Rules.advance(&state, by: .zero) { 1 })
+  #expect(Rules.isPossible(state))
+  let damages: [(inout Rules.State) -> Void] = [
+    { $0.stacks[.host] = .max }, { $0.stacks[.host]! += 1 }, { $0.handNumber = .max },
+    { $0.minimumRaise = .max }, { $0.deck = [] }, { $0.cards[.guest] = [] },
+    { $0.deck[0] = $0.deck[1] }, { $0.bets[.guest] = -20 },
+  ]
+  for damage in damages {
+    var copy = state
+    damage(&copy)
+    #expect(!Rules.isPossible(copy))
+  }
 }

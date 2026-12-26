@@ -45,15 +45,26 @@ struct HandView: View {
           onTap(card)
         } label: {
           CardView(card: card)
+            .overlay {
+              if playable {
+                RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: 3)
+              }
+            }
             .offset(y: playable ? -6 : 0)
-            .opacity(playable ? 1 : 0.55)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardButtonStyle())
         .disabled(!playable)
         .accessibilityLabel(card.name)
         .accessibilityIdentifier("card-\(card.rank.symbol)-\(card.suit.rawValue)")
       }
     }
+  }
+}
+
+/// Unlike the system's styles, it does not dim disabled cards. Players plan with those too.
+private struct CardButtonStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.scaleEffect(configuration.isPressed ? 0.94 : 1)
   }
 }
 

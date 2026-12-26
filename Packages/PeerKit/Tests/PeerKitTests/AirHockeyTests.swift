@@ -186,4 +186,63 @@ private struct Rink {
     match.connected()
     #expect(match.score == [.host: 1, .guest: 0])
   }
+
+  @Test("S9-05: a goal is on disk at once, before anything else happens")
+  func goalsAreSaved() async throws {
+    let rink = try await Rink()
+    for goals in 1...2 {
+      rink.shootIntoGoal(of: .guest)
+      try #require(await eventually { rink.matches[1].score[.host] == goals })
+    }
+    // Another phone reads the same files, as if this app had been killed just now.
+    let phone = try Phone(
+      .host, at: Meeting(), me: rink.host.session.me, folder: rink.host.folder, resume: true,
+      definitions: [.airHockey])
+    #expect(phone.session.match is AirHockeyMatch)
+    #expect((phone.session.match as? AirHockeyMatch)?.score == [.host: 2, .guest: 0])
+  }
+
+  @Test("S9-03: copies, old and missing handoffs never make a second puck")
+  func repeatedMessages() throws {
+    let match = AirHockeyMatch(
+      id: UUID(), firstPlayer: .guest, me: .host,
+      channel: MatchChannel(send: { _, _ in }, save: {}, outcomeChanged: {}))
+    match.connected()
+    #expect(match.table.puck == nil && match.roundNumber == 1)
+    func receive(_ id: Int) throws {
+      try match.receive(
+        .event, JSONEncoder().encode(["puck": ["_0": Handoff(id: id, x: 0.5, vx: 0, vy: -1)]]))
+    }
+    try receive(1_000_001)
+    #expect(match.table.puck != nil && match.crossings == 1)
+
+    // While this phone has the puck, the other one cannot let in a goal.
+    try match.receive(.event, Data(#"{"goal":{"round":1}}"#.utf8))
+    #expect(match.score == [.host: 0, .guest: 0])
+
+    match.table.puck = nil
+    for old in [1_000_001, 1_000_000, 1, 0, -5] {
+      try receive(old)
+      #expect(match.table.puck == nil && match.crossings == 1)
+    }
+    #expect(throws: HandoffError.self) { try receive(1_000_003) }
+    try receive(1_000_002)
+    #expect(match.table.puck != nil && match.crossings == 2)
+  }
+
+  @Test func damagedRoundsAreRefused() throws {
+    func restore(_ number: Int, _ host: Int, _ guest: Int) throws {
+      let state =
+        #"{"number":\#(number),"server":"host","score":["host",\#(host),"guest",\#(guest)]}"#
+      _ = try AirHockeyMatch(
+        saved: SavedMatch(id: UUID(), game: .airHockey, firstPlayer: .host, hostState: nil),
+        state: Data(state.utf8),
+        channel: MatchChannel(send: { _, _ in }, save: {}, outcomeChanged: {}))
+    }
+    try restore(12, 6, 5)
+    try restore(12, 7, 5)
+    for (number, host, guest) in [(Int.max, 0, 0), (-1, 0, 0), (3, 8, 0), (3, -1, 0), (3, 7, 7)] {
+      #expect(throws: PeerError.self) { try restore(number, host, guest) }
+    }
+  }
 }
