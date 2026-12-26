@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **0**
+Current stage: **1**
 
 ## 1. How this spec works
 
@@ -140,16 +140,16 @@ The host picks the first player at random for the first match, and the other pla
 - `Envelope`: `protocolVersion`, `sessionID`, `sequence`, `kind` (hello, start, move, snapshot, event, ping, pong, bye), `payload`.
 - Automated TLS tests connect to a localhost port directly, without Bonjour, so they need no permission prompt.
 
-- [ ] S1-01 [auto] Every envelope kind survives encoding and decoding unchanged
-- [ ] S1-02 [auto] The decoder gives the same messages when a stream arrives whole, one byte at a time, or in random chunks
-- [ ] S1-03 [auto] A length above 256 KiB is rejected before its body is read, and the connection closes
-- [ ] S1-04 [auto] Malformed JSON closes the connection with a typed error and does not crash
-- [ ] S1-05 [auto] A different protocolVersion produces the "update the app" state on both sides
-- [ ] S1-06 [auto] Over localhost TLS, the correct code connects and a wrong code fails within 5 seconds with a wrong-code error
-- [ ] S1-07 [auto] Over localhost TLS, 1,000 pings return in order, and median and worst round-trip times are reported
-- [ ] S1-08 [auto] Listener, browser and connection parameters all have includePeerToPeer and noDelay set
-- [ ] S1-09 [auto] UI test: with permission denied (simulated), the pairing screen shows instructions and a Settings button, and no spinner
-- [ ] S1-10 [auto] UI test: with Wi-Fi unavailable (simulated), the pairing screen tells the player to switch Wi-Fi on
+- [x] S1-01 [auto] Every envelope kind survives encoding and decoding unchanged
+- [x] S1-02 [auto] The decoder gives the same messages when a stream arrives whole, one byte at a time, or in random chunks
+- [x] S1-03 [auto] A length above 256 KiB is rejected before its body is read, and the connection closes
+- [x] S1-04 [auto] Malformed JSON closes the connection with a typed error and does not crash
+- [x] S1-05 [auto] A different protocolVersion produces the "update the app" state on both sides
+- [x] S1-06 [auto] Over localhost TLS, the correct code connects and a wrong code fails within 5 seconds with a wrong-code error
+- [x] S1-07 [auto] Over localhost TLS, 1,000 pings return in order, and median and worst round-trip times are reported
+- [x] S1-08 [auto] Listener, browser and connection parameters all have includePeerToPeer and noDelay set
+- [x] S1-09 [auto] UI test: with permission denied (simulated), the pairing screen shows instructions and a Settings button, and no spinner
+- [x] S1-10 [auto] UI test: with Wi-Fi unavailable (simulated), the pairing screen tells the player to switch Wi-Fi on
 - [ ] S1-11 [device] Two iPhones joined to no Wi-Fi network, with mobile data off, pair within 15 seconds in 10 of 10 attempts
 - [ ] S1-12 [device] The same two iPhones pair in airplane mode with Wi-Fi switched back on
 - [ ] S1-13 [device] 1,000 pings between the phones arrive in order with a median under 100 ms; median and worst are logged

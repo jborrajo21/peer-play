@@ -8,7 +8,7 @@ let package = Package(
   dependencies: [.package(path: "../GameCore")],
   targets: [
     .target(name: "PeerKit", dependencies: ["GameCore"]),
-    .testTarget(name: "PeerKitTests", dependencies: ["PeerKit"]),
+    .testTarget(name: "PeerKitTests", dependencies: ["PeerKit", "GameCore"]),
   ]
 )
 for target in package.targets {
