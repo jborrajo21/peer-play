@@ -67,7 +67,9 @@ struct OperatorScreen: View {
     case .pulse(let pattern):
       PulseControls(pattern: pattern) { match.submit(.number($0), to: index) }
     case .level:
-      LevelControls(progress: view.holdProgress) { match.hold($0, at: index, for: $1) }
+      LevelControls(
+        progress: view.holdProgress, strikes: view.strikes,
+        onHold: { match.hold($0, at: index, for: $1) }, onRelease: { match.release(index) })
     case .twoKey(let lamp):
       TwoKeyControls(lamp: lamp) { match.pressKey($0, at: index) }
     }
@@ -122,8 +124,8 @@ extension ReactorModule {
       "Tap Feel the pulse and describe it, like “short, long, short”. \(opponent) finds its "
         + "number. Choose it and tap Confirm."
     case .level:
-      "Tell \(opponent) the last digit of the serial number at the top. Hold the phone at the "
-        + "angle they say for two seconds."
+      "Tell \(opponent) the last digit of the serial number at the top. Turn the phone to the "
+        + "angle they say, tap Hold this angle and keep still for two seconds."
     case .twoKey:
       "Tell \(opponent) the lamp’s name. They say which key is yours. Count down together and "
         + "press at the same moment. \(opponent) presses “My key”."
@@ -219,13 +221,16 @@ private struct PulseControls: View {
 
 private struct LevelControls: View {
   let progress: Double
+  let strikes: Int
   let onHold: (Double, Double) -> Void
-  @State private var sensor = RollSensor()
+  let onRelease: () -> Void
+  @State private var sensor: RollSensor?
+  @State private var isHolding = false
   @State private var manualAngle = 0
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.05)) { context in
-      let angle = sensor.isAvailable ? sensor.degrees : Double(manualAngle)
+      let angle = sensor?.degrees ?? Double(manualAngle)
       VStack(alignment: .leading, spacing: 8) {
         HStack {
           Image(systemName: "level")
@@ -237,15 +242,25 @@ private struct LevelControls: View {
         .accessibilityLabel("Angle")
         .accessibilityValue(Int(angle.rounded()).angleText)
         ProgressView(value: min(max(progress, 0), 1)) {
-          Text(progress > 0 ? "Hold it there…" : "Hold the right angle for two seconds")
+          Text(isHolding ? "Keep still for two seconds…" : "A wrong angle is a strike")
             .font(.footnote)
         }
       }
       .onChange(of: context.date) { old, new in
-        onHold(angle, min(new.timeIntervalSince(old), 0.25))
+        if isHolding { onHold(angle, min(new.timeIntervalSince(old), 0.25)) }
       }
     }
-    if !sensor.isAvailable {
+    // Kept here, because the timeline above is drawn many times a second.
+    .onAppear { if sensor == nil, RollSensor.isAvailable { sensor = RollSensor() } }
+    .onChange(of: strikes) { isHolding = false }
+    .onDisappear(perform: onRelease)
+    Button(isHolding ? "Stop" : "Hold this angle") {
+      isHolding.toggle()
+      if !isHolding { onRelease() }
+    }
+    .buttonStyle(.borderedProminent)
+    .accessibilityIdentifier("hold-angle")
+    if sensor == nil {
       Stepper("Angle", value: $manualAngle, in: -45...45, step: 5)
         .accessibilityIdentifier("angle")
     }
@@ -256,10 +271,9 @@ private struct LevelControls: View {
 @MainActor
 private final class RollSensor {
   private let motion = CMMotionManager()
-  var isAvailable: Bool { motion.isDeviceMotionAvailable }
+  static let isAvailable = CMMotionManager().isDeviceMotionAvailable
 
   init() {
-    guard motion.isDeviceMotionAvailable else { return }
     motion.deviceMotionUpdateInterval = 1 / 50
     motion.startDeviceMotionUpdates()
   }

@@ -5,19 +5,21 @@ import Testing
 
 @testable import PeerKit
 
-/// The seeds and clock that both phones of a test use.
+/// The seeds that both phones of a test use, and a clock for each. Those started at different
+/// times, so they show something else.
 @MainActor
 private final class Bench {
   var seeds: [UInt64]
   var time = 1_000.0
+  var ahead = [Player.host: 0.0, .guest: 7_000]
 
   init(seeds: [UInt64]) { self.seeds = seeds }
 
-  var definition: GameDefinition { .reactor(tools) }
-  var tools: ReactorMatch.Tools {
+  func definition(for player: Player) -> GameDefinition { .reactor(tools(for: player)) }
+  func tools(for player: Player) -> ReactorMatch.Tools {
     .init(
       randomSeed: { self.seeds.isEmpty ? 0 : self.seeds.removeFirst() },
-      now: { self.time })
+      now: { self.time + self.ahead[player]! })
   }
 }
 
@@ -56,8 +58,10 @@ private struct Pair {
 
   init(seeds: [UInt64] = [1, 2], operator first: Player) async throws {
     bench = Bench(seeds: seeds)
-    let host = try Phone(.host, at: meeting, first: first, definitions: [bench.definition])
-    let guest = try Phone(.guest, at: meeting, first: first, definitions: [bench.definition])
+    let host = try Phone(
+      .host, at: meeting, first: first, definitions: [bench.definition(for: .host)])
+    let guest = try Phone(
+      .guest, at: meeting, first: first, definitions: [bench.definition(for: .guest)])
     (self.host, self.guest) = (host, guest)
     host.session.start()
     guest.session.start()
@@ -137,7 +141,7 @@ private struct Pair {
         id: UUID(), firstPlayer: .host, me: .host,
         channel: MatchChannel(
           send: { _, data in messages.append(data) }, save: {}, outcomeChanged: {}),
-        tools: bench.tools)
+        tools: bench.tools(for: .host))
       func receive(_ message: ReactorMatch.Message) throws {
         try match.receive(.event, JSONEncoder().encode(message))
       }
@@ -236,12 +240,98 @@ private struct Pair {
       try #require(await eventually { !meeting.isWaiting(first) })
       let new = try Phone(
         first, at: pair.meeting, me: identity, folder: copy, resume: true, first: first,
-        definitions: [pair.bench.definition])
+        definitions: [pair.bench.definition(for: first)])
       if first == .host { pair.host = new } else { pair.guest = new }
       new.session.start()
       pair.meeting.isBlocked = false
       try await pair.untilRunning()
       #expect(pair.operating.reactor == reactor && reactor != nil)
+    }
+  }
+
+  @Test("S11-07: 400 ms apart is accepted and 600 ms is not, on phones with different clocks")
+  func keysTogether() async throws {
+    for first in Player.allCases {
+      let pair = try await Pair(operator: first)
+      pair.operating.start(.tutorial)
+      try await pair.untilRunning()
+      let index = 3
+      /// The expert presses, and after `gap` seconds the operator does too.
+      func press(_ gap: Double) async throws -> Bool {
+        pair.tick(1)  // Compares the clocks.
+        try await Task.sleep(for: .milliseconds(50))
+        pair.expert.pressExpertKey()
+        pair.bench.time += gap
+        try await Task.sleep(for: .milliseconds(50))
+        solve(index, of: pair.operating)
+        return pair.operating.reactor!.solved.contains(index)
+      }
+      #expect(try await !press(0.6))
+      #expect(try await !press(0.6))
+
+      // The expert's app starts again, and so does its clock.
+      pair.bench.ahead[first.other]! -= 5_000
+      pair.meeting.drop()
+      try #require(await eventually { pair.meeting.connections == 2 })
+      try await pair.untilRunning()
+      #expect(try await !press(0.6))
+      #expect(try await press(0.4))
+      #expect(pair.operating.reactor?.strikes == 0)
+    }
+  }
+
+  @Test("S11-08: a round that ends as the connection breaks ends for both players")
+  func theResultIsNotLost() async throws {
+    for first in Player.allCases {
+      let pair = try await Pair(seeds: [5, 6], operator: first)
+      pair.operating.start(.one)
+      try await pair.untilRunning()
+      let (operating, expert) = (pair.operating, pair.expert)
+      for index in 0..<2 { solve(index, of: operating) }
+      pair.meeting.isBlocked = true
+      pair.meeting.drop()
+      solve(2, of: operating)
+      #expect(operating.outcome == .teamWin && expert.outcome == nil)
+      pair.meeting.isBlocked = false
+      try #require(await eventually { expert.outcome == .teamWin })
+    }
+  }
+
+  @Test("S11-08: a chosen level is on disk at once, on whichever phone chose it")
+  func theStartIsSaved() async throws {
+    for first in Player.allCases {
+      let pair = try await Pair(operator: first)
+      pair.operating.start(.two)
+      let phone = first == .host ? pair.host : pair.guest
+      // Another phone reads the same files, as if this app had been killed just now.
+      let copy = try Phone(
+        first, at: Meeting(), me: phone.session.me, folder: phone.folder, resume: true,
+        first: first, definitions: [pair.bench.definition(for: first)])
+      let match = try #require(copy.session.match as? ReactorMatch)
+      #expect(match.reactor != nil && match.reactor == pair.operating.reactor)
+    }
+  }
+
+  @Test func damagedRoundsAreRefused() throws {
+    let (messages, bench) = (Outbox(), Bench(seeds: [5, 6]))
+    func match() -> ReactorMatch {
+      ReactorMatch(
+        id: UUID(), firstPlayer: .host, me: .host,
+        channel: MatchChannel(
+          send: { messages.sent.append(($0, $1)) }, save: {}, outcomeChanged: {}),
+        tools: bench.tools(for: .host))
+    }
+    let original = match()
+    original.start(.one)
+    let state = String(decoding: try #require(original.hostState), as: UTF8.self)
+    try match().resume(from: Data(state.utf8))
+    for (good, bad) in [
+      ("\"lastDigit\":6", "\"lastDigit\":12"), ("\"strikes\":0", "\"strikes\":-1"),
+      ("\"solved\":[]", "\"solved\":[9]"), ("\"secondsLeft\":180", "\"secondsLeft\":1e9"),
+    ] {
+      let damaged = state.replacing(good, with: bad)
+      #expect(damaged != state, "\(good) is not in \(state)")
+      #expect(throws: PeerError.self) { try match().resume(from: Data(damaged.utf8)) }
     }
   }
 }

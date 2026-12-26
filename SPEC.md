@@ -349,16 +349,16 @@ The host picks the first player at random for the first match, and the other pla
 | Level | The manual gives an angle from the serial number. The operator holds it for two seconds. |
 | Two-key | Both press within 500 ms of each other. The host corrects for delay using ping times. |
 
-- [ ] S11-01 [auto] 10,000 seed pairs at each of the three levels give exactly one valid solution per module
-- [ ] S11-02 [auto] Fixed manual seeds match stored golden manuals, and a different generator version is refused at start
-- [ ] S11-03 [auto] Leak test: module state and moduleSeed never affect anything sent to the expert
-- [ ] S11-04 [auto] The operator screen's data contains no manual rules
-- [ ] S11-05 [auto] A wrong answer adds one strike; the third strike or zero time loses; solving every module wins
-- [ ] S11-06 [auto] Level accepts the target angle within 3 degrees held for 2 seconds, and resets if the angle leaves that range
-- [ ] S11-07 [auto] With simulated delay of 0 to 200 ms each way, Two-key accepts presses 400 ms apart and rejects presses 600 ms apart
-- [ ] S11-08 [auto] Disconnecting pauses the timer and hides the modules until reconnected
-- [ ] S11-09 [auto] Every colour used has a text label or pattern, and Pulse has a visual alternative
-- [ ] S11-10 [auto] UI test: win one round, lose one round, and see the roles swap in loopback mode
+- [x] S11-01 [auto] 10,000 seed pairs at each of the three levels give exactly one valid solution per module
+- [x] S11-02 [auto] Fixed manual seeds match stored golden manuals, and a different generator version is refused at start
+- [x] S11-03 [auto] Leak test: module state and moduleSeed never affect anything sent to the expert
+- [x] S11-04 [auto] The operator screen's data contains no manual rules
+- [x] S11-05 [auto] A wrong answer adds one strike; the third strike or zero time loses; solving every module wins
+- [x] S11-06 [auto] Level accepts the target angle within 3 degrees held for 2 seconds, and resets if the angle leaves that range
+- [x] S11-07 [auto] With simulated delay of 0 to 200 ms each way, Two-key accepts presses 400 ms apart and rejects presses 600 ms apart
+- [x] S11-08 [auto] Disconnecting pauses the timer and hides the modules until reconnected
+- [x] S11-09 [auto] Every colour used has a text label or pattern, and Pulse has a visual alternative
+- [x] S11-10 [auto] UI test: win one round, lose one round, and see the roles swap in loopback mode
 - [ ] S11-11 [device] Two people who have never seen the game finish the tutorial with no help from anyone else
 - [ ] S11-12 [device] Two people play one round in each role offline, using all four modules
 
