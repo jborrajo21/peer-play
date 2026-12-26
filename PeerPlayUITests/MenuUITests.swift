@@ -2,7 +2,7 @@ import XCTest
 
 final class MenuUITests: XCTestCase {
   @MainActor
-  func test_S0_03_menuListsNineGames() {
+  func test_S0_03_menuListsAllGames() {
     checkMenu(launchArguments: [])
   }
 
@@ -20,11 +20,11 @@ final class MenuUITests: XCTestCase {
     app.launch()
     let titles = [
       "Battleships", "Checkers", "Chess", "Liar’s Dice", "Crazy Eights", "Poker", "Air Hockey",
-      "Tilt Maze", "Reactor",
+      "Ping Pong", "Tilt Maze", "Reactor",
     ]
     let available = [
       "Battleships", "Checkers", "Chess", "Liar’s Dice", "Crazy Eights", "Poker", "Air Hockey",
-      "Tilt Maze", "Reactor",
+      "Ping Pong", "Tilt Maze", "Reactor",
     ]
     let rows = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'game-'"))

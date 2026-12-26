@@ -30,6 +30,7 @@ import Testing
       (.text, .background), (.text, .surface), (.secondaryText, .background),
       (.secondaryText, .surface), (.secondaryText, .table), (.accent, .background),
       (.accent, .surface), (.onAccent, .accent), (.warning, .background), (.warning, .surface),
+      (.onTableTop, .tableTop),
     ]
     // The outline of a white piece is black, so that it shows on light squares.
     let pieces: [(Palette, Palette)] = [
@@ -38,6 +39,7 @@ import Testing
       (.blackPiece, .whitePiece), (.shipHull, .sea), (.hit, .sea), (.onHit, .hit), (.text, .sea),
       (.puck, .table), (.accent, .table), (.hit, .table), (.wall, .table), (.gate, .table),
       (.exit, .table), (.cover, .background), (.cover, .surface), (.onCover, .cover),
+      (.ball, .tableTop), (.batHandle, .table),
     ]
     for (pairs, minimum) in [(text, 4.5), (pieces, 3)] {
       for (a, b) in pairs {

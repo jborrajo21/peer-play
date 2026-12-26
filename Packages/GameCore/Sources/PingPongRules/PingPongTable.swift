@@ -174,6 +174,10 @@ public struct PingPongTable: Equatable, Sendable {
       upperBound: Vector(1 - batRadius / 2, depth - batRadius / 2))
   }
 
+  public static func distance(_ first: Vector, _ second: Vector) -> Double {
+    length(first - second)
+  }
+
   static func length(_ vector: Vector) -> Double { (vector * vector).sum().squareRoot() }
 
   /// How close the line between two points comes to zero.
@@ -216,5 +220,20 @@ public struct PingPongScore: Codable, Equatable, Sendable {
     let (most, least) = (max(of(.host), of(.guest)), min(of(.host), of(.guest)))
     return least >= 0 && most <= 1_000 && points.count == 2
       && (most <= Self.target || most - least <= 2)
+  }
+}
+
+extension PingPongTable {
+  /// Where a good player moves the bat now. For tests and the scripted player.
+  public var goodTarget: Vector {
+    switch ball {
+    case .resting(let isReady): isReady ? Self.servingPlace : Vector(0.5, 0.79)
+    case .incoming(let flight, let time):
+      // Behind the ball while it comes, and then into it.
+      time < flight.timeToLanding
+        ? Vector(flight.position(at: flight.timeToLanding * 1.3).x, 0.75)
+        : flight.position(at: time)
+    case nil: Vector(0.5, 0.75)
+    }
   }
 }

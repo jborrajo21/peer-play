@@ -146,7 +146,7 @@ private struct LobbyView: View {
   }
 }
 
-/// All nine games. Only the host can start one, and only when connected.
+/// All games. Only the host can start one, and only when connected.
 struct GameList: View {
   let games: [Game]
   var session: Session?
@@ -202,6 +202,7 @@ extension Game {
     case .crazyEights: "8.circle.fill"
     case .poker: "suit.spade.fill"
     case .airHockey: "circle.circle.fill"
+    case .pingPong: "figure.table.tennis"
     case .tiltMaze: "gyroscope"
     case .reactor: "atom"
     }

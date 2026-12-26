@@ -8,6 +8,7 @@
   import GameCore
   import LiarsDiceRules
   import PeerKit
+  import PingPongRules
   import PokerRules
   import ReactorRules
   import TiltMazeRules
@@ -78,7 +79,9 @@
             }
           }
           // In these games the scripted player moves all the time.
-          let isRealTime = theirs.match is AirHockeyMatch || theirs.match is TiltMazeMatch
+          let isRealTime =
+            theirs.match is AirHockeyMatch || theirs.match is PingPongMatch
+            || theirs.match is TiltMazeMatch
           try? await Task.sleep(for: .milliseconds(isRealTime ? 10 : 200))
         }
       }
@@ -117,6 +120,7 @@
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)
       case let match as Match<PokerRules>: play(match, poker)
       case let match as AirHockeyMatch: airHockey(match)
+      case let match as PingPongMatch: pingPong(match)
       case let match as TiltMazeMatch: tiltMaze(match)
       case let match as ReactorMatch: reactor(match)
       default: break
@@ -197,6 +201,14 @@
         target = paddle + way * min(1, 0.02 / max((way * way).sum().squareRoot(), 0.001))
       }
       match.advance(by: 0.01, paddleTo: target)
+    }
+
+    /// Misses in the first point, returns in the second, and so on.
+    private static func pingPong(_ match: PingPongMatch) {
+      let points = match.score.of(.host) + match.score.of(.guest)
+      let returns = match.isServing || !points.isMultiple(of: 2)
+      match.advance(
+        by: 0.01, batTo: returns ? match.table.goodTarget : Vector(0, PingPongTable.depth))
     }
 
     /// Rolls the marble along the way through.

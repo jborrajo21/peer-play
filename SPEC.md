@@ -1,6 +1,6 @@
 # PeerPlay specification
 
-Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
+Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
 Current stage: **13**
 
@@ -130,7 +130,7 @@ The host picks the first player at random for the first match, and the other pla
 
 - [x] S0-01 [gate] The project, both packages and all test targets exist, build without warnings and pass formatting
 - [x] S0-02 [gate] The built Info.plist has NSLocalNetworkUsageDescription, and NSBonjourServices contains _duogames._tcp
-- [x] S0-03 [auto] UI test: the app launches to a menu listing all nine games, with those not built yet marked unavailable
+- [x] S0-03 [auto] UI test: the app launches to a menu listing all games, with those not built yet marked unavailable
 - [x] S0-04 [auto] SplitMix64 with seed 0 gives E220A8397B1DCDAF, 6E789E6AA1B965F4, 06C45D188009454F as its first outputs
 - [x] S0-05 [auto] A seeded shuffle of 52 items matches a golden value and contains every item once
 
