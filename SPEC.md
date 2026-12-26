@@ -23,7 +23,7 @@ scripts/validate.sh --fast   # gates and package tests only, for quick checks be
 
 | Exit | Meaning | What to do |
 |---|---|---|
-| 0 | Current stage's automated part is done (with `--fast`: nothing broken) | Tick boxes, then see "Finishing a stage" |
+| 0 | Current stage's automated part is done (with `--fast`: nothing broken) | Tick boxes, then finish the stage (rule 6) |
 | 1 | Something is broken | Fix it before adding anything |
 | 2 | Healthy, but criteria are unmet | Build the next unmet criterion |
 
@@ -35,12 +35,16 @@ It checks: formatting, compiler warnings as errors, forbidden APIs and imports, 
 2. Write the test with its ID, see it fail, then make it pass.
 3. Tick `[auto]` and `[gate]` boxes only after the full command passes. **Never tick a `[device]` box**; only a person can.
 4. Never weaken a criterion, an expected number, a coverage minimum or the validator to get a pass. If one looks wrong, stop and report it.
-5. Work only on the current stage.
-6. When the command exits 0, stop and list the device checks that remain.
+5. Work on a branch named `stage-N`. Commit each time a criterion passes and the command does not exit 1.
+6. **Finishing a stage:** when the command exits 0, tick the stage's `[auto]` and `[gate]` boxes, commit, push the branch and open a PR. A subagent reviews it. Fix the real problems, run the full command again, and merge only on exit 0. Then start the next branch by increasing `Current stage` by one. Do not wait for `[device]` checks.
+7. When the Stage 11 PR is merged, stop and list every unticked `[device]` check.
+8. Record every decision the owner has not made in `Decisions.md`. Ask the owner only about large, urgent ones, and keep working on whatever does not depend on the answer.
 
-**Finishing a stage:** when every box is ticked, including `[device]`, increase `Current stage` by one. The validator fails if an earlier stage has an unticked box.
+Device checks queue up, and the validator lists them on every full run. Do the Stage 1 and 2 checks as early as possible: until then, nothing proves that the connection works on real phones, and every game depends on it. If one fails, fixing it comes before new work.
 
-Example: `/loop Follow the loop rules in SPEC.md section 1. Stop when scripts/validate.sh exits 0.`
+A stage is complete only when all its boxes are ticked, including `[device]`.
+
+Example: `/loop Follow the loop rules in SPEC.md section 1. Stop when rule 7 says so.`
 
 ## 2. Constraints
 
@@ -49,6 +53,8 @@ Example: `/loop Follow the loop rules in SPEC.md section 1. Stop when scripts/va
 - **Network framework only.** Multipeer Connectivity is deprecated as of iOS 27.
 - **iOS 17+**, iPhone, portrait. Swift 6 language mode. SwiftUI; SpriteKit for air hockey and tilt maze; Core Motion for tilt.
 - **No third-party packages.**
+- **Native iOS look:** standard controls, system fonts, light and dark mode. English only. The Home Screen name is PeerPlay.
+- **Personal use:** installed from Xcode on the owner's phones with a free Apple account. Installs expire after 7 days, so reinstall before a round of device checks. No App Store or TestFlight work.
 - **Two players.** The host holds the true state. A modified host app could cheat; that is accepted.
 - **Out of scope:** more than two players, online play, Android, iPad layouts, accounts, real money, reaction duel, hot/cold hunt.
 
@@ -76,13 +82,24 @@ protocol GameRules {
     associatedtype Move: Codable
     associatedtype PlayerView: Codable
 
-    static func initial(seed: UInt64) -> State
+    static func initial(seed: UInt64, firstPlayer: Player) -> State
     static func apply(_ move: Move, by player: Player, to state: inout State) throws
     static func view(of state: State, for player: Player) -> PlayerView
 }
 ```
 
 The guest sends a `Move`; the host validates and applies it, then sends a fresh `PlayerView`. A rejected move leaves the state unchanged. Reconnecting means sending the latest view again.
+
+### Who goes first
+
+The host picks the first player at random for the first match, and the other player starts each rematch. The rules receive it as `firstPlayer`. It decides who plays white in chess, who deals first in poker and who gets the first puck in air hockey.
+
+### Players and tallies
+
+- Each phone has a player name, editable in settings, and a random player ID created on first launch. Both are exchanged in `hello`. The ID identifies an opponent, so changing a name keeps the tally.
+- Each phone stores wins, losses and draws per opponent and per game, on that phone only.
+- Only finished matches count. Quitting or losing the connection records nothing. Resigning in chess, or running out of time, is a loss.
+- Tilt maze and Reactor are co-op and have no tally.
 
 ### Hidden information
 
@@ -140,7 +157,7 @@ The guest sends a `Move`; the host validates and applies it, then sends a fresh 
 
 ## Stage 2: Sessions and reconnect
 
-**Goal:** a match survives locks, calls and relaunches. **No game work starts until this stage is complete.** It is the riskiest part of the project.
+**Goal:** a match survives locks, calls and relaunches. This is the riskiest part of the project, so do its device checks early.
 
 - The host saves its state to disk after each applied move, before sending the new view.
 - The guest reconnects with the same `sessionID` and receives a snapshot. A move not confirmed by a view is not resent automatically.
@@ -157,6 +174,10 @@ The guest sends a `Move`; the host validates and applies it, then sends a fresh 
 - [ ] S2-08 [auto] Match timers do not advance while disconnected
 - [ ] S2-09 [auto] UI test: a dropped link shows "Waiting for other player" and clears on reconnect
 - [ ] S2-10 [auto] Auto-lock is disabled when a match starts and restored when it ends
+- [ ] S2-14 [auto] Player name and ID are exchanged on connecting, and the ID survives a relaunch and a name change
+- [ ] S2-15 [auto] The first player is random for the first match under an injected generator, and alternates on every rematch
+- [ ] S2-16 [auto] A finished match is tallied once on each phone, even after a reconnect or host relaunch, and a quit match is not tallied
+- [ ] S2-17 [auto] Tallies are kept separately per opponent and per game, and survive a relaunch
 - [ ] S2-11 [device] Locking either phone for 30 seconds recovers without restarting the app; test each phone
 - [ ] S2-12 [device] Force-quitting the host app and reopening it resumes the match
 - [ ] S2-13 [device] An incoming call, and Low Power Mode, each leave the match recoverable
@@ -165,12 +186,14 @@ The guest sends a `Move`; the host validates and applies it, then sends a fresh 
 
 **Goal:** the first complete game, and the template for turn-based games.
 
-- 10x10 grid. Ships of 5, 4, 3, 3 and 2. Ships may touch but not overlap. One shot per turn, hit or miss.
+- 10x10 grid. Ships of 5, 4, 3, 3 and 2. Ships may touch but not overlap. A hit, including one that sinks a ship, gives another shot; a miss passes the turn.
 - Moves: `placeFleet`, `fire(x, y)`. The guest sees its own fleet and the results of its shots.
 
 - [ ] S3-01 [auto] Placement rejects overlapping, off-board, missing and wrongly sized ships
 - [ ] S3-02 [auto] Firing out of turn, twice at one cell, off the board or before both fleets are placed is rejected
 - [ ] S3-03 [auto] Hit, miss and sunk are reported correctly, and sinking the last ship ends the game with the right winner
+- [ ] S3-09 [auto] The same player shoots again after a hit or a sinking, and the turn passes after a miss
+- [ ] S3-10 [auto] UI test: finishing a match updates the tally shown for that opponent
 - [ ] S3-04 [auto] Leak test: the guest's view is identical for host fleets that differ only in cells not yet hit
 - [ ] S3-05 [auto] 1,000 random seeded games all finish with exactly one winner
 - [ ] S3-06 [auto] Over FakeTransport, a match and a rematch both finish with a disconnect in the middle of each
@@ -310,8 +333,9 @@ The guest sends a `Move`; the host validates and applies it, then sends a fresh 
 
 - **Do not copy** *Keep Talking and Nobody Explodes*: original name, puzzles, text and art. No bomb theme, because the game suits flights.
 - The operator's phone hosts. It sees the timer, strikes and modules, but not the rules. The expert sees only the manual. Roles swap each round.
+- Players choose one of three levels before a round.
 - **Two seeds.** `manualSeed` generates the rules and goes to the expert's phone. `moduleSeed` generates the module state and never leaves the host, because one shared seed would reveal the answers to the expert's phone.
-- Three minutes, three modules and three strikes at the first level. Higher levels have more modules, less time and longer rule lists.
+- Three minutes, three modules and three strikes at level 1. Levels 2 and 3 have more modules, less time and longer rule lists.
 - On disconnect, the timer pauses and the modules are hidden.
 
 | Module | How it works |
@@ -321,7 +345,7 @@ The guest sends a `Move`; the host validates and applies it, then sends a fresh 
 | Level | The manual gives an angle from the serial number. The operator holds it for two seconds. |
 | Two-key | Both press within 500 ms of each other. The host corrects for delay using ping times. |
 
-- [ ] S11-01 [auto] 10,000 seed pairs at every difficulty give exactly one valid solution per module
+- [ ] S11-01 [auto] 10,000 seed pairs at each of the three levels give exactly one valid solution per module
 - [ ] S11-02 [auto] Fixed manual seeds match stored golden manuals, and a different generator version is refused at start
 - [ ] S11-03 [auto] Leak test: module state and moduleSeed never affect anything sent to the expert
 - [ ] S11-04 [auto] The operator screen's data contains no manual rules
@@ -333,13 +357,3 @@ The guest sends a `Move`; the host validates and applies it, then sends a fresh 
 - [ ] S11-10 [auto] UI test: win one round, lose one round, and see the roles swap in loopback mode
 - [ ] S11-11 [device] Two people who have never seen the game finish the tutorial with no help from anyone else
 - [ ] S11-12 [device] Two people play one round in each role offline, using all four modules
-
----
-
-## 4. Open decisions
-
-These do not block Stage 0.
-
-1. **Poker and the age rating.** Simulated gambling affects the rating of the whole app. Decide before any public release whether to ship poker, remove it or release it separately.
-2. **Final app name.** PeerPlay is a working name.
-3. **Signing.** A free Apple account is enough for the device checks, but installs expire after 7 days. TestFlight and the App Store need the paid programme.

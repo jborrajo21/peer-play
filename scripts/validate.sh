@@ -219,7 +219,7 @@ while read -r stage id kind ticked; do
   if [ "$kind" = auto ] && ! grep -qx "$id" <<< "$PASSED_IDS"; then
     UNMET=$((UNMET + 1))
     echo "  ○ no passing test: $text"
-  elif [ "$stage" -lt "$STAGE" ] && [ "$ticked" != x ]; then
+  elif [ "$stage" -lt "$STAGE" ] && [ "$kind" != device ] && [ "$ticked" != x ]; then
     UNMET=$((UNMET + 1))
     echo "  ○ unticked in an earlier stage: $text"
   elif [ "$kind" = device ] && [ "$ticked" != x ]; then

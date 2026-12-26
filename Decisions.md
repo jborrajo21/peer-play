@@ -1,0 +1,22 @@
+# Decisions
+
+Choices made without the owner's explicit answer. Change any of them by editing SPEC.md or asking.
+
+## In the spec, before building
+
+| Area | Decision | Why |
+|---|---|---|
+| Chess | Write our own move generator instead of using ChessKit | ChessKit 0.9.0 gives 8,982 positions at depth 3; the correct number is 8,902 |
+| Packages | No third-party packages | Nothing else needs one |
+| Reactor | Two seeds, one for the manual and one for the modules | One shared seed would give the expert's phone the answers |
+| Pairing | 6-digit code | Short enough to read aloud; only prevents accidental joins |
+| Connection | 10 of 10 pairings within 15 seconds; median ping under 100 ms | The plan gave no pass marks |
+| Battleships | Fleet of 5, 4, 3, 3 and 2; ships may touch | Common rules |
+| Checkers | Draw after 80 half-moves without a capture or a man moving | The plan gave no number |
+| Chess | Threefold repetition, 50-move rule and insufficient material are automatic draws | No claim button needed |
+| Liar's dice | The loser of a round starts the next one | Common rule |
+| Crazy Eights | 7 cards each; if both players are stuck, the smaller hand wins | The plan did not cover it |
+| Poker | 1,000 chips each, blinds of 10 and 20; odd chip to the non-dealer | The plan did not give amounts |
+| Reactor | Level module accepts 3 degrees either side | The plan gave no tolerance |
+| Tallies | Opponents are recognised by a random ID, not by name; co-op games have no tally | A name change keeps the history |
+| Quality | Coverage minimums: GameCore 90%, PeerKit 80% | Rules are easy to cover; networking is harder |
