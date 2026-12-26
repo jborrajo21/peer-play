@@ -96,13 +96,28 @@ struct LiarsDiceView: View {
 }
 
 /// The player's own dice, visible only while a finger is on them.
+///
+/// A button, because the page can still be scrolled from it, unlike from a long press.
 private struct CoveredDice: View {
   let dice: [Int]
-  @GestureState private var isHeld = false
 
   var body: some View {
-    VStack(spacing: 8) {
-      DiceRow(dice: isHeld ? dice : dice.map { _ in nil })
+    Button {
+    } label: {
+      EmptyView()
+    }
+    .buttonStyle(CoveredDiceStyle(dice: dice))
+  }
+}
+
+private struct CoveredDiceStyle: ButtonStyle {
+  let dice: [Int]
+
+  func makeBody(configuration: Configuration) -> some View {
+    // Both the picture and the spoken value come from this.
+    let shown: [Int?] = dice.map { configuration.isPressed ? $0 : nil }
+    return VStack(spacing: 8) {
+      DiceRow(dice: shown)
       Text("Hold to look at your dice")
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -111,24 +126,19 @@ private struct CoveredDice: View {
     .frame(maxWidth: .infinity)
     .background(.quaternary, in: .rect(cornerRadius: 16))
     .contentShape(.rect)
-    .gesture(
-      LongPressGesture(minimumDuration: 0.1)
-        .sequenced(before: DragGesture(minimumDistance: 0))
-        .updating($isHeld) { value, isHeld, _ in
-          if case .second = value { isHeld = true }
-        }
-    )
     .accessibilityElement()
     .accessibilityIdentifier("my-dice")
     .accessibilityLabel("Your \(dice.count) dice")
-    .accessibilityValue(isHeld ? spoken : "covered")
+    .accessibilityValue(shown.contains(nil) ? "covered" : spoken(shown))
     // With VoiceOver, nobody can read the screen over the player's shoulder.
     .accessibilityAction(named: "Hear your dice") {
-      AccessibilityNotification.Announcement(spoken).post()
+      AccessibilityNotification.Announcement(spoken(dice)).post()
     }
   }
 
-  private var spoken: String { dice.map(String.init).joined(separator: ", ") }
+  private func spoken(_ dice: [Int?]) -> String {
+    dice.compactMap { $0.map(String.init) }.joined(separator: ", ")
+  }
 }
 
 private struct BidPicker: View {
@@ -172,8 +182,12 @@ private struct BidPicker: View {
       }
       .controlSize(.large)
       if !isLegal {
-        Text("Bid more dice, or the same number with a higher face.")
-          .font(.footnote)
+        Text(
+          current == LiarsDiceRules.Bid(count: totalDice, face: 6)
+            ? "No bid is higher. You must call."
+            : "Bid more dice, or the same number with a higher face."
+        )
+        .font(.footnote)
       }
     }
   }

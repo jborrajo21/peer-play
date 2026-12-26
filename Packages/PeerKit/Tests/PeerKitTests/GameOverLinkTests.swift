@@ -198,6 +198,39 @@ func playMatchAndRematch<Rules: GameRules>(
     #expect(outcomes.count == 2)
   }
 
+  @Test("S8-08: no message to the guest contains a seed")
+  func pokerMessages() throws {
+    var sent: [Data] = []
+    let match = Match<PokerRules>(
+      id: UUID(), game: .poker, firstPlayer: .host, seed: 1_234_567_890_123_456_789,
+      channel: MatchChannel(send: { _, data in sent.append(data) }, save: {}, outcomeChanged: {}))
+    match.connected()
+    for hand in 0..<10 {
+      match.tick(.milliseconds(100))
+      if match.view?.turn == .host { match.play(.fold) }
+      let guest = Data(#"{"number":\#(hand / 2 + 1),"move":{"fold":{}}}"#.utf8)
+      if match.view?.turn == .guest { try match.receive(.move, guest) }
+      match.play(.nextHand)
+      match.connected()
+    }
+    #expect(sent.count > 10)
+    // Chips, counts and card ranks are small. A seed under any name would be a huge number.
+    func numbers(in value: Any) -> [Double] {
+      switch value {
+      case let list as [Any]: list.flatMap(numbers)
+      case let fields as [String: Any]: fields.values.flatMap(numbers)
+      case let number as NSNumber: [number.doubleValue]
+      default: []
+      }
+    }
+    for data in sent {
+      let object = try JSONSerialization.jsonObject(with: data)
+      #expect(numbers(in: object).allSatisfy { abs($0) <= 2_000_000 })
+      let keys = try #require(object as? [String: Any]).keys
+      #expect(Set(keys).isSubset(of: ["view", "outcome", "guestMoves", "wasRejected"]))
+    }
+  }
+
   @Test("S8-08: the host shuffles every hand with a different seed")
   func poker() async throws {
     var deals: [Set<Card>] = []
