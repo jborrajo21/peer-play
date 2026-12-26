@@ -71,9 +71,12 @@ private struct Rink {
 }
 
 @MainActor @Suite struct AirHockeyTests {
-  @Test("S9-03: with 0 to 200 ms delay there is exactly one puck through 200 crossings")
-  func crossings() async throws {
-    let rink = try await Rink { .milliseconds(Int.random(in: 0...200)) }
+  /// With so many messages in order, short delays are rare unless they are all short.
+  @Test(
+    "S9-03: with 0 to 200 ms delay there is exactly one puck through 200 crossings",
+    arguments: [200, 5])
+  func crossings(longest: Int) async throws {
+    let rink = try await Rink { .milliseconds(Int.random(in: 0...longest)) }
     var steps = 0
     var mostTravelling = 0
     var problem: String?
@@ -128,7 +131,7 @@ private struct Rink {
     }
     rink.shootIntoGoal(of: .guest)
     try await scores(7, 1)
-    #expect(rink.matches.allSatisfy { $0.outcome == .win(.host) && $0.table.puck == nil })
+    #expect(rink.matches.allSatisfy { $0.outcome == .win(.host) && $0.visiblePuck == nil })
     #expect(rink.host.session.tally(in: .airHockey).wins == 1)
     #expect(rink.guest.session.tally(in: .airHockey).losses == 1)
   }
@@ -250,7 +253,7 @@ private struct Rink {
   func wholeTable() async throws {
     let rink = try await Rink { .milliseconds(3) }
     func turned(_ position: Vector) -> Vector { Vector(1 - position.x, -position.y) }
-    var shown = 0
+    var (shown, compared) = (0, 0)
     var problem: String?
     try #require(
       await eventually(within: .seconds(60)) {
@@ -266,14 +269,39 @@ private struct Rink {
           if match.table.puck == nil, let puck = other.table.puck?.position,
             let seen = match.visiblePuck
           {
+            compared += 1
             let error = seen - turned(puck)
             // A few milliseconds at full speed.
             if (error * error).sum().squareRoot() < 0.15 { shown += 1 }
           }
         }
-        return problem != nil || shown > 1_000 && rink.received > 20
+        return problem != nil || compared > 1_000 && rink.received > 20
       })
     #expect(problem == nil)
+    #expect(Double(shown) > 0.9 * Double(compared), "\(shown) of \(compared)")
+
+    // A puck that is hit on the other phone, without a crossing, is followed here.
+    try await rink.untilReady()
+    let holder = try #require(rink.matches.first { $0.table.puck != nil })
+    let watcher = try #require(rink.matches.first { $0.me != holder.me })
+    for place in [Vector(0.2, 0.3), Vector(0.8, 0.6)] {
+      holder.table.puck = .init(position: place, velocity: .zero)
+      try #require(
+        await eventually {
+          holder.advance(by: 1.0 / 60, paddleTo: Vector(0.5, 0.7))
+          let error = (watcher.visiblePuck ?? .zero) - turned(place)
+          return (error * error).sum() < 1e-6
+        })
+    }
+
+    // Nobody knows where it is while disconnected.
+    rink.meeting.isBlocked = true
+    rink.meeting.drop()
+    try #require(await eventually { rink.host.session.status == .waiting })
+    try #require(await eventually { rink.guest.session.status == .waiting })
+    #expect(rink.matches.allSatisfy { $0.visiblePuck == nil })
+    rink.meeting.isBlocked = false
+    try await rink.untilReady()
 
     // Standing still, both see exactly the same.
     let target = Vector(0.3, 0.5)

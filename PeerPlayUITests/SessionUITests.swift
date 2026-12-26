@@ -47,5 +47,12 @@ final class SessionUITests: XCTestCase {
     app.launch()
     XCTAssertTrue(field.waitForExistence(timeout: 20))
     XCTAssertEqual(field.value as? String, "Ana")
+
+    // Counts even if nobody confirms it.
+    replace(with: "Cleo")
+    app.terminate()
+    app.launch()
+    XCTAssertTrue(field.waitForExistence(timeout: 20))
+    XCTAssertEqual(field.value as? String, "Cleo")
   }
 }

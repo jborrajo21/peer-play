@@ -41,7 +41,7 @@ struct BoardView<Piece: View>: View {
         Rectangle().fill(.palette(isDark ? .boardDark : .boardLight))
         if lastMove.contains(square) { Rectangle().fill(.palette(.highlight).opacity(0.6)) }
         if planned.contains(square) {
-          Rectangle().fill(.palette(.warning).opacity(0.45))
+          Rectangle().fill(.palette(.warning).opacity(Palette.plannedOpacity))
           Rectangle().strokeBorder(.palette(.warning), lineWidth: 3)
         }
         if selected == square {

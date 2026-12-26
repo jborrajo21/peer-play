@@ -58,6 +58,7 @@ struct MenuView: View {
 private struct NameField: View {
   let app: AppModel
   @State private var name = ""
+  @State private var nameBefore = ""
   @FocusState private var isEditing: Bool
 
   var body: some View {
@@ -77,17 +78,24 @@ private struct NameField: View {
         isEditing.toggle()
       }
       .labelStyle(.iconOnly)
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(.rect)
       .buttonStyle(.borderless)
       .accessibilityLabel(isEditing ? "Save your name" : "Change your name")
       .accessibilityIdentifier("edit-name")
     }
     .onAppear { name = app.me.name }
-    .onChange(of: isEditing) { if !isEditing { save() } }
-    .onDisappear(perform: save)
-  }
-
-  private func save() {
-    app.rename(to: name)
-    name = app.me.name
+    // At once, because the next tap may already connect to the other phone.
+    .onChange(of: name) { app.rename(to: name) }
+    // An empty name brings back the one from before.
+    .onChange(of: isEditing) {
+      if isEditing {
+        nameBefore = app.me.name
+      } else {
+        let isEmpty = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if isEmpty { app.rename(to: nameBefore) }
+        name = app.me.name
+      }
+    }
   }
 }

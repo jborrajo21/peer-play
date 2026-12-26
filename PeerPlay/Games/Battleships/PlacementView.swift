@@ -17,10 +17,11 @@ struct PlacementView: View {
         .multilineTextAlignment(.center)
         .padding(.horizontal, Spacing.text)
       board
-      if !Fleet.isValid(ships) {
-        Label("Ships can’t overlap", systemImage: "exclamationmark.triangle")
-          .foregroundStyle(.palette(.warning))
-      }
+      // Always takes its place, because the board must not move during a drag.
+      Label("Ships can’t overlap", systemImage: "exclamationmark.triangle")
+        .foregroundStyle(.palette(.warning))
+        .opacity(Fleet.isValid(ships) ? 0 : 1)
+        .accessibilityHidden(Fleet.isValid(ships))
       HStack {
         Button("Shuffle") { ships = Self.shuffled() }
           .buttonStyle(.game)

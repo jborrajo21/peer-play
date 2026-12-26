@@ -142,6 +142,12 @@
       _ view: ChessRules.PlayerView, _ me: Player
     ) -> ChessRules.Move? {
       if view.timeControl == nil { return me == .host ? .chooseTime(.untimed) : nil }
+      // With `-offersDraw YES`, during the player's second turn.
+      if view.notation.count == 2, view.canOfferDraw,
+        UserDefaults.standard.bool(forKey: "offersDraw")
+      {
+        return .offerDraw
+      }
       guard view.turn == me else { return nil }
       if thinking.moves != view.notation.count { thinking = (view.notation.count, .now) }
       guard thinking.since.duration(to: .now) >= thinkingTime else { return nil }

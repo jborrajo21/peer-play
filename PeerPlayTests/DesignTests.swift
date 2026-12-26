@@ -48,6 +48,21 @@ import Testing
       }
     }
 
+    // The squares of a planned move, on which black pieces have no outline.
+    func blend(_ top: UInt32, _ bottom: UInt32) -> UInt32 {
+      [UInt32(16), 8, 0].reduce(0) { colour, shift in
+        let (a, b) = (Double(top >> shift & 0xFF), Double(bottom >> shift & 0xFF))
+        return colour | UInt32((b + (a - b) * Palette.plannedOpacity).rounded()) << shift
+      }
+    }
+    for board in [Palette.boardDark, .boardLight] {
+      let (top, bottom, piece) = (
+        Palette.warning.values, board.values, Palette.blackPiece.values
+      )
+      #expect(contrast(piece.light, blend(top.light, bottom.light)) >= 3)
+      #expect(contrast(piece.dark, blend(top.dark, bottom.dark)) >= 3)
+    }
+
     // What appears on screen is what was checked here.
     for palette in Palette.allCases {
       for (style, value) in [
