@@ -8,6 +8,7 @@ struct AirHockeyView: View {
   let match: AirHockeyMatch
   let opponent: String
   @State private var scene: AirHockeyScene
+  @Environment(\.colorScheme) private var colorScheme
 
   init(match: AirHockeyMatch, opponent: String) {
     (self.match, self.opponent) = (match, opponent)
@@ -15,31 +16,40 @@ struct AirHockeyView: View {
   }
 
   var body: some View {
-    VStack(spacing: 8) {
-      // The table touches the top, where the other phone lies.
-      SpriteView(scene: scene, preferredFramesPerSecond: 120)
-        .aspectRatio(1 / HockeyTable.depth, contentMode: .fit)
-        .accessibilityElement()
-        .accessibilityLabel("Your half of the table")
-        .accessibilityIdentifier("table")
-        .accessibilityAddTraits(.allowsDirectInteraction)
+    // The table touches the top, where the other phone lies.
+    SpriteView(scene: scene, preferredFramesPerSecond: 120)
+      .aspectRatio(1 / HockeyTable.depth, contentMode: .fit)
+      .accessibilityElement()
+      .accessibilityLabel("Your half of the table")
+      .accessibilityIdentifier("table")
+      .accessibilityAddTraits(.allowsDirectInteraction)
+      .overlay { score.allowsHitTesting(false) }
+      .playArea()
+      .frame(maxHeight: .infinity, alignment: .top)
+      .onChange(of: colorScheme, initial: true) { scene.painter.paint(for: colorScheme) }
+      .sensoryFeedback(.impact(weight: .light), trigger: match.hits)
+      .onChange(of: match.score) { old, new in
+        guard match.outcome == nil, old != new else { return }
+        let mine = new[match.me] ?? 0
+        AccessibilityNotification.Announcement(
+          "You \(mine), \(opponent) \(new[match.me.other] ?? 0)"
+        ).post()
+      }
+  }
+
+  /// Large and faint in the middle of the table, where it takes no room.
+  private var score: some View {
+    VStack(spacing: 4) {
       Text("You \(match.score[match.me] ?? 0) – \(match.score[match.me.other] ?? 0) \(opponent)")
-        .font(.title3.bold().monospacedDigit())
+        .font(.title.bold().monospacedDigit())
+        .foregroundStyle(.palette(.secondaryText))
+        .multilineTextAlignment(.center)
         .accessibilityIdentifier("score")
       #if DEBUG
         Text("Crossings: \(match.crossings)")
           .font(.caption.monospacedDigit())
           .accessibilityIdentifier("crossings")
       #endif
-      Spacer(minLength: 0)
-    }
-    .sensoryFeedback(.impact(weight: .light), trigger: match.hits)
-    .onChange(of: match.score) { old, new in
-      guard match.outcome == nil, old != new else { return }
-      let mine = new[match.me] ?? 0
-      AccessibilityNotification.Announcement(
-        "You \(mine), \(opponent) \(new[match.me.other] ?? 0)"
-      ).post()
     }
   }
 }
@@ -50,6 +60,7 @@ struct AirHockeyView: View {
 final class AirHockeyScene: SKScene {
   static let unit = 1_000.0
 
+  private(set) var painter = Painter()
   private let match: AirHockeyMatch
   private let puck = SKShapeNode(circleOfRadius: HockeyTable.puckRadius * unit)
   private let paddle = SKShapeNode(circleOfRadius: HockeyTable.paddleRadius * unit)
@@ -61,10 +72,10 @@ final class AirHockeyScene: SKScene {
     target = match.table.paddle
     super.init(size: CGSize(width: Self.unit, height: HockeyTable.depth * Self.unit))
     scaleMode = .aspectFit
-    backgroundColor = .secondarySystemBackground
+    painter.add(.table) { [weak self] in self?.backgroundColor = $0 }
     drawTable()
-    puck.fillColor = .label
-    paddle.fillColor = .systemBlue
+    painter.add(.puck) { [puck] in puck.fillColor = $0 }
+    painter.add(.accent) { [paddle] in paddle.fillColor = $0 }
     for node in [puck, paddle] {
       node.strokeColor = .clear
       node.zPosition = 1
@@ -114,9 +125,11 @@ final class AirHockeyScene: SKScene {
     let goalWidth = HockeyTable.goalWidth * Self.unit
     let goal = SKShapeNode(
       rect: CGRect(x: middle - goalWidth / 2, y: 0, width: goalWidth, height: 16))
-    line.fillColor = .systemRed
-    goal.fillColor = .systemRed
-    circle.strokeColor = .systemRed
+    painter.add(.hit) { colour in
+      line.fillColor = colour
+      goal.fillColor = colour
+      circle.strokeColor = colour
+    }
     circle.lineWidth = 6
     for node in [line, goal] { node.strokeColor = .clear }
     for node in [line, circle, goal] { addChild(node) }

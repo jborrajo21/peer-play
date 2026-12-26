@@ -34,6 +34,7 @@ struct ChessView: View {
           }
         }
       }
+      .scrollContentBackground(.hidden)
     } else {
       ProgressView("\(opponent) is choosing the time…")
     }
@@ -43,19 +44,19 @@ struct ChessView: View {
 
   private func playing(_ view: ChessRules.PlayerView) -> some View {
     GamePage(spacing: 10) {
-        PlayerBar(
-          name: opponent, side: view.side(of: match.me.other), time: view.clocks[match.me.other],
-          isActive: view.turn != match.me && view.ending == nil)
-        board(view)
-        PlayerBar(
-          name: myName, side: view.side(of: match.me), time: view.clocks[match.me],
-          isActive: view.turn == match.me && view.ending == nil)
-        Text(status(view))
-          .font(.headline)
-          .lineLimit(2, reservesSpace: true)
-          .accessibilityIdentifier("status")
-        if view.ending == nil { actions(view) }
-        if !view.notation.isEmpty { MoveList(moves: view.notation) }
+      PlayerBar(
+        name: opponent, side: view.side(of: match.me.other), time: view.clocks[match.me.other],
+        isActive: view.turn != match.me && view.ending == nil)
+      board(view)
+      PlayerBar(
+        name: myName, side: view.side(of: match.me), time: view.clocks[match.me],
+        isActive: view.turn == match.me && view.ending == nil)
+      Text(status(view))
+        .font(.headline)
+        .lineLimit(2, reservesSpace: true)
+        .accessibilityIdentifier("status")
+      if view.ending == nil { actions(view) }
+      if !view.notation.isEmpty { MoveList(moves: view.notation) }
     }
     .toolbar {
       if view.ending != nil { ToolbarItem(placement: .topBarTrailing) { share(view) } }
@@ -218,7 +219,12 @@ private struct PlayerBar: View {
 
   var body: some View {
     HStack {
-      Image(systemName: side == .white ? "circle" : "circle.fill")
+      // The pieces' own colour, which does not change in dark mode.
+      Circle()
+        .fill(.palette(side == .white ? .whitePiece : .blackPiece))
+        .strokeBorder(.palette(.secondaryText), lineWidth: 1.5)
+        .frame(width: 16, height: 16)
+        .accessibilityElement()
         .accessibilityLabel(side.rawValue)
       Text(name)
         .fontWeight(isActive ? .bold : .regular)

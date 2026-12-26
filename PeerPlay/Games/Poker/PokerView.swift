@@ -9,14 +9,14 @@ struct PokerView: View {
 
   var body: some View {
     if let view = match.view, view.handNumber > 0 {
-      ScrollView {
-        VStack(spacing: 16) {
+      GamePage(spacing: 14) {
+        Group {
           Text("Hand \(view.handNumber) · Blinds \(view.smallBlind)/\(2 * view.smallBlind)")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.palette(.secondaryText))
             .accessibilityIdentifier("blinds")
           seat(match.me.other, view)
-          table(view)
+          table(view).playArea()
           seat(match.me, view)
           Text(status(view))
             .font(.headline)
@@ -31,8 +31,7 @@ struct PokerView: View {
               .id([view.handNumber, view.board.count, view.toCall])
           }
         }
-        .padding()
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Spacing.text)
       }
       .sensoryFeedback(.impact, trigger: view.board.count)
       .onChange(of: status(view)) { _, status in
@@ -59,7 +58,7 @@ struct PokerView: View {
             .font(.caption.bold())
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
-            .background(.quaternary, in: .capsule)
+            .background(Color(.surface), in: .capsule)
         }
         Spacer()
         Text("\(view.stacks[player] ?? 0) chips")
@@ -83,10 +82,11 @@ struct PokerView: View {
         ForEach(0..<5, id: \.self) { index in
           if view.board.indices.contains(index) {
             CardView(card: view.board[index])
+              .transition(.scale(scale: 0.8).combined(with: .opacity))
           } else {
             RoundedRectangle(cornerRadius: 8)
-              .strokeBorder(.quaternary, lineWidth: 1.5)
-              .frame(width: 56, height: 56 * 1.4)
+              .strokeBorder(.palette(.line), lineWidth: 1.5)
+              .aspectRatio(1 / 1.4, contentMode: .fit)
               .accessibilityHidden(true)
           }
         }
@@ -102,8 +102,7 @@ struct PokerView: View {
       ProgressView("Waiting for \(opponent)…")
     } else {
       Button("Next hand") { match.play(.nextHand) }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(.gameProminent)
         .disabled(match.isMovePending)
         .accessibilityIdentifier("next-hand")
     }
@@ -143,7 +142,6 @@ private struct BettingControls: View {
         HStack { buttons }
         VStack { buttons }
       }
-      .controlSize(.large)
       // A slider needs somewhere to go.
       if let limits = view.raiseLimits, limits.lowerBound < limits.upperBound {
         Slider(value: $amount, in: 0...1) {
@@ -156,7 +154,7 @@ private struct BettingControls: View {
         .accessibilityValue("\(total(limits))")
       }
     }
-    .buttonStyle(.bordered)
+    .buttonStyle(.game)
     .font(.body.monospacedDigit())
   }
 
@@ -169,7 +167,7 @@ private struct BettingControls: View {
     }
     if let limits = view.raiseLimits {
       Button(title(limits)) { onMove(.raise(to: total(limits))) }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.gameProminent)
         .accessibilityIdentifier("raise")
     }
   }

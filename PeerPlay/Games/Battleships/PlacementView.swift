@@ -12,22 +12,22 @@ struct PlacementView: View {
 
   var body: some View {
     GamePage {
-        Text("Drag ships to move them. Tap to turn them.")
-          .font(.headline)
-          .multilineTextAlignment(.center)
-          .padding(.horizontal, Spacing.text)
-        board
-        if !Fleet.isValid(ships) {
-          Label("Ships can’t overlap", systemImage: "exclamationmark.triangle")
-            .foregroundStyle(.palette(.warning))
-        }
-        HStack {
-          Button("Shuffle") { ships = Self.shuffled() }
-            .buttonStyle(.game)
-          Button("Ready") { onReady(ships) }
-            .buttonStyle(.gameProminent)
-            .disabled(!Fleet.isValid(ships) || isPending)
-        }
+      Text("Drag ships to move them. Tap to turn them.")
+        .font(.headline)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, Spacing.text)
+      board
+      if !Fleet.isValid(ships) {
+        Label("Ships can’t overlap", systemImage: "exclamationmark.triangle")
+          .foregroundStyle(.palette(.warning))
+      }
+      HStack {
+        Button("Shuffle") { ships = Self.shuffled() }
+          .buttonStyle(.game)
+        Button("Ready") { onReady(ships) }
+          .buttonStyle(.gameProminent)
+          .disabled(!Fleet.isValid(ships) || isPending)
+      }
     }
   }
 
@@ -52,33 +52,33 @@ struct PlacementView: View {
       length: ship.length, isVertical: ship.isVertical, cellSize: cellSize,
       hull: overlaps(index) ? Color(.hit) : .shipHull
     )
-      .contentShape(.rect)
-      .offset(x: CGFloat(ship.origin.x) * cellSize, y: CGFloat(ship.origin.y) * cellSize)
-      .onTapGesture { turn(index) }
-      .gesture(
-        DragGesture()
-          .updating($dragStarts) { _, starts, _ in
-            if starts[index] == nil { starts[index] = ship.origin }
-          }
-          .onChanged { value in
-            let start = dragStarts[index] ?? ship.origin
-            let x = start.x + Int((value.translation.width / cellSize).rounded())
-            let y = start.y + Int((value.translation.height / cellSize).rounded())
-            ships[index].origin = kept(Cell(x: x, y: y), for: ships[index])
-          }
-      )
-      .accessibilityElement()
-      .accessibilityLabel("Ship of \(ship.length)")
-      .accessibilityValue(
-        "\(ship.origin.name), \(ship.isVertical ? "down" : "across")"
-          + (overlaps(index) ? ", overlapping" : "")
-      )
-      .accessibilityIdentifier("ship-\(index)")
-      .accessibilityAction(named: "Turn") { turn(index) }
-      .accessibilityAction(named: "Move left") { move(index, -1, 0) }
-      .accessibilityAction(named: "Move right") { move(index, 1, 0) }
-      .accessibilityAction(named: "Move up") { move(index, 0, -1) }
-      .accessibilityAction(named: "Move down") { move(index, 0, 1) }
+    .contentShape(.rect)
+    .offset(x: CGFloat(ship.origin.x) * cellSize, y: CGFloat(ship.origin.y) * cellSize)
+    .onTapGesture { turn(index) }
+    .gesture(
+      DragGesture()
+        .updating($dragStarts) { _, starts, _ in
+          if starts[index] == nil { starts[index] = ship.origin }
+        }
+        .onChanged { value in
+          let start = dragStarts[index] ?? ship.origin
+          let x = start.x + Int((value.translation.width / cellSize).rounded())
+          let y = start.y + Int((value.translation.height / cellSize).rounded())
+          ships[index].origin = kept(Cell(x: x, y: y), for: ships[index])
+        }
+    )
+    .accessibilityElement()
+    .accessibilityLabel("Ship of \(ship.length)")
+    .accessibilityValue(
+      "\(ship.origin.name), \(ship.isVertical ? "down" : "across")"
+        + (overlaps(index) ? ", overlapping" : "")
+    )
+    .accessibilityIdentifier("ship-\(index)")
+    .accessibilityAction(named: "Turn") { turn(index) }
+    .accessibilityAction(named: "Move left") { move(index, -1, 0) }
+    .accessibilityAction(named: "Move right") { move(index, 1, 0) }
+    .accessibilityAction(named: "Move up") { move(index, 0, -1) }
+    .accessibilityAction(named: "Move down") { move(index, 0, 1) }
   }
 
   private func turn(_ index: Int) {

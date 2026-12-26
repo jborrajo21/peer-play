@@ -11,13 +11,13 @@ struct CheckersView: View {
   var body: some View {
     if let view = match.view {
       GamePage {
-          Text(status(view))
-            .font(.headline)
-            // Otherwise the board moves under the player's finger when the text changes.
-            .lineLimit(2, reservesSpace: true)
-            .accessibilityIdentifier("status")
-          board(view)
-          counts(view)
+        Text(status(view))
+          .font(.headline)
+          // Otherwise the board moves under the player's finger when the text changes.
+          .lineLimit(2, reservesSpace: true)
+          .accessibilityIdentifier("status")
+        board(view)
+        counts(view)
       }
       .sensoryFeedback(.impact, trigger: view.lastMove)
       .onChange(of: view) { _, view in

@@ -18,7 +18,6 @@ struct MatchScreen<Content: View>: View {
   var body: some View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .foregroundStyle(.palette(.text), .palette(.secondaryText))
       .background(Color(.background).ignoresSafeArea())
       .safeAreaInset(edge: .bottom) {
         if let outcome = match.outcome { result(outcome) }

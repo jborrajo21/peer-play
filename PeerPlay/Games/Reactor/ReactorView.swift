@@ -46,13 +46,14 @@ private struct LevelChoice: View {
               Text(level.title)
               Text(level.summary)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.palette(.secondaryText))
             }
           }
           .accessibilityIdentifier("level-\(level.rawValue)")
         }
       }
     }
+    .scrollContentBackground(.hidden)
   }
 }
 

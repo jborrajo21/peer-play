@@ -11,40 +11,37 @@ struct CrazyEightsView: View {
 
   var body: some View {
     if let view = match.view {
-      ScrollView {
-        VStack(spacing: 20) {
-          Text(opponentText(view))
-            .foregroundStyle(.secondary)
-            .accessibilityIdentifier("opponent-cards")
-          table(view)
-          VStack(spacing: 4) {
-            Text(status(view))
-              .font(.headline)
-              .accessibilityIdentifier("status")
-            Text(lastAction(view) ?? " ")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-          }
-          .multilineTextAlignment(.center)
-          HStack {
-            Button("Draw a card") { match.play(.draw) }
-              .disabled(!view.canDraw || match.isMovePending)
-              .accessibilityIdentifier("draw")
-            Button("Pass") { match.play(.pass) }
-              .disabled(!view.canPass || match.isMovePending)
-              .accessibilityIdentifier("pass")
-          }
-          .buttonStyle(.bordered)
-          .controlSize(.large)
-          HandView(
-            cards: view.myHand,
-            isPlayable: { canPlay($0, in: view) },
-            onTap: { card in
-              if card.rank == .eight { eight = card } else { match.play(.play(card, suit: nil)) }
-            })
+      GamePage(spacing: 20) {
+        Text(opponentText(view))
+          .foregroundStyle(.palette(.secondaryText))
+          .accessibilityIdentifier("opponent-cards")
+        table(view).playArea()
+        VStack(spacing: 4) {
+          Text(status(view))
+            .font(.headline)
+            .accessibilityIdentifier("status")
+          Text(lastAction(view) ?? " ")
+            .font(.subheadline)
+            .foregroundStyle(.palette(.secondaryText))
         }
-        .padding()
-        .frame(maxWidth: .infinity)
+        .multilineTextAlignment(.center)
+        HStack {
+          Button("Draw a card") { match.play(.draw) }
+            .disabled(!view.canDraw || match.isMovePending)
+            .accessibilityIdentifier("draw")
+          Button("Pass") { match.play(.pass) }
+            .disabled(!view.canPass || match.isMovePending)
+            .accessibilityIdentifier("pass")
+        }
+        .buttonStyle(.game)
+        HandView(
+          cards: view.myHand,
+          isPlayable: { canPlay($0, in: view) },
+          onTap: { card in
+            if card.rank == .eight { eight = card } else { match.play(.play(card, suit: nil)) }
+          }
+        )
+        .padding(.horizontal, Spacing.text)
       }
       .confirmationDialog(
         "Choose the next suit", isPresented: isChoosingSuit, titleVisibility: .visible
@@ -79,16 +76,16 @@ struct CrazyEightsView: View {
   private func table(_ view: CrazyEightsRules.PlayerView) -> some View {
     HStack(alignment: .top, spacing: 24) {
       VStack(spacing: 6) {
-        CardView(card: nil, width: 84)
+        CardView(card: nil, width: 104)
           .opacity(view.drawPileCount == 0 ? 0.25 : 1)
         Text("\(view.drawPileCount) left")
           .font(.footnote)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(.palette(.secondaryText))
       }
       .accessibilityElement()
       .accessibilityLabel("Draw pile, \(view.drawPileCount) cards")
       VStack(spacing: 6) {
-        CardView(card: view.topCard, width: 84)
+        CardView(card: view.topCard, width: 104)
         // Always shown, because after an eight the card does not tell.
         Label("Follow \(view.suit.name)", systemImage: view.suit.symbolName)
           .font(.footnote.bold())
