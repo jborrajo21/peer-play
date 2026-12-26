@@ -95,7 +95,7 @@ public final class Match<Rules: GameRules>: AnyMatch {
     if host != nil {
       if !apply(move, by: .host) { rejections += 1 }
     } else if !isMovePending {
-      guard let data = try? JSONEncoder().encode(GuestMove(number: guestMoves + 1, move: move))
+      guard let data = try? JSONEncoder().encode(GuestMove(number: guestMoves &+ 1, move: move))
       else { return }
       isMovePending = true
       channel.send(.move, data)
@@ -118,7 +118,7 @@ public final class Match<Rules: GameRules>: AnyMatch {
     case (.move, .host):
       let received = try JSONDecoder().decode(GuestMove.self, from: payload)
       // Anything but the next number is a repeat, or followed a move that was refused.
-      guard received.number == (host?.guestMoves ?? 0) + 1 else { return }
+      guard received.number == (host?.guestMoves ?? 0) &+ 1 else { return }
       if !apply(received.move, by: .guest) { sendSnapshot(wasRejected: true) }
     case (.snapshot, .guest):
       let snapshot = try JSONDecoder().decode(Snapshot.self, from: payload)
@@ -145,7 +145,7 @@ public final class Match<Rules: GameRules>: AnyMatch {
   private func apply(_ move: Rules.Move, by player: Player) -> Bool {
     guard var state = host, outcome == nil else { return false }
     do { try Rules.apply(move, by: player, to: &state.rules) } catch { return false }
-    if player == .guest { state.guestMoves += 1 }
+    if player == .guest { state.guestMoves &+= 1 }
     host = state
     publish()
     return true

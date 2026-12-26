@@ -192,6 +192,35 @@ func endings() throws {
   try play("a1a2 e8e7 a2a1 e7e8 a1a2 e8e7 a2a1 e7e8", on: &rights)
   #expect(rights.ending == nil)
 
+  // Neither is one where a pawn could be taken en passant.
+  let kingsRound = "e8d8 e1d1 d8e8 d1e1"
+  var passing = try game("4k3/8/8/8/3p4/8/4P3/4K3 w - -")
+  try play("e2e4 \(kingsRound) \(kingsRound)", on: &passing)
+  #expect(passing.ending == nil)
+  try play("e8d8", on: &passing)
+  #expect(passing.ending == .repetition)
+
+  // It is the same position if taking would leave the king in check.
+  let pinnedRound = "d8c8 e1f1 c8d8 f1e1"
+  var pinned = try game("3k4/8/8/8/3p4/8/4P3/3RK3 w - -")
+  try play("e2e4 \(pinnedRound)", on: &pinned)
+  #expect(pinned.ending == nil)
+  try play(pinnedRound, on: &pinned)
+  #expect(pinned.ending == .repetition)
+
+  // The same squares with the other player to move are not the same position either.
+  var tempo = try game("4k3/8/8/8/8/8/8/R3K3 w - -")
+  try play("a1a2 e8e7 a2a3 e7e8 a3a1 e8e7 a1a2 e7e8 a2a1", on: &tempo)
+  #expect(tempo.ending == nil)
+
+  // Pawn moves and captures start the 50-move count again.
+  var pawn = try game("4k3/8/8/8/8/8/4P3/R3K3 w - - 99")
+  try play("e2e3", on: &pawn)
+  #expect(pawn.ending == nil && pawn.position.quietMoves == 0)
+  var capture = try game("4k3/8/8/8/8/p7/8/R3K3 w - - 99")
+  try play("a1a3", on: &capture)
+  #expect(capture.ending == nil && capture.position.quietMoves == 0)
+
   var fifty = try game("4k3/8/8/8/8/8/8/R3K3 w - - 98")
   try play("a1a2", on: &fifty)
   #expect(fifty.ending == nil)
