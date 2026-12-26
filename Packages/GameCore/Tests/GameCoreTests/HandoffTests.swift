@@ -20,25 +20,30 @@ func mirroringTwice() {
 }
 
 @Test("S9-02: copies and old handoffs are ignored")
-func ledger() {
+func ledger() throws {
   var (sender, receiver) = (HandoffLedger(), HandoffLedger())
   sender.begin(round: 1)
   receiver.begin(round: 1)
   func handoff(_ id: Int) -> Handoff { Handoff(id: id, x: 0.5, vx: 0, vy: 1) }
-  func accepted(_ ledger: inout HandoffLedger, _ handoff: Handoff) -> Bool {
-    ledger.accept(handoff)
+  func accepted(_ ledger: inout HandoffLedger, _ handoff: Handoff) throws -> Bool {
+    try ledger.accept(handoff)
   }
   let first = handoff(sender.nextID())
-  var results = [accepted(&receiver, first), accepted(&receiver, first)]
+  var results = try [accepted(&receiver, first), accepted(&receiver, first)]
   let second = handoff(receiver.nextID())
-  results += [second, second, first].map { accepted(&sender, $0) }
+  results += try [second, second, first].map { try accepted(&sender, $0) }
   #expect(results == [true, false, true, false, false])
 
   let late = handoff(sender.nextID())
   sender.begin(round: 2)
   receiver.begin(round: 2)
   let fresh = handoff(sender.nextID())
-  #expect([late, second, fresh].map { accepted(&receiver, $0) } == [false, false, true])
+  #expect(try [late, second, fresh].map { try accepted(&receiver, $0) } == [false, false, true])
+
+  // If one was lost, the phones have to connect again.
+  _ = sender.nextID()
+  let afterGap = handoff(sender.nextID())
+  #expect(throws: HandoffError.self) { try accepted(&receiver, afterGap) }
 }
 
 @Test(arguments: [#"{"id":1,"x":1.5,"vx":0,"vy":0}"#, #"{"id":1,"x":-0.1,"vx":0,"vy":0}"#])
