@@ -6,5 +6,7 @@ public enum PeerError: Error, Equatable, Sendable {
   case permissionDenied
   case timedOut
   case disconnected
+  /// The other phone is not part of the session this phone is returning to.
+  case unknownSession
   case network(String)
 }

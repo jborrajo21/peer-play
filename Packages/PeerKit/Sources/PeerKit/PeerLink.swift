@@ -17,6 +17,7 @@ public actor PeerLink {
   private let version: Int
   private var decoder: FrameDecoder
   private var nextSequence = 0
+  private var lastReceived = -1
   private var isReady = false
   private var isClosed = false
   private var reader: Task<Void, Never>?
@@ -74,6 +75,8 @@ public actor PeerLink {
   }
 
   private func handle(_ envelope: Envelope) throws {
+    guard envelope.sequence > lastReceived else { return }
+    lastReceived = envelope.sequence
     guard isReady else {
       guard envelope.kind == .hello else { throw PeerError.malformedMessage }
       isReady = true
