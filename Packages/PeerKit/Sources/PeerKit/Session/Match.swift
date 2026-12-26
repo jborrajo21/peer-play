@@ -78,7 +78,9 @@ public final class Match<Rules: GameRules>: AnyMatch {
     (id, game, firstPlayer) = (saved.id, saved.game, saved.firstPlayer)
     self.channel = channel
     me = .host
-    host = try JSONDecoder().decode(HostState.self, from: state)
+    let decoded = try JSONDecoder().decode(HostState.self, from: state)
+    guard Rules.isPossible(decoded.rules) else { throw PeerError.malformedMessage }
+    host = decoded
     refresh()
   }
 

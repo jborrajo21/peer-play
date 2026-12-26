@@ -101,6 +101,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Folding | Only when there is something to call | Prevents giving up a hand that could be checked for free |
 | Between hands | Both players must tap "Next hand" | Gives both time to see the result |
 | First hand | The player who goes first has the button | The button acts first before the flop |
+| Odd chips | Cannot happen, because every pot is matched | The rule is still there, and tested on its own |
 | Raising an all-in player | Not possible | Nobody could answer the raise |
 
 ## Stage 12 (planned)
