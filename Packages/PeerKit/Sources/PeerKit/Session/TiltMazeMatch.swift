@@ -120,7 +120,7 @@ public final class TiltMazeMatch: AnyMatch {
     guard kind == .event else { throw PeerError.malformedMessage }
     switch (try JSONDecoder().decode(Message.self, from: payload), me) {
     case (.marble(let handoff), _):
-      guard outcome == nil, !hasMarble, board != nil, ledger.accept(handoff) else { return }
+      guard outcome == nil, !hasMarble, board != nil, try ledger.accept(handoff) else { return }
       crossings += 1
       board?.receive(handoff.mirrored)
       hasMarble = true
@@ -140,6 +140,7 @@ public final class TiltMazeMatch: AnyMatch {
 
   private static func checked(_ progress: Progress) throws -> Progress {
     guard progress.generatorVersion == MazeLevel.generatorVersion,
+      (0...1_000_000).contains(progress.round),
       progress.lastCrossing.map({ (0..<MazeHalf.columns).contains($0.column) }) ?? true
     else { throw PeerError.malformedMessage }
     return progress

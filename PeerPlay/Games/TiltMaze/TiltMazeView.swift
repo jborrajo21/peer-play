@@ -114,7 +114,9 @@ final class TiltMazeScene: SKScene {
   override func willMove(from view: SKView) { motion.stopDeviceMotionUpdates() }
 
   override func update(_ currentTime: TimeInterval) {
-    let elapsed = lastUpdate.map { currentTime - $0 } ?? 0
+    let sinceLast = lastUpdate.map { currentTime - $0 } ?? 0
+    // After a break, such as a visit to another app, play goes on where it stopped.
+    let elapsed = sinceLast > 0.1 ? 0 : sinceLast
     lastUpdate = currentTime
     match.advance(by: elapsed, acceleration: push)
     marble.isHidden = match.board?.marble == nil
