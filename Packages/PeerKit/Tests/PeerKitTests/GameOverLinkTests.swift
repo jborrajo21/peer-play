@@ -21,6 +21,7 @@ func playMatchAndRematch<Rules: GameRules>(
     configuration.retryDelay = .milliseconds(1)
     configuration.tickInterval = .milliseconds(5)
     configuration.randomSeed = { 2_026 }
+    configuration.randomFirstPlayer = { .host }
     return Session(
       role: role, code: Phone.code, me: PlayerIdentity(id: UUID(), name: role.rawValue),
       configuration: configuration)
