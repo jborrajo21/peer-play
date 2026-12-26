@@ -57,6 +57,10 @@ struct CrazyEightsView: View {
         }
       }
       .sensoryFeedback(.impact, trigger: view.topCard)
+      .onChange(of: view.myHand) { old, new in
+        guard new.count > old.count, let card = new.last else { return }
+        AccessibilityNotification.Announcement("You drew the \(card.name)").post()
+      }
       .onChange(of: view.turn) { _, turn in
         eight = nil
         guard turn == match.me, match.outcome == nil else { return }
@@ -106,13 +110,15 @@ struct CrazyEightsView: View {
 
   private func status(_ view: CrazyEightsRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
-    return view.turn == match.me && !match.isMovePending ? "Your turn" : "\(opponent)’s turn"
+    return view.turn == match.me ? "Your turn" : "\(opponent)’s turn"
   }
 
   /// What the other player just did.
   private func lastAction(_ view: CrazyEightsRules.PlayerView) -> String? {
     guard view.turn == match.me, !view.hasDrawn else { return nil }
     switch view.lastAction {
+    case .played(let card) where card.rank == .eight:
+      return "\(opponent) played the \(card.name) and chose \(view.suit.name)"
     case .played(let card): return "\(opponent) played the \(card.name)"
     case .drew, .passed: return "\(opponent) passed"
     case nil: return nil

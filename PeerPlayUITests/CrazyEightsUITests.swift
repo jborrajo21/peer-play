@@ -26,14 +26,20 @@ final class CrazyEightsUITests: XCTestCase {
       if draw.isEnabled, !hasDrawn || !hasPlayedAnEight || playable.count == 0 {
         // Draws until an eight turns up, and whenever nothing fits.
         draw.tap()
+        // Only a real draw lets the player pass.
+        let canPass = XCTNSPredicateExpectation(
+          predicate: NSPredicate(format: "enabled == true"), object: pass)
+        XCTAssertEqual(XCTWaiter.wait(for: [canPass], timeout: 5), .completed)
         hasDrawn = true
       }
       if eights.firstMatch.exists {
+        let eight = eights.firstMatch.identifier
         eights.firstMatch.tap()
         let suit = app.buttons["Hearts"].firstMatch
         XCTAssertTrue(suit.waitForExistence(timeout: 5))
         if !hasPlayedAnEight { keepScreenshot("Choosing a suit") }
         suit.tap()
+        XCTAssertTrue(app.buttons[eight].waitForNonExistence(timeout: 5))
         hasPlayedAnEight = true
       } else if playable.firstMatch.exists {
         playable.firstMatch.tap()
