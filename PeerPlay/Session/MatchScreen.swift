@@ -1,4 +1,5 @@
 import BattleshipsRules
+import CheckersRules
 import GameCore
 import PeerKit
 import SwiftUI
@@ -97,6 +98,8 @@ struct MatchView: View {
       switch match {
       case let match as Match<BattleshipsRules>:
         BattleshipsView(match: match, opponent: session.opponentName)
+      case let match as Match<CheckersRules>:
+        CheckersView(match: match, opponent: session.opponentName)
       default:
         ProgressView()
       }

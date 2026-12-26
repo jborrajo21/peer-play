@@ -1,4 +1,5 @@
 import BattleshipsRules
+import CheckersRules
 import Foundation
 import GameCore
 import Testing
@@ -77,6 +78,16 @@ func playMatchAndRematch<Rules: GameRules>(
       var cells = Cell.all.filter { cell in !view.myShots.contains { $0.cell == cell } }
       generator.shuffle(&cells)
       return cells.first.map { .fire($0) }
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test func checkers() async throws {
+    let outcomes = try await playMatchAndRematch(
+      .checkers, CheckersRules.self, dropAfter: 20
+    ) { view, me, generator in
+      guard view.turn == me, !view.legalMoves.isEmpty else { return nil }
+      return view.legalMoves[generator.next(below: view.legalMoves.count)]
     }
     #expect(outcomes.count == 2)
   }

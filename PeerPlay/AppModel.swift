@@ -1,4 +1,5 @@
 import BattleshipsRules
+import CheckersRules
 import Foundation
 import GameCore
 import Observation
@@ -114,6 +115,7 @@ final class AppModel {
 @MainActor
 enum GameCatalog {
   static let definitions = [
-    GameDefinition(.battleships, rules: BattleshipsRules.self)
+    GameDefinition(.battleships, rules: BattleshipsRules.self),
+    GameDefinition(.checkers, rules: CheckersRules.self),
   ]
 }

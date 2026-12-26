@@ -1,5 +1,6 @@
 #if DEBUG
   import BattleshipsRules
+  import CheckersRules
   import Foundation
   import GameCore
   import PeerKit
@@ -73,6 +74,8 @@
     static func act(in match: any AnyMatch) {
       switch match {
       case let match as Match<BattleshipsRules>: play(match, battleships)
+      case let match as Match<CheckersRules>:
+        play(match) { view, me in view.turn == me ? view.legalMoves.first : nil }
       default: break
       }
     }

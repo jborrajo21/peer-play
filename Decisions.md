@@ -60,3 +60,10 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Placing ships | Starts with a random layout; drag to move, tap to turn, or shuffle | Quickest way to start |
 | Effects | Vibration and animated marks, no sound | Works in a quiet cabin; sound can be added later |
 | Menu check | S0-03's test now expects finished games to be available | The criterion described Stage 0, before any game existed |
+
+## Stage 4
+
+| Area | Decision | Why |
+|---|---|---|
+| Moving | Tap a piece, then each square it visits | Makes the route of a multi-jump clear |
+| Colours | The host plays the light pieces | The first player alternates instead of the colours |

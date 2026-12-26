@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **3**
+Current stage: **4**
 
 ## 1. How this spec works
 
@@ -212,12 +212,12 @@ The host picks the first player at random for the first match, and the other pla
 - A player with no legal move loses. 80 consecutive half-moves without a capture or a man moving is a draw.
 - Move: `move(path)`, listing every square visited. A full multi-jump counts as one move.
 
-- [ ] S4-01 [auto] Move counts from the start at depths 1 to 5 are 7, 49, 302, 1469 and 7361
-- [ ] S4-02 [auto] Skipping an available capture or stopping a multi-jump early is rejected
-- [ ] S4-03 [auto] A man that captures into the last row is crowned and cannot continue jumping
-- [ ] S4-04 [auto] Capturing every piece, having no legal move, and the 80 half-move rule each end the game correctly
-- [ ] S4-05 [auto] BoardView maps taps to the correct squares in both orientations, and each player's pieces start at the bottom
-- [ ] S4-06 [auto] UI test: selecting a piece highlights exactly its legal destinations, and a move can be made by tapping
+- [x] S4-01 [auto] Move counts from the start at depths 1 to 5 are 7, 49, 302, 1469 and 7361
+- [x] S4-02 [auto] Skipping an available capture or stopping a multi-jump early is rejected
+- [x] S4-03 [auto] A man that captures into the last row is crowned and cannot continue jumping
+- [x] S4-04 [auto] Capturing every piece, having no legal move, and the 80 half-move rule each end the game correctly
+- [x] S4-05 [auto] BoardView maps taps to the correct squares in both orientations, and each player's pieces start at the bottom
+- [x] S4-06 [auto] UI test: selecting a piece highlights exactly its legal destinations, and a move can be made by tapping
 - [ ] S4-07 [device] Two people finish a match offline
 
 ## Stage 5: Chess
