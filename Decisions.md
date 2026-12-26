@@ -77,6 +77,13 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Running out of time | Always a loss, even if the opponent could not have won | Simpler than the official rule, which makes that a draw |
 | PGN | Shared through the share sheet after a game | Saves to Files or sends to any app |
 
+## Stage 6
+
+| Area | Decision | Why |
+|---|---|---|
+| Between rounds | Both players must roll before the next round starts | Gives both time to see the dice |
+| VoiceOver | An action reads your dice aloud | Holding the screen is awkward with VoiceOver. Use headphones |
+
 ## Stage 12 (planned)
 
 | Area | Decision | Why |

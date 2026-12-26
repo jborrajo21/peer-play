@@ -156,5 +156,8 @@ func leaks() throws {
   #expect(compared >= 700)
 
   // A seeded game rolls the same dice on every launch.
-  #expect(Rules.initial(seed: 42, firstPlayer: .host).dice == [.host: [1, 1, 2, 2, 5], .guest: [1, 2, 2, 3, 3]])
+  #expect(
+    Rules.initial(seed: 42, firstPlayer: .host).dice == [
+      .host: [1, 1, 2, 2, 5], .guest: [1, 2, 2, 3, 3],
+    ])
 }

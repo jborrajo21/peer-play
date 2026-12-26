@@ -3,6 +3,7 @@ import CheckersRules
 import ChessRules
 import Foundation
 import GameCore
+import LiarsDiceRules
 import Observation
 import PeerKit
 import UIKit
@@ -119,5 +120,6 @@ enum GameCatalog {
     GameDefinition(.battleships, rules: BattleshipsRules.self),
     GameDefinition(.checkers, rules: CheckersRules.self),
     GameDefinition(.chess, rules: ChessRules.self),
+    GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
   ]
 }
