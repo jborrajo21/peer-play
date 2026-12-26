@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **10**
+Current stage: **11**
 
 ## 1. How this spec works
 
