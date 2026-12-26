@@ -24,7 +24,7 @@ final class MenuUITests: XCTestCase {
     ]
     let available = [
       "Battleships", "Checkers", "Chess", "Liar’s Dice", "Crazy Eights", "Poker", "Air Hockey",
-      "Tilt Maze",
+      "Tilt Maze", "Reactor",
     ]
     let rows = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'game-'"))

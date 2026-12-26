@@ -19,14 +19,20 @@ public protocol AnyMatch: AnyObject {
   var game: Game { get }
   var firstPlayer: Player { get }
   var outcome: Outcome? { get }
-  /// The host's state for saving; nil on the guest.
+  /// The state for saving. Nil on the guest, except in games where the guest holds some too.
   var hostState: Data? { get }
+  /// Continues on the guest from what it had saved.
+  func resume(from state: Data) throws
   /// Called each time the phones connect, after both know about the match.
   func connected()
   func disconnected()
   func receive(_ kind: Envelope.Kind, _ payload: Data) throws
   /// Called often while connected.
   func tick(_ elapsed: Duration)
+}
+
+extension AnyMatch {
+  public func resume(from state: Data) throws {}
 }
 
 /// A game in which the host holds the state and the guest sees a view of it.

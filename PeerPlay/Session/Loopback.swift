@@ -9,6 +9,7 @@
   import LiarsDiceRules
   import PeerKit
   import PokerRules
+  import ReactorRules
   import TiltMazeRules
 
   /// Plays against a scripted player inside this app. Used by UI tests: `-loopback`.
@@ -34,6 +35,16 @@
       let code = PairingCode("000000")!
       let folder = URL.temporaryDirectory.appending(path: "loopback-\(UUID().uuidString)")
       let seed = UserDefaults.standard.string(forKey: "seed").flatMap(UInt64.init)
+      var games = games
+      if let seed, let index = games.firstIndex(where: { $0.game == .reactor }) {
+        // Counts up from the seed, so that a UI test knows the answers.
+        var next = seed
+        games[index] = .reactor(
+          .init(randomSeed: {
+            defer { next += 1 }
+            return next
+          }))
+      }
       func configuration(_ role: Player) -> Session.Configuration {
         var configuration = Session.Configuration(
           games: games, store: nil,
@@ -107,6 +118,7 @@
       case let match as Match<PokerRules>: play(match, poker)
       case let match as AirHockeyMatch: airHockey(match)
       case let match as TiltMazeMatch: tiltMaze(match)
+      case let match as ReactorMatch: reactor(match)
       default: break
       }
     }
@@ -185,6 +197,17 @@
       guard let board = match.board, let level = match.level else { return }
       match.advance(
         by: 0.01, acceleration: MazeGuide.acceleration(on: board, in: level, player: match.me))
+    }
+
+    /// As the operator, gives a wrong answer to the pulse every few seconds and so loses.
+    private static func reactor(_ match: ReactorMatch) {
+      guard match.isOperator, match.outcome == nil else { return }
+      guard let view = match.operatorView else { return match.start(.one) }
+      let time = (ReactorLevel.one.seconds ?? 0) - (view.secondsLeft ?? 0)
+      guard time > Double(view.strikes + 1) * 4 else { return }
+      for (index, item) in view.items.enumerated() where !item.isSolved {
+        if case .pulse = item.module { match.submit(.number(view.strikes + 1), to: index) }
+      }
     }
 
     /// One ship per row from the left edge, then shots from the bottom right.

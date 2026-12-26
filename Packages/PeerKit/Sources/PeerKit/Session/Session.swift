@@ -106,7 +106,9 @@ public final class Session {
       guard let state = match.hostState else { throw PeerError.malformedMessage }
       self.match = try definition.restore(match, state, channel)
     } else {
-      self.match = definition.join(match.id, match.firstPlayer, channel)
+      let joined = definition.join(match.id, match.firstPlayer, channel)
+      if let state = match.hostState { try joined.resume(from: state) }
+      self.match = joined
     }
   }
 
@@ -180,7 +182,7 @@ public final class Session {
     match.tick(elapsed)
     // Clocks change without a move, so save them now and then.
     unsaved += elapsed
-    if role == .host, match.outcome == nil, unsaved >= Self.saveInterval { save() }
+    if match.outcome == nil, unsaved >= Self.saveInterval { save() }
   }
 
   /// Call when the app goes to the background, where it may be closed without warning.
