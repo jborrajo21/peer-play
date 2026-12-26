@@ -33,7 +33,8 @@ struct PingPongView: View {
       .onChange(of: match.score) { old, new in
         guard match.outcome == nil, old != new else { return }
         AccessibilityNotification.Announcement(
-          "You \(new.of(match.me)), \(opponent) \(new.of(match.me.other))"
+          "You \(new.of(match.me)), \(opponent) \(new.of(match.me.other)). "
+            + (new.server == match.me ? "Your serve" : "\(opponent) serves")
         ).post()
       }
   }
@@ -56,9 +57,9 @@ struct PingPongView: View {
   }
 
   @ViewBuilder private var serveHint: some View {
-    if match.isServing {
+    if match.isServing || match.isOpponentServing {
       GeometryReader { proxy in
-        Text("Swipe up to serve")
+        Text(match.isServing ? "Swipe up to serve" : "\(opponent) serves")
           .font(.subheadline.weight(.semibold))
           .foregroundStyle(.palette(.onTableTop))
           .lineLimit(1)
@@ -69,7 +70,7 @@ struct PingPongView: View {
           .background(.palette(.tableTop), in: .capsule)
           .frame(width: proxy.size.width * 0.8)
           // Between the net and the ball.
-          .position(x: proxy.size.width / 2, y: proxy.size.height * 0.66)
+          .position(x: proxy.size.width / 2, y: proxy.size.height * (match.isServing ? 0.66 : 0.34))
           .accessibilityIdentifier("serve")
       }
     }

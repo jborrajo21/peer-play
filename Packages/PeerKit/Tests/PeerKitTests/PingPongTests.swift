@@ -218,6 +218,67 @@ private struct Hall {
       })
   }
 
+  @Test("S13-05: a ball on its way never flies backwards, and stays close, at 80 ms delay")
+  func theBallNeverJumpsBack() async throws {
+    let hall = try await Hall { .milliseconds(80) }
+    var last: [Player: (flight: Int, y: Double)] = [:]
+    var steps = 0
+    var problem: String?
+    let start = ContinuousClock.now
+    var before = start
+    try #require(
+      await eventually(within: .seconds(60)) {
+        // Real time, so that the delay is as long as it is for players.
+        let now = ContinuousClock.now
+        let elapsed = min(before.duration(to: now) / .seconds(1), 0.1)
+        before = now
+        for match in hall.matches {
+          match.advance(by: elapsed, batTo: match.table.goodTarget)
+          guard match.table.ball == nil, !match.isOpponentServing,
+            let y = match.visibleBall?.position.y
+          else { continue }
+          if let old = last[match.me], old.flight == match.hitsSent, y > old.y + 1e-9 {
+            problem = "back by \(y - old.y)"
+          }
+          last[match.me] = (match.hitsSent, y)
+          steps += 1
+        }
+        return problem != nil || hall.received >= 6
+      })
+    #expect(problem == nil && steps > 50)
+    // Both count the same hits, and so agree how fast the next one is.
+    #expect(hall.matches.map(\.table.hits).max() == hall.matches.map(\.hitsSent).reduce(0, +))
+  }
+
+  @Test("S13-05: the shown ball moves between messages, and follows them")
+  func theBallFollowsMessages() throws {
+    let match = PingPongMatch(
+      id: UUID(), firstPlayer: .host, me: .host,
+      channel: MatchChannel(send: { _, _ in }, save: {}, outcomeChanged: {}))
+    match.connected()
+    for _ in 0..<200 where match.hitsSent == 0 {
+      match.advance(by: 0.02, batTo: match.table.goodTarget)
+    }
+    let start = try #require(match.visibleBall?.position.y)
+    match.advance(by: 0.1, batTo: .zero)
+    let moved = try #require(match.visibleBall?.position.y)
+    #expect(moved < start - 0.05)
+    func hear(_ time: Double) throws {
+      try match.receive(
+        .event,
+        Data(#"{"motion":{"_0":{"round":1,"bat":[0.5,0.7],"ballTime":\#(time)}}}"#.utf8))
+    }
+    // Far behind: it goes on more slowly. Far ahead: it catches up.
+    try hear(0.01)
+    match.advance(by: 0.1, batTo: .zero)
+    let slow = try #require(match.visibleBall?.position.y)
+    #expect(slow < moved && moved - slow < 0.6 * (start - moved))
+    try hear(0.6)
+    match.advance(by: 0.1, batTo: .zero)
+    let fast = try #require(match.visibleBall?.position.y)
+    #expect(slow - fast > 1.5 * (start - moved))
+  }
+
   @Test("S13-05: what the other phone shows never moves the ball or the score here")
   func motionIsOnlyShown() throws {
     let match = PingPongMatch(

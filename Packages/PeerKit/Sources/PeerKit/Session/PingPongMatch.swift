@@ -39,7 +39,25 @@ public final class PingPongMatch: AnyMatch {
   /// The ball while the other phone has it, as this player sees it.
   private enum FarBall {
     case resting
-    case flying(Flight, time: Double)
+    /// `heard` is the time on the other phone, which starts later than here. It is known once
+    /// that phone tells.
+    case flying(Flight, shown: Double, heard: Double?)
+
+    /// The shown ball never flies backwards. It waits for the other phone's, or catches up.
+    mutating func move(for seconds: Double) {
+      guard case .flying(let flight, var shown, var heard) = self else { return }
+      let seconds = min(max(0, seconds), 0.1)
+      // Not further than a miss, which the other phone is about to report.
+      let end = flight.timeToLanding * 3
+      if let known = heard {
+        let real = min(known + seconds, end)
+        heard = real
+        shown = shown > real ? max(real, shown + seconds * 0.4) : min(real, shown + seconds * 2)
+      } else {
+        shown += seconds
+      }
+      self = .flying(flight, shown: min(shown, end), heard: heard)
+    }
   }
 
   public let id: UUID
@@ -50,6 +68,8 @@ public final class PingPongMatch: AnyMatch {
   public private(set) var outcome: Outcome?
   /// This player has the ball and has not served yet.
   public private(set) var isServing = false
+  /// The other player has the ball and has not served yet.
+  public private(set) var isOpponentServing = false
   /// Goes up when this player hits the ball.
   public private(set) var hitsSent = 0
 
@@ -89,7 +109,7 @@ public final class PingPongMatch: AnyMatch {
 
   public func disconnected() {
     // A hit on its way may be lost, so the point is played again.
-    (table.ball, farBall, isServing) = (nil, nil, false)
+    (table.ball, farBall, isServing, isOpponentServing) = (nil, nil, false, false)
     if me == .host { channel.save() }
   }
 
@@ -103,7 +123,7 @@ public final class PingPongMatch: AnyMatch {
   public var visibleBall: (position: Vector, height: Double)? {
     switch (table.ball, farBall) {
     case (.resting, _): (PingPongTable.servingPlace, 0)
-    case (.incoming(let flight, let time), _), (nil, .flying(let flight, let time)):
+    case (.incoming(let flight, let time), _), (nil, .flying(let flight, let time, _)):
       (flight.position(at: time), flight.height(at: time))
     case (nil, .resting): (Flight.turned(PingPongTable.servingPlace), 0)
     case (nil, nil): nil
@@ -118,18 +138,14 @@ public final class PingPongMatch: AnyMatch {
   /// Moves everything on this phone. Call once per frame.
   public func advance(by seconds: Double, batTo target: Vector) {
     guard outcome == nil else { return }
-    if case .flying(let flight, let time) = farBall {
-      // Not further than a miss, which the other phone is about to report.
-      let end = flight.timeToLanding * 3
-      farBall = .flying(flight, time: min(time + min(max(0, seconds), 0.1), end))
-    }
+    farBall?.move(for: seconds)
     defer { sendMotion(after: seconds) }
     switch table.advance(by: seconds, batTo: target) {
     case .hit(let flight):
       hitsSent += 1
       isServing = false
       // Shown at once, until the other phone tells more.
-      farBall = .flying(flight, time: 0)
+      farBall = .flying(flight, shown: 0, heard: nil)
       send(.hit(Hit(id: ledger.nextID(), flight: flight, hits: table.hits)))
     case .missed where me == .host: score(for: .guest)
     case .missed:
@@ -149,7 +165,7 @@ public final class PingPongMatch: AnyMatch {
       }
       guard outcome == nil, table.ball == nil, try ledger.accept(id: hit.id) else { return }
       hitsReceived += 1
-      farBall = nil
+      (farBall, isOpponentServing) = (nil, false)
       table.receive(flight, hits: hit.hits)
     case (.motion(let motion), _):
       guard motion.bat.x.isFinite, motion.bat.y.isFinite, motion.ballTime?.isFinite != false
@@ -158,8 +174,11 @@ public final class PingPongMatch: AnyMatch {
       farBat = motion.bat.clamped(
         lowerBound: .zero, upperBound: Vector(1, PingPongTable.depth))
       // Without a time, the message was sent before the ball got there.
-      guard case .flying(let flight, _) = farBall, let time = motion.ballTime else { return }
-      farBall = .flying(flight, time: min(max(0, time), flight.timeToLanding * 3))
+      guard case .flying(let flight, let shown, _) = farBall, let time = motion.ballTime else {
+        return
+      }
+      farBall = .flying(
+        flight, shown: shown, heard: min(max(0, time), flight.timeToLanding * 3))
     case (.missed(let number), .host):
       // Only the phone that has the ball can miss it, and only once a point.
       guard number == round.number, table.ball == nil, outcome == nil else { return }
@@ -197,6 +216,7 @@ public final class PingPongMatch: AnyMatch {
     (score, outcome) = (round.score, round.score.winner.map { .win($0) })
     (table.ball, farBall) = (nil, nil)
     isServing = outcome == nil && round.score.server == me
+    isOpponentServing = outcome == nil && !isServing
     if isServing { table.serve() } else if outcome == nil { farBall = .resting }
     if outcome != nil { channel.outcomeChanged() }
   }

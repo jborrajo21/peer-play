@@ -33,6 +33,7 @@ final class PingPongUITests: XCTestCase {
     point(0.5, 0.96).press(forDuration: 0.3, thenDragTo: point(0.5, 0.72))
     point(0.03, 0.97).tap()
     wait(for: "You 1 – 1 Robin")
-    XCTAssertFalse(hint.exists)
+    // Two serves each.
+    XCTAssertEqual(hint.label, "Robin serves")
   }
 }

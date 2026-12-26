@@ -45,7 +45,8 @@ public struct Flight: Codable, Equatable, Sendable {
   /// Whether a bat on the sender's half could have hit it like this.
   public var isPossible: Bool {
     let table = PingPongTable.self
-    return start.x >= -0.5 && start.x <= 1.5 && start.y <= 0 && start.y >= -2 * table.depth
+    return start.x >= -0.5 && start.x <= 1.5
+      && start.y <= table.contact - table.nearestToNet + 0.01 && start.y >= -2 * table.depth
       && landing.x >= table.margin && landing.x <= 1 - table.margin && landing.y > 0
       && landing.y <= table.tableDepth && speed >= table.slowest / 2 && speed <= table.fastest
   }
@@ -84,7 +85,9 @@ public struct PingPongTable: Equatable, Sendable {
 
   /// Nil while the other player has it.
   public var ball: Ball?
-  public private(set) var bat = Vector(0.5, 0.74)
+  public var bat: Vector { follower.position }
+  private var follower = FingerFollower(
+    position: Vector(0.5, 0.74), step: step, maximumSpeed: maximumBatSpeed)
   /// How often the ball has been hit in this rally, by both players.
   public private(set) var hits = 0
   private var unusedTime = 0.0
@@ -113,20 +116,15 @@ public struct PingPongTable: Equatable, Sendable {
     // Anything longer is a pause, not play.
     unusedTime += min(max(0, seconds), 0.25)
     while unusedTime >= Self.step {
+      let (oldBat, stepsLeft) = (bat, Int(unusedTime / Self.step))
       unusedTime -= Self.step
-      if let event = takeStep(towards: target) { return event }
+      follower.move(towards: Self.insideBatArea(target), stepsLeft: stepsLeft)
+      if let event = takeStep(from: oldBat) { return event }
     }
     return nil
   }
 
-  private mutating func takeStep(towards target: Vector) -> Event? {
-    let oldBat = bat
-    let way = Self.insideBatArea(target) - oldBat
-    let longest = Self.maximumBatSpeed * Self.step
-    let length = Self.length(way)
-    bat += length > longest ? way * (longest / length) : way
-    let velocity = (bat - oldBat) / Self.step
-
+  private mutating func takeStep(from oldBat: Vector) -> Event? {
     switch ball {
     case nil: return nil
     case .resting(let isReady):
@@ -136,14 +134,14 @@ public struct PingPongTable: Equatable, Sendable {
         return nil
       }
       let passed = Self.closest(Self.servingPlace - oldBat, Self.servingPlace - bat)
-      return passed <= Self.contact ? hit(at: Self.servingPlace, velocity) : nil
+      return passed <= Self.contact ? hit(at: Self.servingPlace) : nil
     case .incoming(let flight, let time):
       let next = time + Self.step
       let (old, new) = (flight.position(at: time), flight.position(at: next))
       ball = .incoming(flight, time: next)
       // It has to bounce first.
       if time >= flight.timeToLanding, Self.closest(old - oldBat, new - bat) <= Self.contact {
-        return hit(at: new, velocity)
+        return hit(at: new)
       }
       let isGone = new.y > Self.depth + Self.ballRadius || new.x < -0.1 || new.x > 1.1
       guard isGone else { return nil }
@@ -154,7 +152,8 @@ public struct PingPongTable: Equatable, Sendable {
 
   /// Sends the ball to the other half. Where it lands depends on where it met the bat and how
   /// the bat moved.
-  private mutating func hit(at position: Vector, _ velocity: Vector) -> Event {
+  private mutating func hit(at position: Vector) -> Event {
+    let velocity = follower.velocity
     let side = min(max((position.x - bat.x) / Self.contact, -1), 1)
     let push = min(max(-velocity.y / 2.5, 0), 1)
     let swing = min(max(velocity.x / 4, -1), 1)
@@ -218,7 +217,7 @@ public struct PingPongScore: Codable, Equatable, Sendable {
   /// Whether a match can get here.
   public var isPossible: Bool {
     let (most, least) = (max(of(.host), of(.guest)), min(of(.host), of(.guest)))
-    return least >= 0 && most <= 1_000 && points.count == 2
+    return least >= 0 && most <= 400_000 && points.count == 2
       && (most <= Self.target || most - least <= 2)
   }
 }

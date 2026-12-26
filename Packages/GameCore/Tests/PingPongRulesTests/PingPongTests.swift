@@ -45,6 +45,10 @@ func rallies() {
       switch event {
       case .hit(let flight):
         returns += 1
+        if case .incoming(let old, let time)? = before.ball, time < old.timeToLanding {
+          Issue.record("hit before the bounce")
+          return
+        }
         let seen = flight.turned
         let isRight =
           seen.isPossible && flight.landing.y < 0 && flight.landing.y >= -Table.tableDepth
@@ -156,4 +160,86 @@ func scoring() {
     clear.add(to: .host)
     #expect(clear.winner == .host)
   }
+}
+
+@Test("S13-01: the ball can only be hit after it has bounced")
+func noVolleys() {
+  // The bat waits right on the way, before and after the bounce.
+  for (y, isHit) in [(0.4, false), (0.7, true)] {
+    var table = Table()
+    for _ in 0..<10 { _ = table.advance(by: 0.1, batTo: Vector(0.5, y)) }
+    table.receive(
+      Flight(start: Vector(0.5, -0.6), landing: Vector(0.5, 0.58), speed: 1.2), hits: 1)
+    var event: Table.Event?
+    for _ in 0..<1_000 where event == nil {
+      event = table.advance(by: 0.01, batTo: Vector(0.5, y))
+    }
+    if case .hit? = event { #expect(isHit) } else { #expect(!isHit && event == .missed) }
+  }
+}
+
+@Test("S13-01: the same swipe gives the same hit, whenever the frames fall")
+func swipesAreReliable() {
+  /// Swipes up through a resting ball. The finger is only seen every `touch` seconds.
+  func serve(speed: Double, sideways: Double = 0, frame: Double, touch: Double, phase: Double)
+    -> Flight?
+  {
+    var table = Table()
+    let start = Vector(0.5 - sideways * 0.17 / speed, 0.79)
+    for _ in 0..<10 { _ = table.advance(by: 0.1, batTo: start) }
+    table.serve()
+    _ = table.advance(by: 0.1, batTo: start)
+    var time = phase
+    while time < 3 {
+      time += frame
+      let seen = (time / touch).rounded(.down) * touch
+      let finger = start + Vector(sideways, -speed) * seen
+      if case .hit(let flight)? = table.advance(by: frame, batTo: finger) { return flight }
+    }
+    return nil
+  }
+  for (frames, touches) in [(60.0, 60.0), (120, 120), (120, 60)] {
+    let (frame, touch) = (1 / frames, 1 / touches)
+    for speed in [0.5, 1.0, 1.5, 2.5] {
+      let expected = min(speed / 2.5, 1)
+      for number in 0..<20 {
+        let phase = (Double(number) + 0.4) / 20 * touch
+        guard let flight = serve(speed: speed, frame: frame, touch: touch, phase: phase) else {
+          Issue.record("no hit")
+          return
+        }
+        let push = (-flight.landing.y - 0.28) / 0.34
+        // A finger seen 60 times a second moves in steps, of which three fit into 50 ms.
+        #expect(abs(push - expected) < 0.12 + expected * 0.1, "\(push), not \(expected)")
+        #expect(abs(flight.speed - (Table.slowest + 0.3 * push)) < 1e-9)
+      }
+    }
+    // Swinging sideways aims.
+    let left = serve(speed: 1.5, sideways: -1, frame: frame, touch: touch, phase: 0)!
+    let right = serve(speed: 1.5, sideways: 1, frame: frame, touch: touch, phase: 0)!
+    #expect(right.landing.x - left.landing.x > 0.1)
+  }
+}
+
+@Test("S13-01: each hit is a little faster, up to a limit")
+func hitsGetFaster() {
+  var speeds: [Double] = []
+  for hits in 0..<40 {
+    var table = Table()
+    for _ in 0..<10 { _ = table.advance(by: 0.1, batTo: Vector(0.5, 0.7)) }
+    table.receive(
+      Flight(start: Vector(0.5, -0.6), landing: Vector(0.5, 0.4), speed: 1.2), hits: hits)
+    for _ in 0..<200 {
+      guard case .hit(let flight)? = table.advance(by: 0.01, batTo: Vector(0.5, 0.7)) else {
+        continue
+      }
+      speeds.append(flight.speed)
+      #expect(table.hits == hits + 1)
+    }
+  }
+  #expect(speeds.count == 40)
+  for (hits, speed) in speeds.enumerated() {
+    #expect(abs(speed - min(Table.slowest + 0.06 * Double(hits), Table.fastest)) < 1e-9)
+  }
+  #expect(speeds.last == Table.fastest)
 }

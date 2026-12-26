@@ -158,3 +158,5 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Serve | Swipe up through the resting ball. The bat must first be away from it | Otherwise a bat lying there would serve by accident |
 | Points after a disconnect | Played again | As in air hockey: nobody can know where the ball was |
 | Menu | Between air hockey and the tilt maze | Next to the game it is most like |
+| Speed of a bat or paddle | That of the last 50 milliseconds, now also in air hockey | It was that of one short step, which made the same swipe soft or hard by chance |
+| Ball on the hitter's screen | Slows down until it agrees with the other phone, and never jumps back | The other phone gets the ball a moment later |
