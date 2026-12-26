@@ -9,6 +9,8 @@ struct ChessView: View {
   let opponent: String
   @State private var selection = PathSelection()
   @State private var promoting: [ChessMove] = []
+  /// Chosen during the opponent's turn. Only this phone knows about it.
+  @State private var premove: ChessMove?
   @State private var isResigning = false
 
   var body: some View {
@@ -53,6 +55,7 @@ struct ChessView: View {
         isActive: view.turn == match.me && view.ending == nil)
       Text(status(view))
         .font(.headline)
+        .multilineTextAlignment(.center)
         .lineLimit(2, reservesSpace: true)
         .accessibilityIdentifier("status")
       if view.ending == nil { actions(view) }
@@ -63,8 +66,12 @@ struct ChessView: View {
     }
     .sensoryFeedback(.impact, trigger: view.notation.count)
     .onChange(of: view.notation) { _, notation in
-      selection = PathSelection()
       promoting = []
+      // A piece picked up during the opponent's turn stays picked up, if it is still there.
+      if let square = selection.path.first, view.board[square]?.side != view.side(of: match.me) {
+        selection = PathSelection()
+      }
+      playPremove(view)
       guard view.ending == nil, let move = notation.last else { return }
       AccessibilityNotification.Announcement("\(move). \(status(view))").post()
     }
@@ -72,6 +79,7 @@ struct ChessView: View {
       // The opponent can end the game while a question is on screen.
       selection = PathSelection()
       promoting = []
+      premove = nil
       isResigning = false
     }
     .onChange(of: view.drawOffer) { _, player in
@@ -97,23 +105,40 @@ struct ChessView: View {
   }
 
   private func board(_ view: ChessRules.PlayerView) -> some View {
-    let moves = view.turn == match.me && !match.isMovePending ? view.legalMoves : []
+    let isMyTurn = view.turn == match.me
+    let moves =
+      match.isMovePending ? [] : isMyTurn ? view.legalMoves : view.premoves(for: match.me)
     let paths = moves.map { [$0.from, $0.to] }
     return BoardView(
       layout: BoardLayout(isFlipped: view.side(of: match.me) == .black),
       selected: selection.path.last,
       targets: selection.targets(in: paths),
       lastMove: Set(view.lastMove.map { [$0.from, $0.to] } ?? []),
+      planned: Set(premove.map { [$0.from, $0.to] } ?? []),
       describe: { view.board[$0].map { "\($0.side.rawValue) \($0.kind.rawValue)" } },
       onTap: { square in
+        // Any tap cancels the planned move, and can also start another one.
+        premove = nil
         guard let path = selection.tap(square, legalPaths: paths) else { return }
         let chosen = moves.filter { [$0.from, $0.to] == path }
+        guard isMyTurn else {
+          premove = chosen.first
+          return
+        }
         // Only a promotion offers more than one move between the same squares.
         if chosen.count == 1 { match.play(.move(chosen[0])) } else { promoting = chosen }
       },
       piece: { square in
         if let piece = view.board[square] { PieceView(piece: piece) }
       })
+  }
+
+  private func playPremove(_ view: ChessRules.PlayerView) {
+    guard let planned = premove, view.turn == match.me else { return }
+    premove = nil
+    // Moving would decline a draw that the player has not seen yet.
+    guard view.ending == nil, view.drawOffer != match.me.other else { return }
+    if let move = view.move(for: planned, by: match.me) { match.play(.move(move)) }
   }
 
   @ViewBuilder private func actions(_ view: ChessRules.PlayerView) -> some View {
@@ -162,6 +187,9 @@ struct ChessView: View {
     case .insufficientMaterial: return "Draw: not enough pieces to win"
     case .agreement: return "Draw agreed"
     case nil: break
+    }
+    if let premove, view.turn != match.me {
+      return "\(opponent)’s turn\nYour next move: \(premove.from.name) to \(premove.to.name)"
     }
     let turn = view.turn == match.me ? "Your turn" : "\(opponent)’s turn"
     return view.isCheck ? "Check! \(turn)" : turn

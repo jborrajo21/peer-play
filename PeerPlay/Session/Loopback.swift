@@ -132,12 +132,19 @@
       match.play(move)
     }
 
+    /// With `-thinkingTime <seconds>`, the scripted player waits that long before a chess move.
+    private static let thinkingTime = Duration.seconds(
+      UserDefaults.standard.double(forKey: "thinkingTime"))
+    private static var thinking = (moves: -1, since: ContinuousClock.now)
+
     /// Helps white promote a pawn: see ChessUITests.
     private static func chess(
       _ view: ChessRules.PlayerView, _ me: Player
     ) -> ChessRules.Move? {
       if view.timeControl == nil { return me == .host ? .chooseTime(.untimed) : nil }
       guard view.turn == me else { return nil }
+      if thinking.moves != view.notation.count { thinking = (view.notation.count, .now) }
+      guard thinking.since.duration(to: .now) >= thinkingTime else { return nil }
       let script = ["a7a5", "d7d6", "g8f6", "c7c5", "b7b6", "b8a6", "h7h6"]
       let index = view.notation.count / 2
       let planned = view.legalMoves.first {

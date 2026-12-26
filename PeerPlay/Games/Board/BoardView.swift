@@ -9,6 +9,8 @@ struct BoardView<Piece: View>: View {
   let lastMove: Set<Square>
   /// Pieces worth pointing out, such as those that must capture.
   var hints: Set<Square> = []
+  /// The squares of a move that is chosen but not played yet.
+  var planned: Set<Square> = []
   /// What VoiceOver says is on a square, or nil if it is empty.
   let describe: (Square) -> String?
   let onTap: (Square) -> Void
@@ -38,6 +40,10 @@ struct BoardView<Piece: View>: View {
       ZStack {
         Rectangle().fill(.palette(isDark ? .boardDark : .boardLight))
         if lastMove.contains(square) { Rectangle().fill(.palette(.highlight).opacity(0.6)) }
+        if planned.contains(square) {
+          Rectangle().fill(.palette(.warning).opacity(0.45))
+          Rectangle().strokeBorder(.palette(.warning), lineWidth: 3)
+        }
         if selected == square {
           Rectangle().fill(.palette(.highlight))
           Rectangle().strokeBorder(.palette(.accent), lineWidth: 3)
@@ -59,6 +65,7 @@ struct BoardView<Piece: View>: View {
 
   private func value(of square: Square) -> String {
     let contents = describe(square) ?? "empty"
+    if planned.contains(square) { return "\(contents), planned move" }
     return targets.contains(square) ? "\(contents), can move here" : contents
   }
 }

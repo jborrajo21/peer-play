@@ -142,10 +142,10 @@ struct Position: Codable, Equatable, Sendable {
     return moves
   }
 
-  private static let straights = [(1, 0), (-1, 0), (0, 1), (0, -1)]
-  private static let diagonals = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
-  private static let allDirections = straights + diagonals
-  private static let knightJumps = [
+  static let straights = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+  static let diagonals = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
+  static let allDirections = straights + diagonals
+  static let knightJumps = [
     (1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1),
   ]
 

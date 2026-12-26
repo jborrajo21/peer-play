@@ -144,3 +144,5 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Boards and grids (S12-02) | Applies to what is played on. In Battleships, the player's own fleet is a smaller overview | Two full-width grids do not fit on one screen |
 | Set level position | A button at the top right of the tilt maze | Leaves the space to the maze |
 | Player name | Edited at the top of the home page, and the settings screen is gone | Asked for by the owner; the screen held nothing else |
+| Chess premove | One move. A pawn that reaches the end becomes a queen | Asked for by the owner; there is no time to ask for the piece when it is played |
+| Premove and draw offers | A planned move is dropped if the opponent has offered a draw | Moving declines the offer, which the player may not have seen |
