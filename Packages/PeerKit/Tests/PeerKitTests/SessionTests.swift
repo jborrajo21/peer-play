@@ -145,6 +145,7 @@ import Testing
       return
     }
     guest.session.leave()
+    #expect(await eventually { !meeting.isWaiting(.guest) })
     let other = SavedSession(
       id: UUID(), role: .guest, code: saved.code, opponent: saved.opponent, match: saved.match)
     try store.save(other)
@@ -154,6 +155,163 @@ import Testing
     #expect(await eventually { stranger.session.status == .ended(.unknownSession) })
     #expect(host.session.status == .waiting)
     #expect(host.match?.rulesState == before)
+  }
+
+  @Test(
+    "S2-05: the host itself refuses a wrong session and a wrong player",
+    arguments: [(true, false), (false, true), (false, false)])
+  func hostRefuses(isRightSession: Bool, isRightPlayer: Bool) async throws {
+    let (host, guest) = try await connectedPhones()
+    try await startMatch(host, guest)
+    let opponent = try #require(host.session.opponent)
+    let id = try #require(host.session.id)
+    meeting.isBlocked = true
+    meeting.drop()
+    guest.session.leave()
+
+    let transport = try await meeting.impersonate(.guest)
+    let player = isRightPlayer ? opponent : PlayerIdentity(id: UUID(), name: "Eve")
+    let hello = """
+      {"player":{"id":"\(player.id)","name":"\(player.name)"},"games":["checkers"],\
+      "resuming":"\(isRightSession ? id : UUID())"}
+      """
+    let link = PeerLink(transport: transport, sessionID: id)
+    try await link.start(hello: Data(hello.utf8))
+    var received: [Envelope.Kind] = []
+    for await event in link.events {
+      if case .message(let envelope) = event { received.append(envelope.kind) }
+    }
+    // The host hangs up without revealing the match, and keeps waiting for its guest.
+    #expect(received.isEmpty)
+    #expect(host.session.status == .waiting)
+    #expect(host.session.opponent == opponent)
+  }
+
+  @Test("S2-04: a move repeated after reconnecting is applied once")
+  func repeatedMoveAcrossConnections() async throws {
+    let (host, guest) = try await connectedPhones(first: .guest)
+    try await startMatch(host, guest)
+    guest.match?.play(.init(add: 1))
+    #expect(await eventually { host.match?.view?.total == 1 })
+    host.match?.play(.init(add: 1))
+    #expect(await eventually { guest.match?.view?.total == 2 })
+
+    // It is the guest's turn again, so only the move number tells the repeat apart.
+    let before = host.match?.rulesState
+    try host.match?.receive(.move, Data(#"{"number":1,"move":{"add":1}}"#.utf8))
+    #expect(host.match?.rulesState == before)
+    try host.match?.receive(.move, Data(#"{"number":2,"move":{"add":1}}"#.utf8))
+    #expect(host.match?.view?.total == 3)
+  }
+
+  @Test func theHostSavesBeforeItSends() throws {
+    var log: [String] = []
+    let channel = MatchChannel(
+      send: { kind, _ in log.append(kind.rawValue) }, save: { log.append("save") },
+      outcomeChanged: {})
+    let match = Match<CounterRules>(
+      id: UUID(), game: .checkers, firstPlayer: .host, seed: 1, channel: channel)
+    match.play(.init(add: 1))
+    #expect(log == ["save", "snapshot"])
+  }
+
+  @Test("S2-16: a guest that missed the result learns it on reconnecting")
+  func missedResult() async throws {
+    let (host, guest) = try await connectedPhones()
+    try await startMatch(host, guest)
+    // The guest goes quiet without the host noticing, and the host finishes and moves on.
+    await finishWithoutTelling(guest: guest, host: host)
+    #expect(guest.match?.outcome == nil)
+    host.session.rematch()
+    #expect(host.match?.outcome == nil)
+    meeting.drop()
+    #expect(await eventually { meeting.connections == 2 })
+    try await bothConnected(host, guest)
+    #expect(await eventually { guest.match?.id == host.match?.id })
+    let (mine, theirs) = (
+      host.session.tally(in: .checkers), guest.session.tally(in: .checkers)
+    )
+    #expect(mine.wins + mine.losses == 1)
+    #expect(theirs == Tally(wins: mine.losses, losses: mine.wins))
+  }
+
+  /// Makes every remaining move on the host while its messages go nowhere.
+  private func finishWithoutTelling(guest: Phone, host: Phone) async {
+    meeting.isMuted = true
+    while let match = host.match, match.outcome == nil, let view = match.view {
+      if view.turn == .host {
+        match.play(.init(add: 3))
+      } else {
+        let number = view.total / 6 + 1
+        try? match.receive(.move, Data(#"{"number":\#(number),"move":{"add":3}}"#.utf8))
+      }
+    }
+    // Let the muted messages leave before the connection is replaced.
+    try? await Task.sleep(for: .milliseconds(20))
+  }
+
+  @Test func aBadMessageReconnectsInsteadOfEnding() async throws {
+    let (host, guest) = try await connectedPhones()
+    try await startMatch(host, guest)
+    try await host.session.link?.send(.snapshot, payload: Data("nonsense".utf8))
+    #expect(await eventually { meeting.connections == 2 })
+    try await bothConnected(host, guest)
+    #expect(guest.match?.id == host.match?.id)
+  }
+
+  @Test func phonesWithDifferentGamesBothSayUpdate() async throws {
+    let host = try Phone(.host, at: meeting, games: [.checkers, .chess])
+    let guest = try Phone(.guest, at: meeting)
+    host.session.start()
+    guest.session.start()
+    let expected = Session.Status.ended(.versionMismatch(theirs: Envelope.currentVersion))
+    #expect(await eventually { guest.session.status == expected })
+    #expect(await eventually { host.session.status == expected })
+  }
+
+  @Test("S2-08: the real ticker never passes on more than half a second at once")
+  func longPauses() async throws {
+    let host = try Phone(.host, at: meeting, tickInterval: .seconds(1))
+    let guest = try Phone(.guest, at: meeting)
+    host.session.start()
+    guest.session.start()
+    try await bothConnected(host, guest)
+    try await startMatch(host, guest)
+    #expect(await eventually { host.match?.rulesState?.elapsed != .zero })
+    #expect(try #require(host.match?.rulesState?.elapsed) <= Session.longestTick)
+  }
+
+  @Test func clocksAreSavedWithoutAMove() async throws {
+    let (host, guest) = try await connectedPhones()
+    try await startMatch(host, guest)
+    func savedTime() throws -> Duration? {
+      guard case .loaded(let saved) = host.store.load(), let state = saved.match?.hostState else {
+        return nil
+      }
+      return try JSONDecoder().decode(Match<CounterRules>.HostState.self, from: state).rules
+        .elapsed
+    }
+    host.session.tick(.seconds(3))
+    #expect(try savedTime() == .zero)
+    host.session.tick(.seconds(3))
+    #expect(try savedTime() == .seconds(6))
+    host.session.tick(.seconds(1))
+    host.session.appEnteredBackground()
+    #expect(try savedTime() == .seconds(7))
+  }
+
+  @Test func anUnreadableTallyFileIsNotReplaced() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let store = TallyStore(folder: folder)
+    let ana = UUID()
+    try store.record(.win(.host), for: .host, match: UUID(), game: .chess, against: ana)
+    let path = folder.appendingPathComponent("tallies.json").path
+    try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
+    #expect(throws: (any Error).self) {
+      try store.record(.win(.host), for: .host, match: UUID(), game: .chess, against: ana)
+    }
+    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path)
+    #expect(store.tally(against: ana, in: .chess) == Tally(wins: 1))
   }
 
   @Test("S2-06: a host recreated from its file resumes with the same state")

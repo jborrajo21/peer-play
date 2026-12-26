@@ -30,6 +30,7 @@ struct SessionView: View {
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { session.retryNow() }
+      if phase == .background { session.appEnteredBackground() }
     }
     .onChange(of: session.status) { _, status in
       switch status {
@@ -76,6 +77,10 @@ private struct WaitingView: View {
         .accessibilityIdentifier("waiting")
       Text(advice)
         .multilineTextAlignment(.center)
+      if session.role == .host {
+        Text("If they need to join again, the code is \(session.code.digits).")
+          .multilineTextAlignment(.center)
+      }
       Button("Leave", role: .destructive) { isLeaving = true }
         .buttonStyle(.bordered)
     }
@@ -92,7 +97,8 @@ private struct WaitingView: View {
 
   private var advice: String {
     if let problem = session.lastProblem, problem == .permissionDenied { return problem.advice }
-    return "Open PeerPlay on both phones and keep them close, with Wi-Fi switched on."
+    return "Open PeerPlay on both phones and keep them close, with Wi-Fi switched on. "
+      + "If they have left, tap Leave."
   }
 }
 

@@ -84,6 +84,26 @@ private func frame(_ body: String) -> Data {
     #expect(await allEvents(of: link) == [.closed(.malformedMessage)])
   }
 
+  @Test func silenceAfterTheHelloIsADisconnect() async throws {
+    let (left, right) = FakeTransport.pair()
+    let link = PeerLink(transport: left, sessionID: UUID(), heartbeat: .milliseconds(20))
+    try await link.start()
+    right.send(try Framing.encode(Envelope(sessionID: UUID(), sequence: 0, kind: .hello)))
+    #expect(await allEvents(of: link).last == .closed(.disconnected))
+  }
+
+  @Test func heartbeatsKeepAQuietConnectionOpen() async throws {
+    let (left, right) = FakeTransport.pair()
+    let host = PeerLink(transport: left, sessionID: UUID(), heartbeat: .milliseconds(50))
+    let guest = PeerLink(transport: right, sessionID: UUID(), heartbeat: .milliseconds(50))
+    try await host.start()
+    try await guest.start()
+    try await Task.sleep(for: .milliseconds(600))
+    try await host.send(.event)
+    await host.close()
+    #expect(await allEvents(of: guest).last == .closed(nil))
+  }
+
   @Test func aPhoneThatNeverSaysHelloTimesOut() async throws {
     let (left, _right) = FakeTransport.pair()
     let link = PeerLink(transport: left, sessionID: UUID())

@@ -26,8 +26,10 @@ public enum NearbyConnector {
       switch event {
       case .ready: break
       case .found(let hosts):
-        guard let host = hosts.first(where: { $0.session == session }) else { continue }
-        return try await PeerConnector.connect(to: host, code: code)
+        // A relaunched host can appear twice for a while: once as it was, and once as it is.
+        // Each attempt picks one at random and gives up soon.
+        guard let host = hosts.filter({ $0.session == session }).randomElement() else { continue }
+        return try await PeerConnector.connect(to: host, code: code, timeout: .seconds(6))
       case .failed(let error): throw error
       }
     }
