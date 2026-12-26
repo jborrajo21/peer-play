@@ -98,7 +98,7 @@ struct Position: Codable, Equatable, Sendable {
   mutating func perform(_ move: ChessMove) {
     guard let piece = self[move.from] else { return }
     let isCapture = self[move.to] != nil
-    quietMoves = isCapture || piece.kind == .pawn ? 0 : quietMoves + 1
+    quietMoves = isCapture || piece.kind == .pawn ? 0 : quietMoves &+ 1
     if piece.kind == .pawn, move.to == enPassant {
       self[Square(row: move.from.row, column: move.to.column)] = nil
     }

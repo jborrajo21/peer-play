@@ -31,8 +31,6 @@ public enum ChessRules: GameRules {
     var notation: [String] = []
     var repetitions: [String: Int] = [Position.start.repetitionKey: 1]
     var drawOffer: Player?
-    /// How many moves had been made when each player last offered a draw.
-    var lastOffers: [Player: Int] = [:]
     var ending: Ending?
 
     func player(_ side: Side) -> Player { side == .white ? white : white.other }
@@ -84,7 +82,6 @@ public enum ChessRules: GameRules {
     case .offerDraw:
       guard canOfferDraw(player, in: state) else { throw MoveError.notAllowed }
       state.drawOffer = player
-      state.lastOffers[player] = state.history.count
     case .acceptDraw:
       guard state.drawOffer == player.other else { throw MoveError.notAllowed }
       state.ending = .agreement
@@ -127,10 +124,9 @@ public enum ChessRules: GameRules {
     return before.components.seconds != after.components.seconds
   }
 
-  /// One offer per position, and none while the other player's is open.
+  /// One offer at a time. It stays open until the opponent answers or moves.
   private static func canOfferDraw(_ player: Player, in state: State) -> Bool {
     state.ending == nil && state.timeControl != nil && state.drawOffer == nil
-      && state.lastOffers[player] != state.history.count
   }
 
   private static func perform(_ move: ChessMove, by player: Player, on state: inout State) {
@@ -140,6 +136,8 @@ public enum ChessRules: GameRules {
     // Moving instead of answering declines the offer.
     if state.drawOffer == player.other { state.drawOffer = nil }
 
+    // No earlier position can return after a capture or a pawn move.
+    if state.position.quietMoves == 0 { state.repetitions = [:] }
     let key = state.position.repetitionKey
     state.repetitions[key, default: 0] += 1
     let hasMoves = !state.position.legalMoves().isEmpty

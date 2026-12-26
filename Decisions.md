@@ -73,8 +73,9 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Area | Decision | Why |
 |---|---|---|
 | Choosing the time | The host picks it on the first screen of each game | The clock starts for white as soon as it is chosen |
-| Draw offers | One per position; still open after your own move, and declined when the opponent moves | Prevents repeated offers |
+| Draw offers | One at a time; still open after your own move, and declined when the opponent moves | Prevents repeated offers |
 | Running out of time | Always a loss, even if the opponent could not have won | Simpler than the official rule, which makes that a draw |
+| Lost connection | The clock stops once the loss is noticed, which can take about 8 seconds | Those seconds are not given back, so a player short of time should not lock their phone |
 | PGN | Shared through the share sheet after a game | Saves to Files or sends to any app |
 
 ## Stage 6
