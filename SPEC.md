@@ -402,11 +402,11 @@ The host picks the first player at random for the first match, and the other pla
 - Rules: first to 11, two points ahead. Each player serves twice in a row, and from 10-10 once. The server starts by hitting the ball.
 - After a disconnect the point is played again and the score stays.
 
-- [ ] S13-01 [auto] Over 10,000 seeded rallies, every return by a bat inside its area lands on the other half, and the ball never passes through a bat it touches
-- [ ] S13-02 [auto] Serves change after two points, and after every point from 10-10; a match ends at 11 or more with two points ahead
-- [ ] S13-03 [auto] Over FakeTransport with 0 to 200 ms delay, through 200 hits exactly one phone decides the ball at every step, and each point counts once
-- [ ] S13-04 [auto] A disconnect at any moment replays the point with the same score and server
-- [ ] S13-05 [auto] Each phone shows the other player's bat and the ball where they are on the other phone, and shown positions never change the game
-- [ ] S13-06 [auto] The table has the same proportions on the smallest and largest supported iPhone, and fills at least 92% of the width
-- [ ] S13-07 [auto] UI test: serve, win a point and lose a point in loopback mode
+- [x] S13-01 [auto] Over 10,000 seeded rallies, every return by a bat inside its area lands on the other half, and the ball never passes through a bat it touches
+- [x] S13-02 [auto] Serves change after two points, and after every point from 10-10; a match ends at 11 or more with two points ahead
+- [x] S13-03 [auto] Over FakeTransport with 0 to 200 ms delay, through 200 hits exactly one phone decides the ball at every step, and each point counts once
+- [x] S13-04 [auto] A disconnect at any moment replays the point with the same score and server
+- [x] S13-05 [auto] Each phone shows the other player's bat and the ball where they are on the other phone, and shown positions never change the game
+- [x] S13-06 [auto] The table has the same proportions on the smallest and largest supported iPhone, and fills at least 92% of the width
+- [x] S13-07 [auto] UI test: serve, win a point and lose a point in loopback mode
 - [ ] S13-08 [device] Two people finish a match offline, and both agree that hits and misses look right
