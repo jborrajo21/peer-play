@@ -1,33 +1,38 @@
 import GameCore
 import SwiftUI
 
-/// A playing card. A nil card is face down.
+/// A playing card. A nil card is face down. Without a width it fills the space it gets.
 struct CardView: View {
   let card: Card?
-  var width: CGFloat = 56
+  var width: CGFloat?
 
   var body: some View {
+    GeometryReader { proxy in face(proxy.size.width) }
+      .aspectRatio(1 / 1.4, contentMode: .fit)
+      .frame(width: width)
+      .accessibilityElement()
+      .accessibilityLabel(card?.name ?? "Face-down card")
+  }
+
+  private func face(_ width: CGFloat) -> some View {
     let shape = RoundedRectangle(cornerRadius: width * 0.14)
-    ZStack {
+    return ZStack {
       if let card {
         // Cards are white in dark mode too, like real ones.
         shape.fill(.white)
         VStack(spacing: width * 0.04) {
           Text(card.rank.symbol)
-            .font(.system(size: width * 0.44, weight: .bold, design: .rounded))
+            .font(.system(size: width * 0.46, weight: .bold, design: .rounded))
           Image(systemName: card.suit.symbolName)
-            .font(.system(size: width * 0.36))
+            .font(.system(size: width * 0.38))
         }
         .foregroundStyle(card.suit.isRed ? Color(red: 0.78, green: 0.07, blue: 0.12) : .black)
       } else {
-        shape.fill(Color.indigo.gradient)
-        shape.inset(by: width * 0.1).stroke(.white.opacity(0.6), lineWidth: 1.5)
+        shape.fill(.palette(.cover))
+        shape.inset(by: width * 0.1).stroke(.palette(.onCover).opacity(0.6), lineWidth: 1.5)
       }
       shape.strokeBorder(.black.opacity(0.25), lineWidth: 1)
     }
-    .frame(width: width, height: width * 1.4)
-    .accessibilityElement()
-    .accessibilityLabel(card?.name ?? "Face-down card")
   }
 }
 
@@ -38,7 +43,7 @@ struct HandView: View {
   let onTap: (Card) -> Void
 
   var body: some View {
-    LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 6)], spacing: 6) {
+    CentredGrid(columns: cards.count <= 8 ? 4 : cards.count <= 15 ? 5 : 7) {
       ForEach(cards.sorted(by: Card.isBefore), id: \.self) { card in
         let playable = isPlayable(card)
         Button {
@@ -47,10 +52,10 @@ struct HandView: View {
           CardView(card: card)
             .overlay {
               if playable {
-                RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: 3)
+                RoundedRectangle(cornerRadius: 10).strokeBorder(.palette(.accent), lineWidth: 3)
               }
             }
-            .offset(y: playable ? -6 : 0)
+            .offset(y: playable ? -4 : 0)
         }
         .buttonStyle(CardButtonStyle())
         .disabled(!playable)

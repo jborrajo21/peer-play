@@ -6,11 +6,12 @@ public typealias Vector = SIMD2<Double>
 ///
 /// Lengths are in table widths. `y` is 0 at the shared edge and grows towards the player.
 public struct HockeyTable: Equatable, Sendable {
-  public static let depth = 1.5
+  /// Both halves together fill the screen of every supported iPhone.
+  public static let depth = 0.84
   public static let puckRadius = 0.055
   public static let paddleRadius = 0.085
   public static let goalWidth = 0.4
-  public static let maximumPuckSpeed = 3.0
+  public static let maximumPuckSpeed = 2.5
   public static let maximumPaddleSpeed = 5.0
   /// So short that nothing moves further than a small part of its size in one step.
   static let step = 1.0 / 240
@@ -36,7 +37,7 @@ public struct HockeyTable: Equatable, Sendable {
 
   /// Nil while the other phone has it, or while it is on its way.
   public var puck: Puck?
-  public private(set) var paddle = Vector(0.5, 1.2)
+  public private(set) var paddle = Vector(0.5, depth * 0.8)
   public private(set) var hits = 0
   private var unusedTime = 0.0
 
@@ -129,6 +130,11 @@ public struct HockeyTable: Equatable, Sendable {
     point.clamped(
       lowerBound: Vector(paddleRadius, paddleRadius),
       upperBound: Vector(1 - paddleRadius, depth - paddleRadius))
+  }
+
+  /// The nearest place on one half of the table.
+  public static func onTable(_ position: Vector) -> Vector {
+    position.clamped(lowerBound: .zero, upperBound: Vector(1, depth))
   }
 
   private static func limit(_ velocity: Vector) -> Vector {

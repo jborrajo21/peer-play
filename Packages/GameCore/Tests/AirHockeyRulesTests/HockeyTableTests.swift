@@ -79,16 +79,16 @@ func noTunnelling() {
 @Test func thePuckBouncesScoresAndCrosses() {
   func run(_ position: Vector, _ velocity: Vector) -> Table.Event? {
     var table = Table()
-    _ = table.advance(by: 0.25, paddleTo: Vector(0.9, 1.4))
+    _ = table.advance(by: 0.25, paddleTo: Vector(0.9, Table.depth))
     table.puck = .init(position: position, velocity: velocity)
     for _ in 0..<20 {
-      if let event = table.advance(by: 0.1, paddleTo: Vector(0.9, 1.4)) { return event }
+      if let event = table.advance(by: 0.1, paddleTo: Vector(0.9, Table.depth)) { return event }
     }
     return nil
   }
-  #expect(run(Vector(0.5, 1), Vector(0, 2)) == .goal)
+  #expect(run(Vector(0.5, 0.5), Vector(0, 2)) == .goal)
   // Beside the goal it comes back, and leaves over the shared edge.
-  guard case .crossed(let x, let velocity)? = run(Vector(0.2, 1), Vector(0, 2)) else {
+  guard case .crossed(let x, let velocity)? = run(Vector(0.2, 0.5), Vector(0, 2)) else {
     Issue.record("did not cross")
     return
   }

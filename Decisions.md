@@ -132,9 +132,17 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Two keys | Pressing too far apart is not a strike; the wrong key is | A slow connection should not cost a strike |
 | Level | The player taps "Hold this angle" first. Holding a wrong angle for two seconds is a strike, and moving is not | Otherwise the operator could find the angle alone by trying them all |
 
-## Stage 12 (planned)
+## Stage 12
 
 | Area | Decision | Why |
 |---|---|---|
 | Chess pieces | Original artwork in the style of chess.com, not a copy | Their pieces are copyrighted, and this repo is public |
 | App icon | A play triangle across two halves, each in the other's colour | One game shared by two phones |
+| Board colours | Blue squares with a warm highlight, as in the app icon | Asked for by the owner: our own colours, not those of chess.com |
+| Air hockey | Both phones show the whole table | Asked for by the owner as "both players' views"; this is how we understood it |
+| Hockey table | Each half is shorter than it is wide (0.84), and the puck is a little slower | Both halves must fit an iPhone SE at 92% of its width, and the puck now has less way to go |
+| Boards and grids (S12-02) | Applies to what is played on. In Battleships, the player's own fleet is a smaller overview | Two full-width grids do not fit on one screen |
+| Set level position | A button at the top right of the tilt maze | Leaves the space to the maze |
+| Player name | Edited at the top of the home page, and the settings screen is gone | Asked for by the owner; the screen held nothing else |
+| Chess premove | One move. A pawn that reaches the end becomes a queen | Asked for by the owner; there is no time to ask for the piece when it is played |
+| Premove and draw offers | A planned move is dropped if the opponent has offered a draw | Moving declines the offer, which the player may not have seen |

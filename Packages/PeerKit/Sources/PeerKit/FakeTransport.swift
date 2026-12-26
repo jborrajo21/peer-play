@@ -7,6 +7,7 @@ public final class FakeTransport: ByteTransport {
     var peer: FakeTransport?
     var isClosed = false
     var lastDelivery: Task<Void, Never>?
+    var lastArrival = ContinuousClock.now
   }
 
   public let events: AsyncStream<TransportEvent>
@@ -19,7 +20,8 @@ public final class FakeTransport: ByteTransport {
     self.delay = delay
   }
 
-  /// Two connected ends. `delay` is asked once per delivery, which always stay in order.
+  /// Two connected ends. `delay` is asked once per delivery. Several can be on their way at the
+  /// same time, and they always arrive in order.
   public static func pair(
     delay: @escaping @Sendable () -> Duration = { .zero }
   ) -> (FakeTransport, FakeTransport) {
@@ -51,9 +53,11 @@ public final class FakeTransport: ByteTransport {
     state.withLock { state in
       guard !state.isClosed, let peer = state.peer else { return }
       let previous = state.lastDelivery
+      let arrival = max(state.lastArrival, .now + wait)
+      state.lastArrival = arrival
       state.lastDelivery = Task {
         await previous?.value
-        if wait > .zero { try? await Task.sleep(for: wait) }
+        if wait > .zero { try? await Task.sleep(until: arrival, clock: .continuous) }
         peer.receive(event)
       }
     }

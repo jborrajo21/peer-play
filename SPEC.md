@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **11**
+Current stage: **12**
 
 ## 1. How this spec works
 
@@ -370,14 +370,43 @@ The host picks the first player at random for the first match, and the other pla
 - **Chess pieces:** large, solid and flat, in the style of chess.com. The artwork is our own, because theirs is copyrighted.
 - **Top right buttons:** "Drop connection" (debug builds only) and "Share the game" are icon buttons in the navigation bar, not links in the page.
 - **Chess moves:** the list is collapsed by default and opens with a tap.
+- **Chess premove:** during the opponent's turn, a player can plan one move. It is played at once if it is legal after the opponent's move, and dropped if not. Any tap on the board cancels it. The other phone never learns of it.
+- **Chess colours:** our own board colours, not those of chess.com.
+- **Air hockey:** each phone shows the whole table with both players, its own side at the bottom. This replaces the half table of Stage 9. The phone with the puck still decides where it is; positions are sent only to show them.
+- **Home page:** the player's name is shown at the top, and changed there. This replaces the settings screen, which held nothing else.
 - **Battleships:** ships are drawn as ships instead of blocks, and hit marks are centred in their squares.
 
-- [ ] S12-01 [auto] UI test: in every game, the main play area is centred horizontally within 2 points and nothing covers it
-- [ ] S12-02 [auto] UI test: boards and grids are at least 92% of the screen width on the smallest and largest supported iPhone
-- [ ] S12-03 [auto] Chess pieces fill at least 80% of their square's height, except pawns, which fill at least 65%
-- [ ] S12-04 [auto] UI test: "Drop connection" and "Share the game" are buttons in the navigation bar's top right, and appear nowhere else
-- [ ] S12-05 [auto] UI test: the chess move list is hidden at first, and a tap shows and hides it
-- [ ] S12-06 [auto] Every colour in the shared style has a light and a dark value, and text and pieces reach 4.5:1 and 3:1 contrast in both
-- [ ] S12-07 [auto] Ships are drawn as one hull across all their squares in both directions, and hit marks are centred within 1 point
-- [ ] S12-08 [auto] UI test: every game screen is captured in light and dark mode, and at the largest text size no control is cut off
+- [x] S12-01 [auto] UI test: in every game, the main play area is centred horizontally within 2 points and nothing covers it
+- [x] S12-02 [auto] UI test: boards and grids are at least 92% of the screen width on the smallest and largest supported iPhone
+- [x] S12-03 [auto] Chess pieces fill at least 80% of their square's height, except pawns, which fill at least 65%
+- [x] S12-04 [auto] UI test: "Drop connection" and "Share the game" are buttons in the navigation bar's top right, and appear nowhere else
+- [x] S12-05 [auto] UI test: the chess move list is hidden at first, and a tap shows and hides it
+- [x] S12-06 [auto] Every colour in the shared style has a light and a dark value, and text and pieces reach 4.5:1 and 3:1 contrast in both
+- [x] S12-07 [auto] Ships are drawn as one hull across all their squares in both directions, and hit marks are centred within 1 point
+- [x] S12-08 [auto] UI test: every game screen is captured in light and dark mode, and at the largest text size no control is cut off
+- [x] S12-10 [auto] Each phone shows the other player's paddle and the puck where they are on the other phone, with one puck at most, and shown positions never change the game
+- [x] S12-11 [auto] UI test: the name is changed on the home page without opening another screen, and is kept after a relaunch
+- [x] S12-12 [auto] In 200 random games, every reply that can become legal can be planned, and a planned move is played only if it is legal
+- [x] S12-13 [auto] UI test: a planned chess move is shown, played after the opponent's move, replaced by another, cancelled with a tap, and dropped if it is not legal
+- [x] S12-14 [auto] UI test: the chess board stays in the same place when the first move is made and when a draw is offered
 - [ ] S12-09 [device] The owner looks at every game on a real iPhone in light and dark mode and accepts the design
+
+## Stage 13: Ping pong
+
+**Goal:** a tenth game: quick table tennis on the whole-table screen that air hockey uses. Requested by the owner.
+
+- Each phone shows the whole table from above, its own side at the bottom. Drag to move the bat; it follows the finger.
+- **The phone the ball is flying towards decides what happens to it**, so a hit is judged where the player sees it. A hit sends the ball back as one numbered handoff.
+- Hitting off-centre or with a moving bat changes the angle. The ball gets a little faster with every hit, up to a limit.
+- The ball bounces once on each side and can leave the table at the sides or the end. Missing it gives the other player the point.
+- Rules: first to 11, two points ahead. Each player serves twice in a row, and from 10-10 once. The server starts by hitting the ball.
+- After a disconnect the point is played again and the score stays.
+
+- [ ] S13-01 [auto] Over 10,000 seeded rallies, every return by a bat inside its area lands on the other half, and the ball never passes through a bat it touches
+- [ ] S13-02 [auto] Serves change after two points, and after every point from 10-10; a match ends at 11 or more with two points ahead
+- [ ] S13-03 [auto] Over FakeTransport with 0 to 200 ms delay, through 200 hits exactly one phone decides the ball at every step, and each point counts once
+- [ ] S13-04 [auto] A disconnect at any moment replays the point with the same score and server
+- [ ] S13-05 [auto] Each phone shows the other player's bat and the ball where they are on the other phone, and shown positions never change the game
+- [ ] S13-06 [auto] The table has the same proportions on the smallest and largest supported iPhone, and fills at least 92% of the width
+- [ ] S13-07 [auto] UI test: serve, win a point and lose a point in loopback mode
+- [ ] S13-08 [device] Two people finish a match offline, and both agree that hits and misses look right

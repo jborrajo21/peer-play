@@ -23,10 +23,12 @@ struct BattleshipsView: View {
 
   private func firing(_ view: BattleshipsRules.PlayerView) -> some View {
     let canFire = view.turn == match.me && match.outcome == nil && !match.isMovePending
-    return ScrollView {
-      VStack(spacing: 16) {
+    return GeometryReader { proxy in
+      GamePage(spacing: 12) {
         Text(status(view))
           .font(.headline)
+          .multilineTextAlignment(.center)
+          .padding(.horizontal, Spacing.text)
           .accessibilityIdentifier("status")
         GridView(
           ships: view.revealedFleet ?? view.sunkShips, shots: view.myShots, name: "target",
@@ -35,14 +37,17 @@ struct BattleshipsView: View {
           if canFire { match.play(.fire(cell)) }
         }
         .opacity(canFire || match.outcome != nil ? 1 : 0.6)
+        .padding(.horizontal, Spacing.board)
         .accessibilityLabel("Enemy waters")
+        .playArea()
         Text("Your fleet")
           .font(.subheadline)
+          .foregroundStyle(.palette(.secondaryText))
+        // A small overview, in the space that is left.
         GridView(ships: view.myFleet, shots: view.opponentShots, name: "own")
-          .frame(maxWidth: 220)
+          .frame(width: min(max(proxy.size.height - proxy.size.width - 100, 140), 260))
           .accessibilityLabel("Your fleet")
       }
-      .padding()
     }
     .sensoryFeedback(trigger: view.myShots) { _, shots in feedback(for: shots.last) }
     .sensoryFeedback(trigger: view.opponentShots) { _, shots in
@@ -100,7 +105,7 @@ struct GridView: View {
   var body: some View {
     let occupied = Set(ships.flatMap(\.cells))
     let results = Dictionary(shots.map { ($0.cell, $0.result) }, uniquingKeysWith: { $1 })
-    Grid(horizontalSpacing: 1, verticalSpacing: 1) {
+    Grid(horizontalSpacing: 0, verticalSpacing: 0) {
       ForEach(0..<Cell.boardSize, id: \.self) { y in
         GridRow {
           ForEach(0..<Cell.boardSize, id: \.self) { x in
@@ -110,20 +115,39 @@ struct GridView: View {
         }
       }
     }
+    .overlay { drawings.allowsHitTesting(false).accessibilityHidden(true) }
     .aspectRatio(1, contentMode: .fit)
     .accessibilityElement(children: .contain)
+  }
+
+  /// Ships and marks lie on top of the squares, because a ship covers several.
+  private var drawings: some View {
+    GeometryReader { proxy in
+      let size = proxy.size.width / CGFloat(Cell.boardSize)
+      ZStack(alignment: .topLeading) {
+        ForEach(ships.indices, id: \.self) { index in
+          let ship = ships[index]
+          ShipView(length: ship.length, isVertical: ship.isVertical, cellSize: size)
+            .offset(x: CGFloat(ship.origin.x) * size, y: CGFloat(ship.origin.y) * size)
+        }
+        ForEach(shots, id: \.cell) { shot in
+          ShotMark(result: shot.result, cellSize: size)
+            .transition(.scale(scale: 2).combined(with: .opacity))
+            .offset(x: CGFloat(shot.cell.x) * size, y: CGFloat(shot.cell.y) * size)
+        }
+      }
+      .animation(.spring(duration: 0.3), value: shots.count)
+    }
   }
 
   @ViewBuilder
   private func square(
     _ cell: Cell, hasShip: Bool, result: BattleshipsRules.ShotResult?
   ) -> some View {
-    let content = ZStack {
-      Rectangle().fill(hasShip ? Color.gray : Color.blue.opacity(0.25))
-      if let result { mark(result).transition(.scale(scale: 2).combined(with: .opacity)) }
-    }
-    .animation(.spring(duration: 0.3), value: result)
-    .contentShape(.rect)
+    let content = Rectangle()
+      .fill(.palette(.sea))
+      .overlay { Rectangle().strokeBorder(.palette(.background), lineWidth: 0.75) }
+      .contentShape(.rect)
 
     Group {
       if let onTap, result == nil {
@@ -145,26 +169,6 @@ struct GridView: View {
     .accessibilityIdentifier("\(name)-\(cell.x)-\(cell.y)")
   }
 
-  /// Different shapes as well as colours, for colour-blind players.
-  private func mark(_ result: BattleshipsRules.ShotResult) -> some View {
-    GeometryReader { proxy in
-      let size = proxy.size.width
-      Image(systemName: symbol(for: result))
-        .font(.system(size: size * (result == .miss ? 0.4 : 0.7), weight: .bold))
-        .foregroundStyle(result == .miss ? Color.primary : .red)
-        .frame(width: size, height: size)
-        .background(result == .miss ? .clear : Color(.systemBackground).opacity(0.7))
-    }
-  }
-
-  private func symbol(for result: BattleshipsRules.ShotResult) -> String {
-    switch result {
-    case .miss: "circle"
-    case .hit: "xmark"
-    case .sunk: "flame.fill"
-    }
-  }
-
   private func value(hasShip: Bool, result: BattleshipsRules.ShotResult?) -> String {
     switch result {
     case .miss: "miss"
@@ -172,6 +176,39 @@ struct GridView: View {
     case .sunk: "sunk"
     case nil: hasShip ? "ship" : emptyValue
     }
+  }
+}
+
+/// A ring for a miss, a cross for a hit and a flame for a sunk ship, in the square's middle.
+struct ShotMark: View {
+  let result: BattleshipsRules.ShotResult
+  let cellSize: CGFloat
+
+  var body: some View {
+    ZStack {
+      switch result {
+      case .miss:
+        Circle()
+          .strokeBorder(.palette(.text), lineWidth: max(1, cellSize * 0.07))
+          .frame(width: cellSize * 0.36, height: cellSize * 0.36)
+      case .hit: disc("xmark")
+      case .sunk: disc("flame.fill")
+      }
+    }
+    .frame(width: cellSize, height: cellSize)
+  }
+
+  private func disc(_ symbol: String) -> some View {
+    ZStack {
+      Circle().fill(.palette(.hit))
+      Image(systemName: symbol)
+        .resizable()
+        .scaledToFit()
+        .fontWeight(.heavy)
+        .foregroundStyle(.palette(.onHit))
+        .frame(width: cellSize * 0.38, height: cellSize * 0.38)
+    }
+    .frame(width: cellSize * 0.72, height: cellSize * 0.72)
   }
 }
 

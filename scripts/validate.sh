@@ -194,6 +194,36 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     fail "app: build or tests (log: $LOG)" "${DETAILS:-$(tail -15 "$LOG")}"
   fi
 
+  # The smallest and largest iPhones that run the app, for the layout tests.
+  # test_layout <device type>: uses a simulator of its own, so that others stay as they are.
+  test_layout() {
+    local name="$APP layout $1" log="$OUT/layout-${1##*-}.log" type="com.apple.CoreSimulator.SimDeviceType.$1"
+    local phone runtime
+    runtime=$(xcrun simctl list runtimes available -j | jq -r '
+      [.runtimes[] | select(.platform == "iOS")]
+      | sort_by(.version | split(".") | map(tonumber)) | last.identifier // empty')
+    phone=$(xcrun simctl list devices available -j \
+      | jq -r --arg name "$name" --arg runtime "$runtime" \
+        '[.devices[$runtime][]? | select(.name == $name)][0].udid // empty')
+    [ -n "$phone" ] || phone=$(xcrun simctl create "$name" "$type" "$runtime" 2> "$log")
+    if [ -z "$phone" ]; then
+      fail "layout: cannot create a simulator of $1" "$(cat "$log")"
+    elif limited xcodebuild test -project "$APP.xcodeproj" -scheme "$APP" \
+      -destination "id=$phone" -derivedDataPath .build/derived -parallel-testing-enabled NO \
+      -resultBundlePath "$OUT/layout-${1##*-}.xcresult" \
+      -only-testing:"${APP}UITests/DesignUITests/test_S12_01_S12_02_S12_04_layout" > "$log" 2>&1 \
+      && grep -qE "^Test Case .* passed" "$log"; then
+      pass "layout is right on $1"
+    else
+      fail "layout on $1 (log: $log)" "$(errors_in "$log")"
+    fi
+    [ -z "$phone" ] || xcrun simctl shutdown "$phone" > /dev/null 2>&1
+  }
+  if [ "${STAGE:-0}" -ge 12 ] && [ $FAILED -eq 0 ]; then
+    test_layout iPhone-SE-3rd-generation
+    test_layout iPhone-17-Pro-Max
+  fi
+
   check_absent "no build system warnings" "$(grep -hE '^warning: |: warning: ' "$LOG" 2>/dev/null | sort -u)"
 
   if [ -f "$PLIST" ]; then

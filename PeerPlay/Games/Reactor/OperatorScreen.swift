@@ -13,15 +13,16 @@ struct OperatorScreen: View {
     ScrollView {
       VStack(spacing: 16) {
         header
-        ForEach(view.items.indices, id: \.self) { index in
-          ModuleCard(
-            item: view.items[index], isTutorial: view.level == .tutorial, opponent: opponent
-          ) {
-            controls(index)
+        VStack(spacing: 12) {
+          ForEach(view.items.indices, id: \.self) { index in
+            ModuleCard(
+              item: view.items[index], isTutorial: view.level == .tutorial, opponent: opponent
+            ) {
+              controls(index)
+            }
           }
-          .accessibilityElement(children: .contain)
-          .accessibilityIdentifier("module-\(index)")
         }
+        .playArea()
       }
       .padding()
     }
@@ -41,7 +42,7 @@ struct OperatorScreen: View {
         let time = Duration.seconds(seconds.rounded(.up))
         Text(time.formatted(.time(pattern: .minuteSecond)))
           .font(.title.bold().monospacedDigit())
-          .foregroundStyle(seconds < 30 ? Color.red : .primary)
+          .foregroundStyle(seconds < 30 ? Color(.warning) : Color(.text))
           .accessibilityLabel("Time left")
           .accessibilityValue(time.formatted(.units(width: .wide)))
       }
@@ -99,9 +100,8 @@ private struct ModuleCard<Controls: View>: View {
         controls
       }
     }
-    .padding()
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
+    .panel()
   }
 }
 
@@ -157,7 +157,7 @@ private struct SwitchboardControls: View {
               .minimumScaleFactor(0.5)
           }
           .frame(maxWidth: .infinity, minHeight: 84)
-          .background(.background, in: .rect(cornerRadius: 10))
+          .background(Color(.background), in: .rect(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Switch \(index + 1), \(colour.title)")
@@ -166,7 +166,7 @@ private struct SwitchboardControls: View {
       }
     }
     Button("Confirm") { onConfirm(positions) }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.gameProminent)
       .accessibilityIdentifier("confirm-switches")
   }
 }
@@ -189,7 +189,7 @@ private struct PulseControls: View {
     Stepper("Number: \(number)", value: $number, in: ReactorManual.numbers)
       .accessibilityIdentifier("number")
     Button("Confirm") { onConfirm(number) }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.gameProminent)
       .accessibilityIdentifier("confirm-number")
   }
 
@@ -258,7 +258,7 @@ private struct LevelControls: View {
       isHolding.toggle()
       if !isHolding { onRelease() }
     }
-    .buttonStyle(.borderedProminent)
+    .buttonStyle(.gameProminent)
     .accessibilityIdentifier("hold-angle")
     if sensor == nil {
       Stepper("Angle", value: $manualAngle, in: -45...45, step: 5)
@@ -305,7 +305,7 @@ private struct TwoKeyControls: View {
           Label("Key \(key.title)", systemImage: "key.fill")
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.game)
       }
     }
     Text("Press at the same moment as the other player.")

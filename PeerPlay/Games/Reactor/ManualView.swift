@@ -58,6 +58,7 @@ struct ManualView: View {
         }
       }
     }
+    .scrollContentBackground(.hidden)
     .safeAreaInset(edge: .bottom) {
       Button {
         presses += 1
@@ -67,8 +68,7 @@ struct ManualView: View {
           .frame(maxWidth: .infinity)
           .padding(6)
       }
-      .buttonStyle(.borderedProminent)
-      .controlSize(.large)
+      .buttonStyle(.gameProminent)
       .padding()
       .background(.bar)
       .accessibilityIdentifier("expert-key")

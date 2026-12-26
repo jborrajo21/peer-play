@@ -9,9 +9,10 @@ struct TiltMazeView: View {
   let match: TiltMazeMatch
   let opponent: String
   @State private var scene: TiltMazeScene?
+  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: 6) {
       if let scene {
         // The maze touches the top, where the other phone lies.
         SpriteView(scene: scene, preferredFramesPerSecond: 120)
@@ -19,18 +20,25 @@ struct TiltMazeView: View {
           .accessibilityElement()
           .accessibilityLabel("Your half of the maze")
           .accessibilityIdentifier("maze")
+          .playArea()
+          .onChange(of: colorScheme, initial: true) { scene.painter.paint(for: colorScheme) }
       } else {
         ProgressView()
       }
       Text(hint)
         .font(.headline)
         .multilineTextAlignment(.center)
-        .lineLimit(2, reservesSpace: true)
+        .minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: .infinity)
+        .padding(.horizontal, Spacing.text)
+        .layoutPriority(-1)
         .accessibilityIdentifier("hint")
-      Button("Set level position", systemImage: "level") { scene?.calibrate() }
-        .buttonStyle(.bordered)
-        .accessibilityHint("Hold the phone comfortably first")
-      Spacer(minLength: 0)
+    }
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button("Set level position", systemImage: "level") { scene?.calibrate() }
+          .accessibilityHint("Hold the phone comfortably first")
+      }
     }
     .task(id: match.level == nil) {
       if match.level != nil, scene == nil { scene = TiltMazeScene(match: match) }
@@ -60,6 +68,7 @@ struct TiltMazeView: View {
 final class TiltMazeScene: SKScene {
   private static let unit = 1_000.0
 
+  private(set) var painter = Painter()
   private let match: TiltMazeMatch
   private let motion = CMMotionManager()
   private var tilt: Tilt?
@@ -75,9 +84,9 @@ final class TiltMazeScene: SKScene {
     self.match = match
     super.init(size: CGSize(width: Self.unit, height: MarbleBoard.depth * Self.unit))
     scaleMode = .aspectFit
-    backgroundColor = .secondarySystemBackground
+    painter.add(.table) { [weak self] in self?.backgroundColor = $0 }
     drawMaze()
-    marble.fillColor = .systemBlue
+    painter.add(.accent) { [marble] in marble.fillColor = $0 }
     marble.strokeColor = .clear
     marble.zPosition = 2
     addChild(marble)
@@ -151,37 +160,41 @@ final class TiltMazeScene: SKScene {
     guard let board = match.board else { return }
     let gateWall = MarbleBoard.wall(of: board.half.gate)
     for wall in board.walls where wall != gateWall {
-      addChild(rectangle(wall, colour: .label))
+      addChild(rectangle(wall, .wall))
     }
-    gate = rectangle(gateWall, colour: .systemOrange)
+    gate = rectangle(gateWall, .gate)
     gate.zPosition = 1
     addChild(gate)
-    key = symbol("key.fill", colour: .systemOrange, at: board.half.key)
+    key = symbol("key.fill", .gate, at: board.half.key)
     addChild(key)
     if let exit = board.exit {
-      addChild(symbol("flag.checkered", colour: .systemGreen, at: exit))
+      addChild(symbol("flag.checkered", .exit, at: exit))
     }
   }
 
-  private func rectangle(_ wall: MarbleBoard.Wall, colour: UIColor) -> SKShapeNode {
+  private func rectangle(_ wall: MarbleBoard.Wall, _ palette: Palette) -> SKShapeNode {
     let (low, high) = (Self.point(wall.low), Self.point(wall.high))
     let node = SKShapeNode(
       rect: CGRect(x: low.x, y: high.y, width: high.x - low.x, height: low.y - high.y),
       cornerRadius: 8)
-    node.fillColor = colour
+    painter.add(palette) { node.fillColor = $0 }
     node.strokeColor = .clear
     return node
   }
 
-  private func symbol(_ name: String, colour: UIColor, at cell: MazeHalf.Cell) -> SKNode {
+  private func symbol(_ name: String, _ palette: Palette, at cell: MazeHalf.Cell) -> SKNode {
     let configuration = UIImage.SymbolConfiguration(pointSize: 80, weight: .bold)
-    let image = UIImage(systemName: name, withConfiguration: configuration)?
-      .withTintColor(colour, renderingMode: .alwaysOriginal)
-    // Drawing it keeps the colour, which SpriteKit drops from symbols.
-    let drawn = image.map { image in
-      UIGraphicsImageRenderer(size: image.size).image { _ in image.draw(at: .zero) }
+    let node = SKSpriteNode()
+    painter.add(palette) { colour in
+      guard
+        let image = UIImage(systemName: name, withConfiguration: configuration)?
+          .withTintColor(colour, renderingMode: .alwaysOriginal)
+      else { return }
+      // Drawing it keeps the colour, which SpriteKit drops from symbols.
+      let drawn = UIGraphicsImageRenderer(size: image.size).image { _ in image.draw(at: .zero) }
+      node.texture = SKTexture(image: drawn)
+      node.size = image.size
     }
-    let node = drawn.map { SKSpriteNode(texture: SKTexture(image: $0)) } ?? SKSpriteNode()
     node.position = Self.point(MarbleBoard.centre(of: cell))
     return node
   }

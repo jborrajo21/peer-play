@@ -10,8 +10,8 @@ struct LiarsDiceView: View {
 
   var body: some View {
     if let view = match.view {
-      ScrollView {
-        VStack(spacing: 24) {
+      GamePage(spacing: 24) {
+        Group {
           if let reveal = view.reveal {
             RevealView(reveal: reveal, me: match.me, opponent: opponent)
             if match.outcome == nil { nextRound(view) }
@@ -21,8 +21,7 @@ struct LiarsDiceView: View {
             playing(view)
           }
         }
-        .padding()
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Spacing.text)
       }
       .sensoryFeedback(.impact(weight: .heavy), trigger: view.reveal) { $1 != nil }
       .onChange(of: view.bid) { _, bid in
@@ -48,20 +47,21 @@ struct LiarsDiceView: View {
       .accessibilityIdentifier("status")
     VStack(spacing: 8) {
       Text("\(opponent)’s dice")
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.palette(.secondaryText))
       DiceRow(dice: Array(repeating: nil, count: view.opponentDiceCount))
         .accessibilityElement()
         .accessibilityLabel("\(opponent) has \(view.opponentDiceCount) covered dice")
     }
     VStack(spacing: 4) {
       Text("Current bid")
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.palette(.secondaryText))
       Text(view.bid?.name ?? "None yet")
         .font(.largeTitle.bold())
         .accessibilityIdentifier("bid")
     }
     CoveredDice(dice: view.myDice)
       .id(view.round)
+      .playArea()
     if isMyTurn {
       BidPicker(
         current: view.bid, totalDice: view.totalDice,
@@ -88,8 +88,7 @@ struct LiarsDiceView: View {
       Label(title, systemImage: "dice")
         .padding(8)
     }
-    .buttonStyle(.borderedProminent)
-    .controlSize(.large)
+    .buttonStyle(.gameProminent)
     .accessibilityIdentifier("roll")
     .onShake(action)
   }
@@ -120,11 +119,11 @@ private struct CoveredDiceStyle: ButtonStyle {
       DiceRow(dice: shown)
       Text("Hold to look at your dice")
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.palette(.secondaryText))
     }
     .padding()
     .frame(maxWidth: .infinity)
-    .background(.quaternary, in: .rect(cornerRadius: 16))
+    .background(Color(.surface), in: .rect(cornerRadius: 20))
     .contentShape(.rect)
     .accessibilityElement()
     .accessibilityIdentifier("my-dice")
@@ -173,14 +172,13 @@ private struct BidPicker: View {
       HStack {
         if current != nil {
           Button("Call liar", role: .destructive, action: onCall)
-            .buttonStyle(.bordered)
+            .buttonStyle(.game)
         }
         Button("Bid \(bid.name)") { onBid(bid) }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.gameProminent)
           .disabled(!isLegal)
           .accessibilityIdentifier("place-bid")
       }
-      .controlSize(.large)
       if !isLegal {
         Text(
           current == LiarsDiceRules.Bid(count: totalDice, face: 6)
@@ -213,7 +211,7 @@ private struct RevealView: View {
     let dice = reveal.hands[player] ?? []
     return VStack(spacing: 8) {
       Text(title)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.palette(.secondaryText))
       DiceRow(dice: dice, highlighted: reveal.bid.face)
     }
     .accessibilityElement()
@@ -232,20 +230,54 @@ private struct DiceRow: View {
       ForEach(dice.indices, id: \.self) { index in
         let die = dice[index]
         let isHighlighted = die != nil && die == highlighted
-        Image(systemName: symbol(for: die))
-          .resizable()
-          .scaledToFit()
-          .frame(maxWidth: 52)
-          .foregroundStyle(isHighlighted ? Color.accentColor : .primary)
+        DieView(value: die, isHighlighted: isHighlighted)
+          .frame(maxWidth: 58)
           // Larger as well as coloured.
           .scaleEffect(isHighlighted ? 1.1 : 1)
       }
     }
   }
+}
 
-  private func symbol(for die: Int?) -> String {
-    guard let die else { return "square.fill" }
-    return (1...6).contains(die) ? "die.face.\(die).fill" : "questionmark.square"
+/// A white die with dark pips, or a plain one that hides its value.
+private struct DieView: View {
+  let value: Int?
+  let isHighlighted: Bool
+
+  /// Where pips go in a grid of three by three, counted from the top left.
+  private static let pips: [Int: Set<Int>] = [
+    1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8],
+  ]
+
+  var body: some View {
+    GeometryReader { proxy in
+      let size = proxy.size.width
+      let shape = RoundedRectangle(cornerRadius: size * 0.22)
+      ZStack {
+        if let value {
+          shape.fill(.white)
+          shape.strokeBorder(
+            isHighlighted ? Color(.accent) : .black.opacity(0.25),
+            lineWidth: isHighlighted ? 3 : 1)
+          Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+            ForEach(0..<3, id: \.self) { row in
+              GridRow {
+                ForEach(0..<3, id: \.self) { column in
+                  let isShown = Self.pips[value]?.contains(row * 3 + column) == true
+                  Circle().fill(.black).padding(size * 0.035).opacity(isShown ? 1 : 0)
+                }
+              }
+            }
+          }
+          .padding(size * 0.14)
+        } else {
+          shape.fill(.palette(.cover))
+          shape.inset(by: size * 0.12)
+            .stroke(.palette(.onCover).opacity(0.5), lineWidth: 1.5)
+        }
+      }
+    }
+    .aspectRatio(1, contentMode: .fit)
   }
 }
 

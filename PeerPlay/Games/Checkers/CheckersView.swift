@@ -10,17 +10,14 @@ struct CheckersView: View {
 
   var body: some View {
     if let view = match.view {
-      ScrollView {
-        VStack(spacing: 16) {
-          Text(status(view))
-            .font(.headline)
-            // Otherwise the board moves under the player's finger when the text changes.
-            .lineLimit(2, reservesSpace: true)
-            .accessibilityIdentifier("status")
-          board(view)
-          counts(view)
-        }
-        .padding()
+      GamePage {
+        Text(status(view))
+          .font(.headline)
+          // Otherwise the board moves under the player's finger when the text changes.
+          .lineLimit(2, reservesSpace: true)
+          .accessibilityIdentifier("status")
+        board(view)
+        counts(view)
       }
       .sensoryFeedback(.impact, trigger: view.lastMove)
       .onChange(of: view) { _, view in
@@ -81,7 +78,7 @@ struct CheckersView: View {
     let pieces = view.board.pieces
     let mine = pieces.filter { $0.owner == match.me }.count
     return Text("You have \(mine), \(opponent) has \(pieces.count - mine)")
-      .foregroundStyle(.secondary)
+      .foregroundStyle(.palette(.secondaryText))
   }
 
   private func status(_ view: CheckersRules.PlayerView) -> String {
@@ -112,16 +109,18 @@ private struct CheckerPiece: View {
     GeometryReader { proxy in
       let size = proxy.size.width
       ZStack {
-        Circle().fill(isLight ? Color.white : .black)
-        Circle().strokeBorder(isLight ? Color.black : .white, lineWidth: 1)
-        if isLight { Circle().strokeBorder(Color.gray, lineWidth: 1).padding(size * 0.12) }
+        Circle().fill(.palette(isLight ? .whitePiece : .blackPiece))
+        Circle().strokeBorder(.palette(isLight ? .blackPiece : .whitePiece), lineWidth: 1.5)
+        if isLight {
+          Circle().strokeBorder(.palette(.blackPiece), lineWidth: 1).padding(size * 0.12)
+        }
         if piece.isKing {
           Image(systemName: "crown.fill")
             .font(.system(size: size * 0.38))
-            .foregroundStyle(isLight ? .black : .white)
+            .foregroundStyle(.palette(isLight ? .blackPiece : .whitePiece))
         }
       }
-      .padding(size * 0.1)
+      .padding(size * 0.07)
       .frame(width: size, height: size)
     }
   }

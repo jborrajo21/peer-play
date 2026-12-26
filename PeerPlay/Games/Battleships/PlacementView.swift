@@ -11,28 +11,25 @@ struct PlacementView: View {
   @GestureState private var dragStarts: [Int: Cell] = [:]
 
   var body: some View {
-    ScrollView {
-      VStack(spacing: 16) {
-        Text("Drag ships to move them. Tap to turn them.")
-          .font(.headline)
-        board
-        if !Fleet.isValid(ships) {
-          Label("Ships can’t overlap", systemImage: "exclamationmark.triangle")
-            .foregroundStyle(.red)
-        }
-        HStack {
-          Button("Shuffle") { ships = Self.shuffled() }
-            .buttonStyle(.bordered)
-          Button("Ready") { onReady(ships) }
-            .buttonStyle(.borderedProminent)
-            .disabled(!Fleet.isValid(ships) || isPending)
-        }
-        .controlSize(.large)
+    GamePage {
+      Text("Drag ships to move them. Tap to turn them.")
+        .font(.headline)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, Spacing.text)
+      board
+      // Always takes its place, because the board must not move during a drag.
+      Label("Ships can’t overlap", systemImage: "exclamationmark.triangle")
+        .foregroundStyle(.palette(.warning))
+        .opacity(Fleet.isValid(ships) ? 0 : 1)
+        .accessibilityHidden(Fleet.isValid(ships))
+      HStack {
+        Button("Shuffle") { ships = Self.shuffled() }
+          .buttonStyle(.game)
+        Button("Ready") { onReady(ships) }
+          .buttonStyle(.gameProminent)
+          .disabled(!Fleet.isValid(ships) || isPending)
       }
-      .padding()
     }
-    // Otherwise a drag near the edge scrolls instead of moving the ship.
-    .scrollBounceBehavior(.basedOnSize)
   }
 
   private var board: some View {
@@ -46,44 +43,43 @@ struct PlacementView: View {
           }
         }
       }
+      .padding(.horizontal, Spacing.board)
+      .playArea()
   }
 
   private func shipView(_ index: Int, cellSize: CGFloat) -> some View {
     let ship = ships[index]
-    let long = cellSize * CGFloat(ship.length)
-    return RoundedRectangle(cornerRadius: cellSize / 3)
-      .fill(overlaps(index) ? Color.red : .gray)
-      .strokeBorder(Color.primary, lineWidth: 1)
-      .padding(2)
-      .frame(
-        width: ship.isVertical ? cellSize : long, height: ship.isVertical ? long : cellSize
-      )
-      .offset(x: CGFloat(ship.origin.x) * cellSize, y: CGFloat(ship.origin.y) * cellSize)
-      .onTapGesture { turn(index) }
-      .gesture(
-        DragGesture()
-          .updating($dragStarts) { _, starts, _ in
-            if starts[index] == nil { starts[index] = ship.origin }
-          }
-          .onChanged { value in
-            let start = dragStarts[index] ?? ship.origin
-            let x = start.x + Int((value.translation.width / cellSize).rounded())
-            let y = start.y + Int((value.translation.height / cellSize).rounded())
-            ships[index].origin = kept(Cell(x: x, y: y), for: ships[index])
-          }
-      )
-      .accessibilityElement()
-      .accessibilityLabel("Ship of \(ship.length)")
-      .accessibilityValue(
-        "\(ship.origin.name), \(ship.isVertical ? "down" : "across")"
-          + (overlaps(index) ? ", overlapping" : "")
-      )
-      .accessibilityIdentifier("ship-\(index)")
-      .accessibilityAction(named: "Turn") { turn(index) }
-      .accessibilityAction(named: "Move left") { move(index, -1, 0) }
-      .accessibilityAction(named: "Move right") { move(index, 1, 0) }
-      .accessibilityAction(named: "Move up") { move(index, 0, -1) }
-      .accessibilityAction(named: "Move down") { move(index, 0, 1) }
+    return ShipView(
+      length: ship.length, isVertical: ship.isVertical, cellSize: cellSize,
+      hull: overlaps(index) ? Color(.hit) : .shipHull
+    )
+    .contentShape(.rect)
+    .offset(x: CGFloat(ship.origin.x) * cellSize, y: CGFloat(ship.origin.y) * cellSize)
+    .onTapGesture { turn(index) }
+    .gesture(
+      DragGesture()
+        .updating($dragStarts) { _, starts, _ in
+          if starts[index] == nil { starts[index] = ship.origin }
+        }
+        .onChanged { value in
+          let start = dragStarts[index] ?? ship.origin
+          let x = start.x + Int((value.translation.width / cellSize).rounded())
+          let y = start.y + Int((value.translation.height / cellSize).rounded())
+          ships[index].origin = kept(Cell(x: x, y: y), for: ships[index])
+        }
+    )
+    .accessibilityElement()
+    .accessibilityLabel("Ship of \(ship.length)")
+    .accessibilityValue(
+      "\(ship.origin.name), \(ship.isVertical ? "down" : "across")"
+        + (overlaps(index) ? ", overlapping" : "")
+    )
+    .accessibilityIdentifier("ship-\(index)")
+    .accessibilityAction(named: "Turn") { turn(index) }
+    .accessibilityAction(named: "Move left") { move(index, -1, 0) }
+    .accessibilityAction(named: "Move right") { move(index, 1, 0) }
+    .accessibilityAction(named: "Move up") { move(index, 0, -1) }
+    .accessibilityAction(named: "Move down") { move(index, 0, 1) }
   }
 
   private func turn(_ index: Int) {
