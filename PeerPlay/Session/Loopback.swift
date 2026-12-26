@@ -1,4 +1,5 @@
 #if DEBUG
+  import BattleshipsRules
   import Foundation
   import GameCore
   import PeerKit
@@ -69,6 +70,34 @@
   /// Makes the scripted guest's moves.
   @MainActor
   enum LoopbackBot {
-    static func act(in match: any AnyMatch) {}
+    static func act(in match: any AnyMatch) {
+      switch match {
+      case let match as Match<BattleshipsRules>: play(match, battleships)
+      default: break
+      }
+    }
+
+    private static func play<Rules>(
+      _ match: Match<Rules>, _ choose: (Rules.PlayerView, Player) -> Rules.Move?
+    ) {
+      guard match.outcome == nil, !match.isMovePending, let view = match.view,
+        let move = choose(view, match.me)
+      else { return }
+      match.play(move)
+    }
+
+    /// One ship per row from the left edge, then shots from the bottom right.
+    private static func battleships(
+      _ view: BattleshipsRules.PlayerView, _ me: Player
+    ) -> BattleshipsRules.Move? {
+      if view.myFleet.isEmpty {
+        return .placeFleet(
+          zip(Fleet.lengths, 0...).map { length, y in
+            Ship(origin: Cell(x: 0, y: y), length: length, isVertical: false)
+          })
+      }
+      guard view.opponentIsReady, view.turn == me else { return nil }
+      return Cell.all.last { cell in !view.myShots.contains { $0.cell == cell } }.map { .fire($0) }
+    }
   }
 #endif

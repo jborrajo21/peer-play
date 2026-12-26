@@ -156,11 +156,11 @@ struct GameList: View {
           Button {
             session.startMatch(of: game)
           } label: {
-            LabeledContent(game.title, value: score(in: game, session))
+            row(game, session.tallyText(in: game))
           }
           .disabled(session.role == .guest)
         } else {
-          LabeledContent(game.title, value: games.contains(game) ? "" : "Unavailable")
+          row(game, games.contains(game) ? "Connect to play" : "Unavailable")
         }
       }
       .accessibilityElement(children: .combine)
@@ -168,23 +168,8 @@ struct GameList: View {
     }
   }
 
-  private func score(in game: Game, _ session: Session) -> String {
-    let tally = session.tally(in: game)
-    guard tally != Tally() else { return "" }
-    let draws = tally.draws == 0 ? "" : ", \(tally.draws) drawn"
-    return "\(tally.wins) won, \(tally.losses) lost\(draws)"
-  }
-}
-
-/// Chooses the screen for the game being played.
-struct MatchView: View {
-  let session: Session
-  let match: any AnyMatch
-
-  var body: some View {
-    ContentUnavailableView(match.game.title, systemImage: "gamecontroller")
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Quit", action: session.quitMatch) }
-      }
+  /// An empty value would also silence the title for VoiceOver.
+  @ViewBuilder private func row(_ game: Game, _ value: String?) -> some View {
+    if let value { LabeledContent(game.title, value: value) } else { Text(game.title) }
   }
 }

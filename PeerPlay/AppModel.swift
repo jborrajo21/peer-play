@@ -1,3 +1,4 @@
+import BattleshipsRules
 import Foundation
 import GameCore
 import Observation
@@ -112,5 +113,7 @@ final class AppModel {
 /// The games that can be played, with how to run them.
 @MainActor
 enum GameCatalog {
-  static let definitions: [GameDefinition] = []
+  static let definitions = [
+    GameDefinition(.battleships, rules: BattleshipsRules.self)
+  ]
 }

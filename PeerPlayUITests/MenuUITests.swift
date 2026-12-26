@@ -2,7 +2,7 @@ import XCTest
 
 final class MenuUITests: XCTestCase {
   @MainActor
-  func test_S0_03_menuListsNineUnavailableGames() {
+  func test_S0_03_menuListsNineGames() {
     checkMenu(launchArguments: [])
   }
 
@@ -22,6 +22,7 @@ final class MenuUITests: XCTestCase {
       "Battleships", "Checkers", "Chess", "Liar’s Dice", "Crazy Eights", "Poker", "Air Hockey",
       "Tilt Maze", "Reactor",
     ]
+    let available = ["Battleships"]
     let rows = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'game-'"))
     XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20))
@@ -34,6 +35,7 @@ final class MenuUITests: XCTestCase {
       }
       app.swipeUp(velocity: .slow)
     }
-    XCTAssertEqual(labels, titles.map { "\($0), Unavailable" })
+    XCTAssertEqual(
+      labels, titles.map { "\($0), \(available.contains($0) ? "Connect to play" : "Unavailable")" })
   }
 }

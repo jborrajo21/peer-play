@@ -1,0 +1,114 @@
+import BattleshipsRules
+import GameCore
+import PeerKit
+import SwiftUI
+
+/// What every game shares: the title, quitting, the result and the rematch.
+struct MatchScreen<Content: View>: View {
+  let session: Session
+  let match: any AnyMatch
+  @ViewBuilder let content: Content
+  @State private var isQuitting = false
+
+  var body: some View {
+    content
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .safeAreaInset(edge: .bottom) {
+        if let outcome = match.outcome { result(outcome) }
+      }
+      .navigationTitle(match.game.title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        if match.outcome == nil {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("Quit") { isQuitting = true }
+          }
+        }
+      }
+      .confirmationDialog("Quit this match?", isPresented: $isQuitting, titleVisibility: .visible) {
+        Button("Quit match", role: .destructive, action: session.quitMatch)
+      } message: {
+        Text("It won’t count for either player.")
+      }
+      .sensoryFeedback(trigger: match.outcome) { _, outcome in
+        switch outcome {
+        case .win(session.role), .teamWin: .success
+        case .win, .teamLoss: .error
+        case .draw: .warning
+        case nil: nil
+        }
+      }
+      .onChange(of: match.outcome) { _, outcome in
+        isQuitting = false
+        if let outcome { AccessibilityNotification.Announcement(title(for: outcome)).post() }
+      }
+  }
+
+  private func result(_ outcome: Outcome) -> some View {
+    VStack(spacing: 12) {
+      Text(title(for: outcome))
+        .font(.title2.bold())
+        .accessibilityIdentifier("result")
+      if let tally = session.tallyText(in: match.game) {
+        Text(tally)
+          .accessibilityIdentifier("tally")
+      }
+      ViewThatFits {
+        HStack { buttons }
+        VStack { buttons }
+      }
+    }
+    .padding()
+    .frame(maxWidth: .infinity)
+    .background(.regularMaterial)
+  }
+
+  @ViewBuilder private var buttons: some View {
+    Button("Menu", action: session.quitMatch)
+      .buttonStyle(.bordered)
+      .fixedSize(horizontal: true, vertical: false)
+    Button("Play again", action: session.rematch)
+      .buttonStyle(.borderedProminent)
+      .fixedSize(horizontal: true, vertical: false)
+  }
+
+  private func title(for outcome: Outcome) -> String {
+    switch outcome {
+    case .win(session.role): "You won"
+    case .win: "\(session.opponentName) won"
+    case .draw: "It’s a draw"
+    case .teamWin: "You did it together"
+    case .teamLoss: "You lost this one together"
+    }
+  }
+}
+
+extension Session {
+  var opponentName: String { opponent?.name ?? "The other player" }
+
+  /// Results against this opponent, or nil if there are none.
+  func tallyText(in game: Game) -> String? {
+    let tally = tally(in: game)
+    guard tally != Tally() else { return nil }
+    let draws = tally.draws == 0 ? "" : ", \(tally.draws) drawn"
+    return "\(tally.wins) won, \(tally.losses) lost\(draws)"
+  }
+}
+
+/// Chooses the screen for the game being played.
+struct MatchView: View {
+  let session: Session
+  let match: any AnyMatch
+
+  var body: some View {
+    MatchScreen(session: session, match: match) {
+      switch match {
+      case let match as Match<BattleshipsRules>:
+        BattleshipsView(match: match, opponent: session.opponentName)
+      default:
+        ProgressView()
+      }
+    }
+    .id(match.id)
+  }
+}

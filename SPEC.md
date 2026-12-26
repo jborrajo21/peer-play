@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **2**
+Current stage: **3**
 
 ## 1. How this spec works
 
@@ -130,7 +130,7 @@ The host picks the first player at random for the first match, and the other pla
 
 - [x] S0-01 [gate] The project, both packages and all test targets exist, build without warnings and pass formatting
 - [x] S0-02 [gate] The built Info.plist has NSLocalNetworkUsageDescription, and NSBonjourServices contains _duogames._tcp
-- [x] S0-03 [auto] UI test: the app launches to a menu listing all nine games, each marked unavailable
+- [x] S0-03 [auto] UI test: the app launches to a menu listing all nine games, with those not built yet marked unavailable
 - [x] S0-04 [auto] SplitMix64 with seed 0 gives E220A8397B1DCDAF, 6E789E6AA1B965F4, 06C45D188009454F as its first outputs
 - [x] S0-05 [auto] A seeded shuffle of 52 items matches a golden value and contains every item once
 
@@ -193,15 +193,15 @@ The host picks the first player at random for the first match, and the other pla
 - 10x10 grid. Ships of 5, 4, 3, 3 and 2. Ships may touch but not overlap. A hit, including one that sinks a ship, gives another shot; a miss passes the turn.
 - Moves: `placeFleet`, `fire(x, y)`. The guest sees its own fleet and the results of its shots.
 
-- [ ] S3-01 [auto] Placement rejects overlapping, off-board, missing and wrongly sized ships
-- [ ] S3-02 [auto] Firing out of turn, twice at one cell, off the board or before both fleets are placed is rejected
-- [ ] S3-03 [auto] Hit, miss and sunk are reported correctly, and sinking the last ship ends the game with the right winner
-- [ ] S3-09 [auto] The same player shoots again after a hit or a sinking, and the turn passes after a miss
-- [ ] S3-10 [auto] UI test: finishing a match updates the tally shown for that opponent
-- [ ] S3-04 [auto] Leak test: the guest's view is identical for host fleets that differ only in cells not yet hit
-- [ ] S3-05 [auto] 1,000 random seeded games all finish with exactly one winner
-- [ ] S3-06 [auto] Over FakeTransport, a match and a rematch both finish with a disconnect in the middle of each
-- [ ] S3-07 [auto] UI test: place a fleet, win a match and start a rematch in loopback mode
+- [x] S3-01 [auto] Placement rejects overlapping, off-board, missing and wrongly sized ships
+- [x] S3-02 [auto] Firing out of turn, twice at one cell, off the board or before both fleets are placed is rejected
+- [x] S3-03 [auto] Hit, miss and sunk are reported correctly, and sinking the last ship ends the game with the right winner
+- [x] S3-09 [auto] The same player shoots again after a hit or a sinking, and the turn passes after a miss
+- [x] S3-10 [auto] UI test: finishing a match updates the tally shown for that opponent
+- [x] S3-04 [auto] Leak test: the guest's view is identical for host fleets that differ only in cells not yet hit
+- [x] S3-05 [auto] 1,000 random seeded games all finish with exactly one winner
+- [x] S3-06 [auto] Over FakeTransport, a match and a rematch both finish with a disconnect in the middle of each
+- [x] S3-07 [auto] UI test: place a fleet, win a match and start a rematch in loopback mode
 - [ ] S3-08 [device] Two people finish a match and a rematch offline, locking one phone in the middle of each
 
 ## Stage 4: Checkers

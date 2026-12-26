@@ -52,3 +52,11 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Lost phones | A ping every 2 seconds, and a disconnect after about 6 seconds of silence | A suspended app can keep its connection looking alive |
 | Clocks | At most half a second passes per tick, and clocks are saved every 5 seconds | Time spent suspended is not charged, and force-quitting refunds little |
 | Different versions | Phones whose lists of games differ both say "Update the app" | Otherwise the host could start a game the guest does not have |
+
+## Stage 3
+
+| Area | Decision | Why |
+|---|---|---|
+| Placing ships | Starts with a random layout; drag to move, tap to turn, or shuffle | Quickest way to start |
+| Effects | Vibration and animated marks, no sound | Works in a quiet cabin; sound can be added later |
+| Menu check | S0-03's test now expects finished games to be available | The criterion described Stage 0, before any game existed |
