@@ -1,0 +1,345 @@
+# PeerPlay specification
+
+Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
+
+Current stage: **0**
+
+## 1. How this spec works
+
+Each stage has a goal, fixed rules, and acceptance criteria. A criterion is one line with an ID and a kind:
+
+| Kind | Proven by |
+|---|---|
+| `[auto]` | A test that passes with the ID in its name: `@Test("S3-02: ...")` or `func test_S3_02_...()` |
+| `[gate]` | A check built into `scripts/validate.sh` |
+| `[device]` | A person with two real iPhones, recorded in `docs/device-log.md` (date, models, iOS versions, result) |
+
+### Validation command
+
+```
+scripts/validate.sh          # everything; decides whether the stage is done
+scripts/validate.sh --fast   # gates and package tests only, for quick checks between edits
+```
+
+| Exit | Meaning | What to do |
+|---|---|---|
+| 0 | Current stage's automated part is done (with `--fast`: nothing broken) | Tick boxes, then see "Finishing a stage" |
+| 1 | Something is broken | Fix it before adding anything |
+| 2 | Healthy, but criteria are unmet | Build the next unmet criterion |
+
+It checks: formatting, compiler warnings as errors, forbidden APIs and imports, disabled tests, package tests, coverage (GameCore 90%, PeerKit 80%), simulator build, unit and UI tests, `Info.plist`, and a passing test for every `[auto]` criterion up to the current stage.
+
+### Rules for a development loop
+
+1. Run `scripts/validate.sh`. On exit 1, fix that first. On exit 2, take the first unmet criterion.
+2. Write the test with its ID, see it fail, then make it pass.
+3. Tick `[auto]` and `[gate]` boxes only after the full command passes. **Never tick a `[device]` box**; only a person can.
+4. Never weaken a criterion, an expected number, a coverage minimum or the validator to get a pass. If one looks wrong, stop and report it.
+5. Work only on the current stage.
+6. When the command exits 0, stop and list the device checks that remain.
+
+**Finishing a stage:** when every box is ticked, including `[device]`, increase `Current stage` by one. The validator fails if an earlier stage has an unticked box.
+
+Example: `/loop Follow the loop rules in SPEC.md section 1. Stop when scripts/validate.sh exits 0.`
+
+## 2. Constraints
+
+- **Peer-to-peer Wi-Fi.** The Wi-Fi *switch* must be on, but the phone need not be joined to any network. In airplane mode, players turn Wi-Fi back on. With the Wi-Fi radio off, the app cannot connect and must say so.
+- **Never needs** internet, a router, Personal Hotspot, an account or a server.
+- **Network framework only.** Multipeer Connectivity is deprecated as of iOS 27.
+- **iOS 17+**, iPhone, portrait. Swift 6 language mode. SwiftUI; SpriteKit for air hockey and tilt maze; Core Motion for tilt.
+- **No third-party packages.**
+- **Two players.** The host holds the true state. A modified host app could cheat; that is accepted.
+- **Out of scope:** more than two players, online play, Android, iPad layouts, accounts, real money, reaction duel, hot/cold hunt.
+
+## 3. Architecture
+
+```
+PeerPlay.xcodeproj       scheme PeerPlay; folder-synchronised groups, so new files need no project edits
+PeerPlay/                app: menu, pairing, settings, one folder per game's screens
+PeerPlayTests/           app unit tests
+PeerPlayUITests/         UI tests
+Packages/GameCore/       plain Swift: a GameCore target (shared types), plus one rules target per game
+Packages/PeerKit/        discovery, connection, framing, sessions, reconnect; depends on GameCore
+scripts/validate.sh
+docs/device-log.md
+```
+
+- **GameCore** imports only Foundation and its own targets. Both packages also support macOS 14, so their tests run in seconds without a simulator.
+- **Every package target** sets `.treatAllWarnings(as: .error)`. The app target sets `SWIFT_TREAT_WARNINGS_AS_ERRORS = YES`.
+
+### Rules interface
+
+```swift
+protocol GameRules {
+    associatedtype State: Codable
+    associatedtype Move: Codable
+    associatedtype PlayerView: Codable
+
+    static func initial(seed: UInt64) -> State
+    static func apply(_ move: Move, by player: Player, to state: inout State) throws
+    static func view(of state: State, for player: Player) -> PlayerView
+}
+```
+
+The guest sends a `Move`; the host validates and applies it, then sends a fresh `PlayerView`. A rejected move leaves the state unchanged. Reconnecting means sending the latest view again.
+
+### Hidden information
+
+- In games with secrets, the guest never receives the seed, generator state, deck order or `State`.
+- **Leak test**, used wherever a criterion says "leak test": take pairs of states that differ only in what the guest must not know, encode the guest's view of each with sorted keys, and require identical bytes. Run it on at least 1,000 seeded positions.
+
+### Determinism
+
+- Randomness comes from `SplitMix64`, seeded by the caller. Rules never read the system generator, `hashValue` or the clock; time is passed in.
+- `Set` and `Dictionary` order changes between launches. Never let it affect a generated result.
+- **Golden test:** compare output for fixed seeds with values stored in the repo, since comparing two results within one process misses ordering bugs.
+
+### Test support
+
+- `FakeTransport`: an in-memory link with configurable delay and disconnects, so both players run in one test.
+- Launch argument `-loopback`: the app runs a match against a scripted guest over `FakeTransport`. `-seed <n>` fixes the seed. UI tests use both. Debug builds only.
+- Simulators do not prove peer-to-peer Wi-Fi works. Only `[device]` criteria do.
+
+---
+
+## Stage 0: Project skeleton
+
+**Goal:** an app that launches, two packages, and a validator that runs all of it.
+
+- [ ] S0-01 [gate] The project, both packages and all test targets exist, build without warnings and pass formatting
+- [ ] S0-02 [gate] The built Info.plist has NSLocalNetworkUsageDescription, and NSBonjourServices contains _duogames._tcp
+- [ ] S0-03 [auto] UI test: the app launches to a menu listing all nine games, each marked unavailable
+- [ ] S0-04 [auto] SplitMix64 with seed 0 gives E220A8397B1DCDAF, 6E789E6AA1B965F4, 06C45D188009454F as its first outputs
+- [ ] S0-05 [auto] A seeded shuffle of 52 items matches a golden value and contains every item once
+
+## Stage 1: Connection and pairing
+
+**Goal:** two phones find each other and exchange messages securely.
+
+- `NWListener` on the host, `NWBrowser` then `NWConnection` on the guest. Set `includePeerToPeer = true` on all three. TCP with `noDelay`.
+- The host shows a 6-digit code. Both sides derive a TLS pre-shared key from it. This prevents joining by accident; it does not stop a determined attacker.
+- Frame: 4-byte big-endian length, then a JSON `Envelope`. Maximum body 256 KiB.
+- `Envelope`: `protocolVersion`, `sessionID`, `sequence`, `kind` (hello, start, move, snapshot, event, ping, pong, bye), `payload`.
+- Automated TLS tests connect to a localhost port directly, without Bonjour, so they need no permission prompt.
+
+- [ ] S1-01 [auto] Every envelope kind survives encoding and decoding unchanged
+- [ ] S1-02 [auto] The decoder gives the same messages when a stream arrives whole, one byte at a time, or in random chunks
+- [ ] S1-03 [auto] A length above 256 KiB is rejected before its body is read, and the connection closes
+- [ ] S1-04 [auto] Malformed JSON closes the connection with a typed error and does not crash
+- [ ] S1-05 [auto] A different protocolVersion produces the "update the app" state on both sides
+- [ ] S1-06 [auto] Over localhost TLS, the correct code connects and a wrong code fails within 5 seconds with a wrong-code error
+- [ ] S1-07 [auto] Over localhost TLS, 1,000 pings return in order, and median and worst round-trip times are reported
+- [ ] S1-08 [auto] Listener, browser and connection parameters all have includePeerToPeer and noDelay set
+- [ ] S1-09 [auto] UI test: with permission denied (simulated), the pairing screen shows instructions and a Settings button, and no spinner
+- [ ] S1-10 [auto] UI test: with Wi-Fi unavailable (simulated), the pairing screen tells the player to switch Wi-Fi on
+- [ ] S1-11 [device] Two iPhones joined to no Wi-Fi network, with mobile data off, pair within 15 seconds in 10 of 10 attempts
+- [ ] S1-12 [device] The same two iPhones pair in airplane mode with Wi-Fi switched back on
+- [ ] S1-13 [device] 1,000 pings between the phones arrive in order with a median under 100 ms; median and worst are logged
+- [ ] S1-14 [device] Denying the real local network permission shows the instructions, and allowing it in Settings then works
+
+## Stage 2: Sessions and reconnect
+
+**Goal:** a match survives locks, calls and relaunches. **No game work starts until this stage is complete.** It is the riskiest part of the project.
+
+- The host saves its state to disk after each applied move, before sending the new view.
+- The guest reconnects with the same `sessionID` and receives a snapshot. A move not confirmed by a view is not resent automatically.
+- While disconnected, show "Waiting for other player" and pause timers. Auto-lock is off during a match.
+- These tests use a tiny counter game that lives in the test target.
+
+- [ ] S2-01 [auto] Host and guest play a complete counter game over FakeTransport and finish with matching views
+- [ ] S2-02 [auto] Illegal and out-of-turn guest moves are rejected, and the host state is unchanged
+- [ ] S2-03 [auto] Dropping the link at each message index in turn, then reconnecting, always ends in the same final state as no drop
+- [ ] S2-04 [auto] A duplicated or old sequence number is never applied twice
+- [ ] S2-05 [auto] A reconnect with an unknown sessionID is refused
+- [ ] S2-06 [auto] A host recreated from its saved file resumes with an identical state
+- [ ] S2-07 [auto] A corrupt or older-format save file is discarded with a message and does not crash
+- [ ] S2-08 [auto] Match timers do not advance while disconnected
+- [ ] S2-09 [auto] UI test: a dropped link shows "Waiting for other player" and clears on reconnect
+- [ ] S2-10 [auto] Auto-lock is disabled when a match starts and restored when it ends
+- [ ] S2-11 [device] Locking either phone for 30 seconds recovers without restarting the app; test each phone
+- [ ] S2-12 [device] Force-quitting the host app and reopening it resumes the match
+- [ ] S2-13 [device] An incoming call, and Low Power Mode, each leave the match recoverable
+
+## Stage 3: Battleships
+
+**Goal:** the first complete game, and the template for turn-based games.
+
+- 10x10 grid. Ships of 5, 4, 3, 3 and 2. Ships may touch but not overlap. One shot per turn, hit or miss.
+- Moves: `placeFleet`, `fire(x, y)`. The guest sees its own fleet and the results of its shots.
+
+- [ ] S3-01 [auto] Placement rejects overlapping, off-board, missing and wrongly sized ships
+- [ ] S3-02 [auto] Firing out of turn, twice at one cell, off the board or before both fleets are placed is rejected
+- [ ] S3-03 [auto] Hit, miss and sunk are reported correctly, and sinking the last ship ends the game with the right winner
+- [ ] S3-04 [auto] Leak test: the guest's view is identical for host fleets that differ only in cells not yet hit
+- [ ] S3-05 [auto] 1,000 random seeded games all finish with exactly one winner
+- [ ] S3-06 [auto] Over FakeTransport, a match and a rematch both finish with a disconnect in the middle of each
+- [ ] S3-07 [auto] UI test: place a fleet, win a match and start a rematch in loopback mode
+- [ ] S3-08 [device] Two people finish a match and a rematch offline, locking one phone in the middle of each
+
+## Stage 4: Checkers
+
+**Goal:** English draughts, plus the `BoardView` that chess reuses.
+
+- 8x8. Captures are mandatory, and any legal capture may be chosen. Multi-jumps must be completed. A piece reaching the last row becomes a king and its turn ends.
+- A player with no legal move loses. 80 consecutive half-moves without a capture or a man moving is a draw.
+- Move: `move(path)`, listing every square visited. A full multi-jump counts as one move.
+
+- [ ] S4-01 [auto] Move counts from the start at depths 1 to 5 are 7, 49, 302, 1469 and 7361
+- [ ] S4-02 [auto] Skipping an available capture or stopping a multi-jump early is rejected
+- [ ] S4-03 [auto] A man that captures into the last row is crowned and cannot continue jumping
+- [ ] S4-04 [auto] Capturing every piece, having no legal move, and the 80 half-move rule each end the game correctly
+- [ ] S4-05 [auto] BoardView maps taps to the correct squares in both orientations, and each player's pieces start at the bottom
+- [ ] S4-06 [auto] UI test: selecting a piece highlights exactly its legal destinations, and a move can be made by tapping
+- [ ] S4-07 [device] Two people finish a match offline
+
+## Stage 5: Chess
+
+**Goal:** full legal chess with clocks.
+
+- **Write our own move generator.** ChessKit 0.9.0 was tested for this spec and fails: it gives 8,982 positions at depth 3 instead of 8,902, because pawns can double-step over a piece.
+- Moves: `move(from, to, promotion?)`, `offerDraw`, `acceptDraw`, `resign`. State: position, move list, clocks, draw offer.
+- Untimed, 5-minute and 10-minute games. The host's clock is the real one; both pause on disconnect.
+- Threefold repetition, the 50-move rule and insufficient material are automatic draws.
+
+- [ ] S5-01 [auto] Move counts from the start at depths 1 to 4 are 20, 400, 8902 and 197281
+- [ ] S5-02 [auto] From r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - counts at depths 1 to 3 are 48, 2039 and 97862
+- [ ] S5-03 [auto] Castling is rejected out of, through and into check, and after the king or that rook has moved
+- [ ] S5-04 [auto] En passant works only on the next move, and is rejected when it exposes the king
+- [ ] S5-05 [auto] Promotion requires a choice and works for queen, rook, bishop and knight
+- [ ] S5-06 [auto] Checkmate, stalemate, threefold repetition, 50-move and insufficient-material positions each end correctly
+- [ ] S5-07 [auto] A draw offer can be accepted only by the opponent, and lapses when the opponent moves
+- [ ] S5-08 [auto] With an injected clock, time runs only for the side to move, reaching zero loses, and disconnecting pauses it
+- [ ] S5-09 [auto] After a disconnect and after a host relaunch, position, turn and clocks match the values before
+- [ ] S5-10 [auto] PGN export of three stored games matches the expected files exactly
+- [ ] S5-11 [auto] UI test: play a short checkmate that includes a promotion in loopback mode
+- [ ] S5-12 [device] Two people play a 5-minute game offline with one phone locked midway, and the clocks resume correctly
+
+## Stage 6: Liar's dice
+
+**Goal:** hidden dice with a dramatic reveal.
+
+- Five dice each. Ones are not wild. A higher bid has a larger count, or the same count and a higher face.
+- When a bid is called, the bidder is safe if the actual count is at least the bid. The loser removes one die and starts the next round.
+- Shake or tap to roll. Dice are covered unless held. Haptic on reveal.
+
+- [ ] S6-01 [auto] Every bid pair is accepted or rejected as the rule above says, checked exhaustively for 10 dice
+- [ ] S6-02 [auto] A bid that is exactly met, exceeded or missed costs the correct player a die
+- [ ] S6-03 [auto] Calling before any bid, bidding out of turn, and faces outside 1 to 6 are rejected
+- [ ] S6-04 [auto] A player with no dice loses, and 10,000 random seeded matches all finish
+- [ ] S6-05 [auto] Leak test: host dice affect the guest's view only once the round is revealed
+- [ ] S6-06 [auto] UI test: dice are hidden until held, and a match reaches elimination in loopback mode
+- [ ] S6-07 [device] Two people finish a match offline, and both phones vibrate on reveal
+
+## Stage 7: Crazy Eights
+
+**Goal:** a card game, plus the `Card`, `Deck` and hand view that poker reuses. Do not use Uno's name or card designs.
+
+- Standard 52 cards, 7 each. Play a card matching the suit or rank. An eight is always legal and names the next suit.
+- A player may draw one card per turn, then plays or passes. Passing without drawing is allowed only when no card can be drawn.
+- An empty draw pile is refilled by shuffling the discards except the top one. If the first discard is an eight, it is reshuffled in.
+- Emptying your hand wins. If both players pass in a row with nothing to draw, the smaller hand wins; equal hands draw.
+
+- [ ] S7-01 [auto] Legality of every card against every top card and active suit matches the rule above
+- [ ] S7-02 [auto] An eight requires a chosen suit, and other cards reject one
+- [ ] S7-03 [auto] Refilling keeps the top discard in place, and drawing and passing follow the rules above
+- [ ] S7-04 [auto] 10,000 random seeded games finish, with all 52 cards present exactly once after every move
+- [ ] S7-05 [auto] Leak test: the guest sees the host's card count, but not the host's cards or the draw order
+- [ ] S7-06 [auto] UI test: finish a match that includes an eight and a draw in loopback mode
+- [ ] S7-07 [device] Two people finish a match offline
+
+## Stage 8: Poker
+
+**Goal:** heads-up no-limit Texas Hold'em with play chips. No purchases or prizes.
+
+- 1,000 chips each. Blinds of 10 and 20 double every 10 hands. Play until one player has everything.
+- The dealer posts the small blind, acts first before the flop and last afterwards. The button alternates.
+- Unmatched chips are returned. An odd chip in a split pot goes to the non-dealer.
+- An all-in below the minimum raise does not reopen betting.
+- **The host supplies a fresh system-random seed for each hand** from outside the rules. The guest never receives it and cannot supply one.
+
+- [ ] S8-01 [auto] All 2598960 five-card hands classify as 40 straight flushes, 624 fours, 3744 full houses, 5108 flushes, 10200 straights, 54912 threes, 123552 two pairs, 1098240 pairs and 1302540 high cards
+- [ ] S8-02 [auto] Best five of seven agrees with trying all 21 combinations on 100,000 seeded deals
+- [ ] S8-03 [auto] Ace-low straights, kickers, split pots and odd chips are decided correctly
+- [ ] S8-04 [auto] Posting blinds, acting order and button movement are correct before and after the flop
+- [ ] S8-05 [auto] Minimum raises, short all-ins, returned chips and blinds larger than a stack are handled correctly
+- [ ] S8-06 [auto] 10,000 random seeded matches finish, with exactly 2,000 chips in play after every action
+- [ ] S8-07 [auto] Leak test: host cards, undealt cards and the seed never affect the guest's view before a showdown, nor after a fold
+- [ ] S8-08 [auto] Consecutive hands use different seeds, and no message to the guest contains a seed
+- [ ] S8-09 [auto] UI test: play a hand to showdown and a hand ending in a fold in loopback mode
+- [ ] S8-10 [device] Two people play 10 hands offline, and the blinds rise on hand 11
+
+## Stage 9: Air hockey
+
+**Goal:** real-time play across two screens, plus the handoff code that tilt maze reuses.
+
+- The phones lie top edge to top edge, each showing half the table. **The phone showing the puck simulates it.** Positions are never streamed.
+- Leaving the shared edge sends one `Handoff(id, x, vx, vy)`. `x` runs 0 to 1 along the edge, and velocity is in table widths per second. The receiver uses `x' = 1 - x`, `vx' = -vx`, `vy' = -vy`.
+- The phone that owns the puck reports goals; the host keeps score. First to 7. After a disconnect, the puck resets to the centre and the score stays.
+- Every iPhone uses the same logical play area, letterboxed.
+
+- [ ] S9-01 [auto] Applying the handoff transform twice returns the original position and velocity
+- [ ] S9-02 [auto] Duplicate and old handoff IDs are ignored
+- [ ] S9-03 [auto] Over FakeTransport with 0 to 200 ms delay, after 200 crossings exactly one puck exists, and never two at any step
+- [ ] S9-04 [auto] At maximum puck and paddle speed, 10,000 seeded collisions never pass through a paddle or wall
+- [ ] S9-05 [auto] Each goal scores once for the correct player, and the seventh ends the match
+- [ ] S9-06 [auto] A disconnect at any moment, including during a handoff, leaves one centred puck and the same score
+- [ ] S9-07 [auto] The logical play area is the same size on the smallest and largest supported iPhone
+- [ ] S9-08 [device] Two iPhones of different sizes make 200 crossings with no lost or duplicated puck, counted by an on-screen debug counter
+- [ ] S9-09 [device] Two people finish a match on phones of different sizes, swap phones, and finish another
+
+## Stage 10: Tilt maze
+
+**Goal:** a co-op marble maze across both phones, built on the stage 9 handoff.
+
+- The marble passes through gates on the shared edge. Keys on one phone open gates on the other. Reaching the exit wins for both.
+- Tilt uses Core Motion gravity, relative to how the phone is held at the start.
+- Both mazes come from one seed and a generator version. Nothing here is secret.
+
+- [ ] S10-01 [auto] 1,000 seeds all give levels that a solver completes, respecting key order
+- [ ] S10-02 [auto] In every one of those levels the marble must cross between phones at least twice and collect at least one key on each
+- [ ] S10-03 [auto] Fixed seeds match stored golden levels
+- [ ] S10-04 [auto] After calibrating at any pitch from 0 to 80 degrees, holding still gives no movement, and a 10 degree tilt moves the marble the right way
+- [ ] S10-05 [auto] A disconnect returns the marble to its last crossing point and keeps the collected keys
+- [ ] S10-06 [auto] The marble never passes through a wall in 10,000 seeded steps at maximum tilt
+- [ ] S10-07 [device] Two people finish three levels offline, at least one sitting and one standing
+
+## Stage 11: Reactor
+
+**Goal:** a co-op talking game. One player operates a failing submarine reactor; the other reads the manual.
+
+- **Do not copy** *Keep Talking and Nobody Explodes*: original name, puzzles, text and art. No bomb theme, because the game suits flights.
+- The operator's phone hosts. It sees the timer, strikes and modules, but not the rules. The expert sees only the manual. Roles swap each round.
+- **Two seeds.** `manualSeed` generates the rules and goes to the expert's phone. `moduleSeed` generates the module state and never leaves the host, because one shared seed would reveal the answers to the expert's phone.
+- Three minutes, three modules and three strikes at the first level. Higher levels have more modules, less time and longer rule lists.
+- On disconnect, the timer pauses and the modules are hidden.
+
+| Module | How it works |
+|---|---|
+| Switchboard | Five coloured switches. The first manual rule that matches gives the pattern. |
+| Pulse | The operator describes a vibration pattern; the expert converts it to a number. |
+| Level | The manual gives an angle from the serial number. The operator holds it for two seconds. |
+| Two-key | Both press within 500 ms of each other. The host corrects for delay using ping times. |
+
+- [ ] S11-01 [auto] 10,000 seed pairs at every difficulty give exactly one valid solution per module
+- [ ] S11-02 [auto] Fixed manual seeds match stored golden manuals, and a different generator version is refused at start
+- [ ] S11-03 [auto] Leak test: module state and moduleSeed never affect anything sent to the expert
+- [ ] S11-04 [auto] The operator screen's data contains no manual rules
+- [ ] S11-05 [auto] A wrong answer adds one strike; the third strike or zero time loses; solving every module wins
+- [ ] S11-06 [auto] Level accepts the target angle within 3 degrees held for 2 seconds, and resets if the angle leaves that range
+- [ ] S11-07 [auto] With simulated delay of 0 to 200 ms each way, Two-key accepts presses 400 ms apart and rejects presses 600 ms apart
+- [ ] S11-08 [auto] Disconnecting pauses the timer and hides the modules until reconnected
+- [ ] S11-09 [auto] Every colour used has a text label or pattern, and Pulse has a visual alternative
+- [ ] S11-10 [auto] UI test: win one round, lose one round, and see the roles swap in loopback mode
+- [ ] S11-11 [device] Two people who have never seen the game finish the tutorial with no help from anyone else
+- [ ] S11-12 [device] Two people play one round in each role offline, using all four modules
+
+---
+
+## 4. Open decisions
+
+These do not block Stage 0.
+
+1. **Poker and the age rating.** Simulated gambling affects the rating of the whole app. Decide before any public release whether to ship poker, remove it or release it separately.
+2. **Final app name.** PeerPlay is a working name.
+3. **Signing.** A free Apple account is enough for the device checks, but installs expire after 7 days. TestFlight and the App Store need the paid programme.
