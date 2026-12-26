@@ -9,6 +9,7 @@
   import LiarsDiceRules
   import PeerKit
   import PokerRules
+  import TiltMazeRules
 
   /// Plays against a scripted player inside this app. Used by UI tests: `-loopback`.
   /// With `-playAsGuest <game>`, the scripted player hosts and starts that game.
@@ -65,8 +66,8 @@
               theirs.startMatch(of: gameToHost)
             }
           }
-          // Air hockey is the only game in which the scripted player moves all the time.
-          let isRealTime = theirs.match is AirHockeyMatch
+          // In these games the scripted player moves all the time.
+          let isRealTime = theirs.match is AirHockeyMatch || theirs.match is TiltMazeMatch
           try? await Task.sleep(for: .milliseconds(isRealTime ? 10 : 200))
         }
       }
@@ -105,6 +106,7 @@
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)
       case let match as Match<PokerRules>: play(match, poker)
       case let match as AirHockeyMatch: airHockey(match)
+      case let match as TiltMazeMatch: tiltMaze(match)
       default: break
       }
     }
@@ -176,6 +178,13 @@
         target = paddle + way * min(1, 0.02 / max((way * way).sum().squareRoot(), 0.001))
       }
       match.advance(by: 0.01, paddleTo: target)
+    }
+
+    /// Rolls the marble along the way through.
+    private static func tiltMaze(_ match: TiltMazeMatch) {
+      guard let board = match.board, let level = match.level else { return }
+      match.advance(
+        by: 0.01, acceleration: MazeGuide.acceleration(on: board, in: level, player: match.me))
     }
 
     /// One ship per row from the left edge, then shots from the bottom right.

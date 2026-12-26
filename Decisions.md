@@ -111,6 +111,15 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Start of a round | The puck rests against the centre line, on the side of the player who let in the last goal | The centre line is the gap between the phones, so the puck must start on one of them |
 | Table | Each half is one and a half times as long as it is wide | Fits the smallest supported iPhone at full width |
 
+## Stage 10
+
+| Area | Decision | Why |
+|---|---|---|
+| Shape of a level | Fetch the other phone's key, come back through your gate, cross again and leave through the last gate | Always needs both keys and at least three crossings |
+| Length | One level per match; "Play again" gives a new one | Same as the other games |
+| Lost connection | The guest repeats which keys it has when it returns | The message about a key may be lost with the connection |
+| Without a motion sensor | Drag to tilt | The simulator has no sensor |
+
 ## Stage 12 (planned)
 
 | Area | Decision | Why |
