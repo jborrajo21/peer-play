@@ -44,7 +44,9 @@ struct ManualView: View {
         }
       }
       Section("Level") {
-        Text("Ask for the last digit of the serial number, and say the angle.")
+        Text(
+          "Ask for the last digit of the serial number, and say the angle. A wrong one is a strike."
+        )
         ForEach(manual.angles.indices, id: \.self) { digit in
           LabeledContent("Ends in \(digit)", value: manual.angles[digit].angleText)
         }

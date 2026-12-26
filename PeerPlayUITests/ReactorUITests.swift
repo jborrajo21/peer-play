@@ -37,6 +37,7 @@ final class ReactorUITests: XCTestCase {
 
     let less = app.buttons["angle-Decrement"]
     for _ in 0..<6 { less.tap() }
+    app.buttons["hold-angle"].tap()
     let result = app.staticTexts["result"]
     XCTAssertTrue(result.waitForExistence(timeout: 10))
     XCTAssertEqual(result.label, "You did it together")

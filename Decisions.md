@@ -130,7 +130,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Levels | 3, 4 and 6 modules; 3:00, 2:40 and 2:20; always 3 strikes | More modules, less time and longer lists each time |
 | Tutorial | Every module once, with instructions, no time limit and no way to lose | Teaches the game without help from others |
 | Two keys | Pressing too far apart is not a strike; the wrong key is | A slow connection should not cost a strike |
-| Level | A wrong angle is not a strike | The phone passes through wrong angles on the way |
+| Level | The player taps "Hold this angle" first. Holding a wrong angle for two seconds is a strike, and moving is not | Otherwise the operator could find the angle alone by trying them all |
 
 ## Stage 12
 

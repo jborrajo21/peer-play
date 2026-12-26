@@ -111,6 +111,20 @@ func operatorView() throws {
       #expect(!text.contains("987654321") && !text.contains("\(moduleSeed)"))
     }
   }
+
+  // Nor does it while an angle is being held, whether that is the right one or not.
+  var angles = Set<Int>()
+  for angle in stride(from: -45, through: 45, by: 3) {
+    let rounds = (0..<20).map { Reactor(level: .tutorial, manualSeed: $0, moduleSeed: 6) }
+    var views = Set<String>()
+    for var round in rounds {
+      for _ in 0..<19 { round.hold(Double(angle), at: 2, for: 0.1) }
+      views.insert(try encoded(round.operatorView))
+      if case .angle(let target) = solution(of: 2, in: round) { angles.insert(Int(target)) }
+    }
+    #expect(views.count == 1)
+  }
+  #expect(angles.count > 5)
 }
 
 @Test("S11-05: wrong answers are strikes, and the third or no time left loses")
@@ -170,15 +184,35 @@ func holdingTheAngle() {
         state.hold(target + offset, at: 2, for: 0.01)
       }
     }
-    #expect(state.strikes == 0)
+    strikes = state.strikes
     return state.solved.contains(2)
   }
+  var strikes = 0
   #expect(hold([(0, 2)]) && hold([(3, 2)]) && hold([(-3, 2)]))
   #expect(hold([(-2.9, 1), (2.9, 1)]))
-  #expect(!hold([(0, 1.95)]) && !hold([(3.1, 10)]) && !hold([(-3.1, 10)]))
+  #expect(!hold([(0, 1.95)]) && strikes == 0)
+  // Holding a wrong angle as long is a wrong answer, but moving on in time is not.
+  #expect(!hold([(3.1, 2)]) && strikes == 1)
+  #expect(!hold([(-3.1, 4)]) && strikes == 2)
+  #expect(!hold([(10, 1.9), (20, 1.9), (30, 1.9)]) && strikes == 0)
   // Leaving for a moment starts the two seconds again.
   #expect(!hold([(0, 1.9), (3.1, 0.01), (0, 1.9)]))
-  #expect(hold([(0, 1.9), (3.1, 0.01), (0, 2)]))
+  #expect(hold([(0, 1.9), (3.1, 0.01), (0, 2)]) && strikes == 0)
+
+  // Turning slowly through all angles loses instead of finding the right one.
+  for speed in [1.0, 2, 2.9, 3.1, 5] {
+    for seed in UInt64(0)..<40 {
+      var state = Reactor(level: .three, manualSeed: seed, moduleSeed: seed + 100)
+      let level = state.modules.firstIndex(of: .level)!
+      guard case .angle(let target) = solution(of: level, in: state), target > -20 else { continue }
+      var angle = -50.0
+      while angle < 50 {
+        state.hold(angle, at: level, for: 0.01)
+        angle += speed / 100
+      }
+      #expect(!state.solved.contains(level), "speed \(speed), seed \(seed)")
+    }
+  }
 }
 
 @Test("S11-07: with 0 to 200 ms delay, 400 ms apart is accepted and 600 ms is not")

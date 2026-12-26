@@ -51,16 +51,22 @@ public final class ReactorMatch: AnyMatch {
   /// Replaced in tests.
   public struct Tools {
     public var randomSeed: () -> UInt64
-    /// Seconds on a clock that never jumps.
+    /// Seconds on a clock that never jumps, and goes on while the phone sleeps.
     public var now: () -> Double
     var generatorVersion = ReactorManual.generatorVersion
 
     public init(
       randomSeed: @escaping () -> UInt64 = { .random(in: .min ... .max) },
-      now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }
+      now: @escaping () -> Double = { ReactorMatch.secondsSinceLaunch }
     ) {
       (self.randomSeed, self.now) = (randomSeed, now)
     }
+  }
+
+  private nonisolated static let launch = ContinuousClock.now
+  public nonisolated static var secondsSinceLaunch: Double {
+    let time = launch.duration(to: .now)
+    return Double(time.components.seconds) + time.fraction
   }
 
   init(id: UUID, firstPlayer: Player, me: Player, channel: MatchChannel, tools: Tools) {
@@ -77,12 +83,14 @@ public final class ReactorMatch: AnyMatch {
   /// Continues from what this phone had saved.
   public func resume(from state: Data) throws {
     let saved = try JSONDecoder().decode(Saved.self, from: state)
+    guard saved.reactor?.isPossible != false else { throw PeerError.malformedMessage }
     (reactor, outcome) = (isOperator ? saved.reactor : nil, saved.outcome)
   }
 
   public func connected() {
-    // Uptime starts again when a phone does, so old comparisons may be wrong.
+    // The other app may have started again, and its clock with it.
     comparison = ClockComparison()
+    reactor?.forgetPresses()
     sinceComparison = .seconds(1)
     guard isOperator, let reactor else { return }
     send(
@@ -128,6 +136,10 @@ public final class ReactorMatch: AnyMatch {
     change { $0.hold(angle, at: index, for: seconds) }
   }
 
+  public func release(_ index: Int) {
+    change { $0.release(index) }
+  }
+
   public func pressKey(_ key: ReactorKey, at index: Int) {
     change { $0.pressKey(key, at: index, time: tools.now()) }
   }
@@ -149,6 +161,7 @@ public final class ReactorMatch: AnyMatch {
         isRefused = true
         return send(.refused)
       }
+      isRefused = false
       if manual == nil { manual = ReactorManual(seed: seed, level: level) }
       isRunning = outcome == nil
       send(.ready)
@@ -156,6 +169,7 @@ public final class ReactorMatch: AnyMatch {
       send(.clockAnswer(sent: sent, answered: tools.now()))
     case (.result(let isWon), false): finish(isWon: isWon)
     case (.ready, true):
+      isRefused = false
       guard outcome == nil, let reactor else { return }
       isRunning = true
       operatorView = reactor.operatorView
