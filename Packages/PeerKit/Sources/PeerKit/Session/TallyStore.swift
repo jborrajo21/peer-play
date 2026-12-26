@@ -15,7 +15,8 @@ public struct Tally: Codable, Equatable, Sendable {
 
 /// Results against each opponent, kept on this phone only.
 public struct TallyStore {
-  private struct Contents: Codable, Equatable {
+  // Not private: Swift 6.4 crashes in debug builds when another file uses this store.
+  struct Contents: Codable, Equatable {
     var tallies: [String: [String: Tally]] = [:]
     /// Matches already counted, newest last, so that a reconnect never counts one twice.
     var counted: [UUID] = []

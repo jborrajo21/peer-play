@@ -146,10 +146,13 @@ private func listen(code: PairingCode) async throws -> (PeerHost, NWEndpoint) {
     func service(_ name: String) -> NWEndpoint {
       .service(name: name, type: PeerService.bonjourType, domain: "local.", interface: nil)
     }
-    let hosts = PeerBrowser.hosts(at: [
-      service("Bo"), .hostPort(host: "127.0.0.1", port: 1), service("Ann"),
+    let session = UUID()
+    let hosts = PeerBrowser.hosts(in: [
+      (service("Bo"), .none), (.hostPort(host: "127.0.0.1", port: 1), .none),
+      (service("Ann"), .bonjour(NWTXTRecord(["session": session.uuidString]))),
     ])
     #expect(hosts.map(\.name) == ["Ann", "Bo"])
+    #expect(hosts.map(\.session) == [session, nil])
   }
 
   @Test func deniedPermissionHasItsOwnError() {

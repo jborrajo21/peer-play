@@ -38,3 +38,14 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Ping test | A "Test the connection" button on the connected screen | You need it to do check S1-13 |
 | Timeout | Joining gives up after 15 seconds | Matches the limit in S1-11 |
 | Validator | The disabled-test check scans only test folders | SwiftUI has an unrelated `.disabled` modifier |
+
+## Stage 2
+
+| Area | Decision | Why |
+|---|---|---|
+| Resuming | After a relaunch, the menu offers "Resume with (name)" instead of resuming by itself | The other player may not be there |
+| Rematch | Either player can start one, without the other confirming | Quick; both are in the same room |
+| Quitting a match | Either player returns both to the menu, and stays connected | Avoids pairing again |
+| Disconnect screen | Covers the whole game | Nobody gets free thinking time, in every game |
+| Names | Up to 20 characters; starts as the phone's name | iOS reports only "iPhone" as the name, so set yours in Settings |
+| Saved session | Includes the pairing code, so phones can reconnect without typing it again | It is only useful to someone nearby during that session |

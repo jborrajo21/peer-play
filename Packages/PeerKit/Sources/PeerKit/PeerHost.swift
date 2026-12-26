@@ -10,7 +10,8 @@ public enum PeerHostEvent: Sendable {
 /// Advertises this phone and accepts guests who know the code.
 public final class PeerHost: Sendable {
   public enum Reach: Sendable {
-    case nearby(name: String)
+    /// The session ID lets a guest recognise this host when reconnecting.
+    case nearby(name: String, session: UUID)
     /// This device only, without Bonjour. For tests, because it needs no permission.
     case localhost
   }
@@ -29,8 +30,10 @@ public final class PeerHost: Sendable {
       parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
     }
     listener = try NWListener(using: parameters)
-    if case .nearby(let name) = reach {
-      listener.service = NWListener.Service(name: name, type: PeerService.bonjourType)
+    if case .nearby(let name, let session) = reach {
+      listener.service = NWListener.Service(
+        name: name, type: PeerService.bonjourType,
+        txtRecord: NWTXTRecord([PeerService.sessionKey: session.uuidString]))
     }
     (events, continuation) = AsyncStream.makeStream()
   }

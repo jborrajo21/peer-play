@@ -3,6 +3,7 @@ import Network
 
 public struct NearbyHost: Hashable, Identifiable, Sendable {
   public let name: String
+  public let session: UUID?
   let endpoint: NWEndpoint
   public var id: Self { self }
 }
@@ -23,7 +24,8 @@ public final class PeerBrowser: Sendable {
 
   public init() {
     browser = NWBrowser(
-      for: .bonjour(type: PeerService.bonjourType, domain: nil), using: PeerParameters.browsing())
+      for: .bonjourWithTXTRecord(type: PeerService.bonjourType, domain: nil),
+      using: PeerParameters.browsing())
     (events, continuation) = AsyncStream.makeStream()
   }
 
@@ -41,7 +43,7 @@ public final class PeerBrowser: Sendable {
       }
     }
     browser.browseResultsChangedHandler = { [continuation] results, _ in
-      continuation.yield(.found(Self.hosts(at: results.map(\.endpoint))))
+      continuation.yield(.found(Self.hosts(in: results.map { ($0.endpoint, $0.metadata) })))
     }
     browser.start(queue: DispatchQueue(label: "PeerBrowser"))
   }
@@ -50,10 +52,14 @@ public final class PeerBrowser: Sendable {
     browser.cancel()
   }
 
-  static func hosts(at endpoints: [NWEndpoint]) -> [NearbyHost] {
-    endpoints.compactMap { endpoint in
+  static func hosts(in results: [(NWEndpoint, NWBrowser.Result.Metadata)]) -> [NearbyHost] {
+    results.compactMap { endpoint, metadata in
       guard case .service(let name, _, _, _) = endpoint else { return nil }
-      return NearbyHost(name: name, endpoint: endpoint)
+      var session: UUID?
+      if case .bonjour(let record) = metadata {
+        session = record[PeerService.sessionKey].flatMap(UUID.init)
+      }
+      return NearbyHost(name: name, session: session, endpoint: endpoint)
     }
     .sorted { $0.name < $1.name }
   }
