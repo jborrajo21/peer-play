@@ -117,6 +117,11 @@ private struct Table {
       // The phone has not noticed yet, so the marble still rolls.
       finder.advance(by: 1.0 / 60, acceleration: .zero)
       #expect(finder.keys == [first])
+      #expect(finder.hasMarble)
+      // Once it has noticed, the marble is gone, so nobody can go on alone.
+      try #require(await eventually { !finder.hasMarble })
+      table.play()
+      #expect(table.marbles == 0)
       table.meeting.isBlocked = false
       try #require(await eventually { table.meeting.connections == 2 })
       try await table.untilReady()
