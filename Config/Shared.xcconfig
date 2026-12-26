@@ -1,0 +1,16 @@
+// Settings shared by every target. Target-specific settings are in the project file.
+SDKROOT = iphoneos
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+TARGETED_DEVICE_FAMILY = 1
+SWIFT_VERSION = 6.0
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+ALWAYS_SEARCH_USER_PATHS = NO
+PRODUCT_NAME = $(TARGET_NAME)
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+GENERATE_INFOPLIST_FILE = YES
+CODE_SIGN_STYLE = Automatic
+
+// To run on a phone, create Config/Local.xcconfig (ignored by Git) containing:
+//   DEVELOPMENT_TEAM = <your team ID>
+#include? "Local.xcconfig"
