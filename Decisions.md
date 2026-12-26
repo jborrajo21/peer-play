@@ -143,3 +143,4 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Hockey table | Each half is shorter than it is wide (0.84), and the puck is a little slower | Both halves must fit an iPhone SE at 92% of its width, and the puck now has less way to go |
 | Boards and grids (S12-02) | Applies to what is played on. In Battleships, the player's own fleet is a smaller overview | Two full-width grids do not fit on one screen |
 | Set level position | A button at the top right of the tilt maze | Leaves the space to the maze |
+| Player name | Edited at the top of the home page, and the settings screen is gone | Asked for by the owner; the screen held nothing else |

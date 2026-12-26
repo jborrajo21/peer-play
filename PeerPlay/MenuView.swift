@@ -29,6 +29,11 @@ struct MenuView: View {
     NavigationStack {
       List {
         Section {
+          NameField(app: app)
+        } footer: {
+          Text("The other player sees this name. Changing it keeps your results.")
+        }
+        Section {
           if let saved = app.saved {
             Button("Resume with \(saved.opponent.name)", action: app.resumeSavedSession)
             Button(
@@ -44,36 +49,40 @@ struct MenuView: View {
         }
       }
       .navigationTitle("PeerPlay")
-      .toolbar {
-        NavigationLink {
-          SettingsView(app: app)
-        } label: {
-          Label("Settings", systemImage: "gearshape")
-        }
-      }
+      .scrollDismissesKeyboard(.interactively)
     }
   }
 }
 
-struct SettingsView: View {
+/// The player's name, changed right where it is shown.
+private struct NameField: View {
   let app: AppModel
   @State private var name = ""
+  @FocusState private var isEditing: Bool
 
   var body: some View {
-    Form {
-      Section {
-        TextField("Your name", text: $name)
-          .accessibilityIdentifier("player-name")
-          .submitLabel(.done)
-          .onSubmit(save)
-      } header: {
-        Text("Your name")
-      } footer: {
-        Text("The other player sees this name. Changing it keeps your results.")
+    HStack(spacing: 12) {
+      Image(systemName: "person.crop.circle.fill")
+        .font(.title2)
+        .foregroundStyle(.palette(.accent))
+        .accessibilityHidden(true)
+      TextField("Your name", text: $name)
+        .font(.headline)
+        .focused($isEditing)
+        .submitLabel(.done)
+        .textContentType(.nickname)
+        .accessibilityLabel("Your name")
+        .accessibilityIdentifier("player-name")
+      Button("Change your name", systemImage: isEditing ? "checkmark" : "pencil") {
+        isEditing.toggle()
       }
+      .labelStyle(.iconOnly)
+      .buttonStyle(.borderless)
+      .accessibilityLabel(isEditing ? "Save your name" : "Change your name")
+      .accessibilityIdentifier("edit-name")
     }
-    .navigationTitle("Settings")
     .onAppear { name = app.me.name }
+    .onChange(of: isEditing) { if !isEditing { save() } }
     .onDisappear(perform: save)
   }
 
