@@ -7,6 +7,7 @@
   import GameCore
   import LiarsDiceRules
   import PeerKit
+  import PokerRules
 
   /// Plays against a scripted player inside this app. Used by UI tests: `-loopback`.
   /// With `-playAsGuest <game>`, the scripted player hosts and starts that game.
@@ -99,6 +100,7 @@
       case let match as Match<ChessRules>: play(match, chess)
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)
+      case let match as Match<PokerRules>: play(match, poker)
       default: break
       }
     }
@@ -148,6 +150,13 @@
       if let card = playable.first(where: { $0.rank != .eight }) { return .play(card, suit: nil) }
       if let eight = playable.first { return .play(eight, suit: .spades) }
       return view.canDraw ? .draw : .pass
+    }
+
+    /// Only checks and calls.
+    private static func poker(_ view: PokerRules.PlayerView, _ me: Player) -> PokerRules.Move? {
+      if view.result != nil { return view.isReady ? nil : .nextHand }
+      guard view.turn == me else { return nil }
+      return view.toCall > 0 ? .call : .check
     }
 
     /// One ship per row from the left edge, then shots from the bottom right.

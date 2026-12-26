@@ -5,6 +5,7 @@ import CrazyEightsRules
 import GameCore
 import LiarsDiceRules
 import PeerKit
+import PokerRules
 import SwiftUI
 
 /// What every game shares: the title, quitting, the result and the rematch.
@@ -117,6 +118,8 @@ struct MatchView: View {
         LiarsDiceView(match: match, opponent: session.opponentName)
       case let match as Match<CrazyEightsRules>:
         CrazyEightsView(match: match, opponent: session.opponentName)
+      case let match as Match<PokerRules>:
+        PokerView(match: match, opponent: session.opponentName)
       default:
         ProgressView()
       }

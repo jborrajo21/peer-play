@@ -5,6 +5,7 @@ import CrazyEightsRules
 import Foundation
 import GameCore
 import LiarsDiceRules
+import PokerRules
 import Testing
 
 @testable import PeerKit
@@ -195,6 +196,31 @@ func playMatchAndRematch<Rules: GameRules>(
       return view.canDraw ? .draw : .pass
     }
     #expect(outcomes.count == 2)
+  }
+
+  @Test("S8-08: the host shuffles every hand with a different seed")
+  func poker() async throws {
+    var deals: [Set<Card>] = []
+    var lastHand = 0
+    let outcomes = try await playMatchAndRematch(
+      .poker, PokerRules.self, dropAfter: 12
+    ) { view, me, generator in
+      if me == .host, view.handNumber != lastHand {
+        lastHand = view.handNumber
+        deals.append(Set(view.myCards))
+      }
+      if view.result != nil { return view.isReady ? nil : .nextHand }
+      guard view.turn == me else { return nil }
+      // Small bets at first, so that both matches last for many hands.
+      if let limits = view.raiseLimits, generator.next(below: 4) == 0 {
+        return .raise(to: view.handNumber > 15 ? limits.upperBound : limits.lowerBound)
+      }
+      return view.toCall > 0 ? .call : .check
+    }
+    #expect(outcomes.count == 2)
+    #expect(deals.count > 20)
+    // With one seed, the host would hold the same two hands again and again.
+    #expect(Set(deals).count > deals.count / 2)
   }
 
   @Test func checkers() async throws {

@@ -93,6 +93,16 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Hand | Cards lie in sorted rows, not a fan | Every card stays readable and easy to tap, even with many cards |
 | Suit to follow | Always written under the top card | After an eight, the card itself does not show it |
 
+## Stage 8
+
+| Area | Decision | Why |
+|---|---|---|
+| Showdown | Both hands are shown | Simpler than letting the loser hide theirs, and settles arguments |
+| Folding | Only when there is something to call | Prevents giving up a hand that could be checked for free |
+| Between hands | Both players must tap "Next hand" | Gives both time to see the result |
+| First hand | The player who goes first has the button | The button acts first before the flop |
+| Raising an all-in player | Not possible | Nobody could answer the raise |
+
 ## Stage 12 (planned)
 
 | Area | Decision | Why |
