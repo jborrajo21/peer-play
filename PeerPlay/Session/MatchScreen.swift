@@ -39,6 +39,7 @@ struct MatchScreen<Content: View>: View {
         }
       }
       .onChange(of: match.outcome) { _, outcome in
+        isQuitting = false
         if let outcome { AccessibilityNotification.Announcement(title(for: outcome)).post() }
       }
   }
@@ -52,16 +53,23 @@ struct MatchScreen<Content: View>: View {
         Text(tally)
           .accessibilityIdentifier("tally")
       }
-      HStack {
-        Button("Menu", action: session.quitMatch)
-          .buttonStyle(.bordered)
-        Button("Play again", action: session.rematch)
-          .buttonStyle(.borderedProminent)
+      ViewThatFits {
+        HStack { buttons }
+        VStack { buttons }
       }
     }
     .padding()
     .frame(maxWidth: .infinity)
     .background(.regularMaterial)
+  }
+
+  @ViewBuilder private var buttons: some View {
+    Button("Menu", action: session.quitMatch)
+      .buttonStyle(.bordered)
+      .fixedSize(horizontal: true, vertical: false)
+    Button("Play again", action: session.rematch)
+      .buttonStyle(.borderedProminent)
+      .fixedSize(horizontal: true, vertical: false)
   }
 
   private func title(for outcome: Outcome) -> String {

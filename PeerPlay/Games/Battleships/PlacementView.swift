@@ -7,7 +7,8 @@ struct PlacementView: View {
   let isPending: Bool
   let onReady: ([Ship]) -> Void
   @State private var ships = Self.shuffled()
-  @State private var dragged: (index: Int, start: Cell)?
+  /// Where each ship being dragged started. Resets itself even if a drag is interrupted.
+  @GestureState private var dragStarts: [Int: Cell] = [:]
 
   var body: some View {
     ScrollView {
@@ -61,14 +62,15 @@ struct PlacementView: View {
       .onTapGesture { turn(index) }
       .gesture(
         DragGesture()
+          .updating($dragStarts) { _, starts, _ in
+            if starts[index] == nil { starts[index] = ship.origin }
+          }
           .onChanged { value in
-            let start = dragged?.index == index ? dragged!.start : ship.origin
-            dragged = (index, start)
+            let start = dragStarts[index] ?? ship.origin
             let x = start.x + Int((value.translation.width / cellSize).rounded())
             let y = start.y + Int((value.translation.height / cellSize).rounded())
             ships[index].origin = kept(Cell(x: x, y: y), for: ships[index])
           }
-          .onEnded { _ in dragged = nil }
       )
       .accessibilityElement()
       .accessibilityLabel("Ship of \(ship.length)")
