@@ -90,3 +90,20 @@ func plannedMoves() throws {
   #expect(try answer("a2a3", after: "e2e4 e7e5 f2f3 d8h4") == nil)
   #expect(try answer("a7b8", after: "a2a4 b7b5 a4b5 a7a6 b5a6 h7h6 a6a7 h6h5") == "a7b8 queen")
 }
+
+@Test("S12-12: what no move of the opponent can make legal cannot be planned")
+func impossiblePlans() throws {
+  var state = try newGame()
+  try play("e2e4", in: &state)
+  let view = ChessRules.view(of: state, for: .host)
+  let planned = Set(view.premoves(for: .host).map { $0.from.name + $0.to.name })
+  // Behind an own piece, sideways, too far, or with a piece that is not theirs.
+  for name in ["a1a3", "c1e3", "e4d4", "e4e6", "a2a5", "b1b3", "e1g1", "e1e3", "e7e5", "d3d4"] {
+    #expect(!planned.contains(name), "\(name)")
+  }
+  // Also taking back on squares of own pieces.
+  for name in ["e4e5", "e4d5", "f1a6", "d1h5", "g1f3", "a1a2", "a2b3", "e1e2"] {
+    #expect(planned.contains(name), "\(name)")
+  }
+  #expect(planned.count < 60)
+}

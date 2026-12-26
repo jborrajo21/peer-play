@@ -57,9 +57,10 @@ struct ChessView: View {
         .font(.headline)
         .multilineTextAlignment(.center)
         .lineLimit(2, reservesSpace: true)
+        .minimumScaleFactor(0.5)
         .accessibilityIdentifier("status")
       if view.ending == nil { actions(view) }
-      if !view.notation.isEmpty { MoveList(moves: view.notation) }
+      MoveList(moves: view.notation)
     }
     .toolbar {
       if view.ending != nil { ToolbarItem(placement: .topBarTrailing) { share(view) } }
@@ -75,6 +76,8 @@ struct ChessView: View {
       guard view.ending == nil, let move = notation.last else { return }
       AccessibilityNotification.Announcement("\(move). \(status(view))").post()
     }
+    // The host's move can arrive while a draw offer of this phone still waits for its answer.
+    .onChange(of: match.isMovePending) { playPremove(view) }
     .onChange(of: view.ending) {
       // The opponent can end the game while a question is on screen.
       selection = PathSelection()
@@ -123,6 +126,7 @@ struct ChessView: View {
         let chosen = moves.filter { [$0.from, $0.to] == path }
         guard isMyTurn else {
           premove = chosen.first
+          AccessibilityNotification.Announcement(status(view)).post()
           return
         }
         // Only a promotion offers more than one move between the same squares.
@@ -134,26 +138,25 @@ struct ChessView: View {
   }
 
   private func playPremove(_ view: ChessRules.PlayerView) {
-    guard let planned = premove, view.turn == match.me else { return }
+    guard let planned = premove, view.turn == match.me, !match.isMovePending else { return }
     premove = nil
     // Moving would decline a draw that the player has not seen yet.
     guard view.ending == nil, view.drawOffer != match.me.other else { return }
     if let move = view.move(for: planned, by: match.me) { match.play(.move(move)) }
   }
 
-  @ViewBuilder private func actions(_ view: ChessRules.PlayerView) -> some View {
-    if view.drawOffer == match.me.other {
-      HStack {
-        Text("\(opponent) offers a draw.")
+  /// Always as high, because a board that moves makes players tap the wrong square.
+  private func actions(_ view: ChessRules.PlayerView) -> some View {
+    HStack {
+      if view.drawOffer == match.me.other {
         Button("Accept draw") { match.play(.acceptDraw) }
           .buttonStyle(.gameProminent)
-      }
-      Text("Make a move to decline.")
-        .font(.footnote)
-    }
-    HStack {
-      Button(view.drawOffer == match.me ? "Draw offered" : "Offer draw") { match.play(.offerDraw) }
+      } else {
+        Button(view.drawOffer == match.me ? "Draw offered" : "Offer draw") {
+          match.play(.offerDraw)
+        }
         .disabled(!view.canOfferDraw)
+      }
       Button("Resign", role: .destructive) { isResigning = true }
     }
     .buttonStyle(.game)
@@ -192,6 +195,9 @@ struct ChessView: View {
       return "\(opponent)’s turn\nYour next move: \(premove.from.name) to \(premove.to.name)"
     }
     let turn = view.turn == match.me ? "Your turn" : "\(opponent)’s turn"
+    if view.drawOffer == match.me.other {
+      return "\(turn)\n\(opponent) offers a draw. Moving declines it."
+    }
     return view.isCheck ? "Check! \(turn)" : turn
   }
 
@@ -201,6 +207,7 @@ struct ChessView: View {
 private struct MoveList: View {
   let moves: [String]
   @State private var isOpen = false
+  @ScaledMetric private var height = 88.0
 
   var body: some View {
     VStack(spacing: 8) {
@@ -218,15 +225,22 @@ private struct MoveList: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .disabled(moves.isEmpty)
+      .opacity(moves.isEmpty ? 0 : 1)
       .accessibilityLabel("Moves")
       .accessibilityValue(isOpen ? "shown" : "hidden")
       .accessibilityIdentifier("toggle-moves")
       if isOpen {
-        Text(text)
-          .font(.callout.monospaced())
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .panel()
-          .accessibilityIdentifier("moves")
+        // Always as high, so that a new line of moves does not move the board.
+        ScrollView {
+          Text(text)
+            .font(.callout.monospaced())
+            .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
+            .accessibilityIdentifier("moves")
+        }
+        .defaultScrollAnchor(.bottom)
+        .frame(height: height)
+        .panel()
       }
     }
     .padding(.horizontal, Spacing.text)

@@ -10,6 +10,9 @@ enum Palette: String, CaseIterable {
   case cover, onCover
   case tableTop, onTableTop, ball, batHandle
 
+  /// How strongly `warning` covers the squares of a planned move. Pieces must stay clear on it.
+  static let plannedOpacity = 0.2
+
   /// Written as 0xRRGGBB.
   var values: (light: UInt32, dark: UInt32) {
     switch self {

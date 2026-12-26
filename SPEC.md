@@ -388,6 +388,7 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S12-11 [auto] UI test: the name is changed on the home page without opening another screen, and is kept after a relaunch
 - [x] S12-12 [auto] In 200 random games, every reply that can become legal can be planned, and a planned move is played only if it is legal
 - [x] S12-13 [auto] UI test: a planned chess move is shown, played after the opponent's move, replaced by another, cancelled with a tap, and dropped if it is not legal
+- [x] S12-14 [auto] UI test: the chess board stays in the same place when the first move is made and when a draw is offered
 - [ ] S12-09 [device] The owner looks at every game on a real iPhone in light and dark mode and accepts the design
 
 ## Stage 13: Ping pong

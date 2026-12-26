@@ -258,7 +258,7 @@ private struct LevelControls: View {
       isHolding.toggle()
       if !isHolding { onRelease() }
     }
-    .buttonStyle(.borderedProminent)
+    .buttonStyle(.gameProminent)
     .accessibilityIdentifier("hold-angle")
     if sensor == nil {
       Stepper("Angle", value: $manualAngle, in: -45...45, step: 5)
