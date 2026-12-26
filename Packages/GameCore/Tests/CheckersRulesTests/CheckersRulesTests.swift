@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 import Testing
 
@@ -14,11 +15,11 @@ private func position(
   turn: Player = .host, quietMoves: Int = 0
 ) -> Rules.State {
   var state = Rules.State(
-    board: Array(repeating: nil, count: 64), turn: turn, quietMoves: quietMoves)
-  for square in host { state[square] = Piece(owner: .host) }
-  for square in hostKings { state[square] = Piece(owner: .host, isKing: true) }
-  for square in guest { state[square] = Piece(owner: .guest) }
-  for square in guestKings { state[square] = Piece(owner: .guest, isKing: true) }
+    board: Board(), turn: turn, quietMoves: quietMoves)
+  for square in host { state.board[square] = Piece(owner: .host) }
+  for square in hostKings { state.board[square] = Piece(owner: .host, isKing: true) }
+  for square in guest { state.board[square] = Piece(owner: .guest) }
+  for square in guestKings { state.board[square] = Piece(owner: .guest, isKing: true) }
   return state
 }
 
@@ -54,8 +55,8 @@ func mandatoryCaptures() throws {
 
   var after = state
   try Rules.apply(move(s(2, 2), s(4, 4), s(6, 6)), by: .host, to: &after)
-  #expect(after[s(3, 3)] == nil && after[s(5, 5)] == nil)
-  #expect(after[s(6, 6)] == Piece(owner: .host))
+  #expect(after.board[s(3, 3)] == nil && after.board[s(5, 5)] == nil)
+  #expect(after.board[s(6, 6)] == Piece(owner: .host))
   #expect(after.turn == .guest)
 
   // Any legal capture may be chosen, even a shorter one.
@@ -77,8 +78,15 @@ func crowning() throws {
   #expect(Rules.legalMoves(in: state) == [move(s(5, 1), s(7, 3))])
   expectRefused(move(s(5, 1), s(7, 3), s(5, 5)), by: .host, in: state)
   try Rules.apply(move(s(5, 1), s(7, 3)), by: .host, to: &state)
-  #expect(state[s(7, 3)] == Piece(owner: .host, isKing: true))
+  #expect(state.board[s(7, 3)] == Piece(owner: .host, isKing: true))
   #expect(state.turn == .guest)
+
+  // The guest is crowned on the opposite row, and stops there too.
+  var mirrored = position(host: [s(1, 5), s(1, 3), s(6, 6)], guest: [s(2, 6)], turn: .guest)
+  #expect(Rules.legalMoves(in: mirrored) == [move(s(2, 6), s(0, 4))])
+  try Rules.apply(move(s(2, 6), s(0, 4)), by: .guest, to: &mirrored)
+  #expect(mirrored.board[s(0, 4)] == Piece(owner: .guest, isKing: true))
+  #expect(mirrored.turn == .host)
 
   // An existing king passes through the last row and carries on.
   let king = position(hostKings: [s(5, 1)], guest: [s(6, 2), s(6, 4)])
@@ -95,8 +103,8 @@ func crowning() throws {
   let circle = move(s(1, 3), s(3, 1), s(5, 3), s(3, 5), s(1, 3))
   #expect(Rules.legalMoves(in: state).contains(circle))
   try Rules.apply(circle, by: .host, to: &state)
-  #expect(state[s(1, 3)] == Piece(owner: .host, isKing: true))
-  #expect(state.board.compactMap { $0 }.count == 2)
+  #expect(state.board[s(1, 3)] == Piece(owner: .host, isKing: true))
+  #expect(state.board.pieces.count == 2)
 }
 
 @Test("S4-04: wins and draws end the game")
@@ -110,7 +118,7 @@ func endings() throws {
 
   // The guest still has a piece, but it is blocked.
   var blocked = position(host: [s(0, 0), s(1, 1), s(0, 4)], guest: [s(2, 0)])
-  blocked[s(0, 2)] = Piece(owner: .host)
+  blocked.board[s(0, 2)] = Piece(owner: .host)
   try Rules.apply(move(s(0, 4), s(1, 5)), by: .host, to: &blocked)
   #expect(Rules.outcome(of: blocked) == .win(.host))
 
@@ -121,6 +129,18 @@ func endings() throws {
   var reset = quiet
   try Rules.apply(move(s(7, 7), s(6, 6)), by: .guest, to: &quiet)
   #expect(Rules.outcome(of: quiet) == .draw)
+
+  // So does a capture, even by a king.
+  var capture = position(
+    hostKings: [s(0, 0)], guest: [s(1, 1)], guestKings: [s(7, 7)], quietMoves: 79)
+  try Rules.apply(move(s(0, 0), s(2, 2)), by: .host, to: &capture)
+  #expect(capture.quietMoves == 0 && Rules.outcome(of: capture) == nil)
+
+  // Leaving the opponent without a move wins, even on the 80th quiet move.
+  var both = position(
+    host: [s(1, 1), s(0, 2)], hostKings: [s(1, 5)], guest: [s(2, 0)], quietMoves: 79)
+  try Rules.apply(move(s(1, 5), s(0, 4)), by: .host, to: &both)
+  #expect(both.quietMoves == 80 && Rules.outcome(of: both) == .win(.host))
 
   // A man moving starts the count again.
   reset.turn = .host
@@ -136,9 +156,21 @@ func endings() throws {
     while Rules.outcome(of: state) == nil {
       let moves = Rules.legalMoves(in: state)
       try Rules.apply(moves[generator.next(below: moves.count)], by: state.turn, to: &state)
-      let left = state.board.compactMap { $0 }.count
+      let left = state.board.pieces.count
       #expect(left <= pieces)
       pieces = left
     }
+  }
+}
+
+@Test func damagedPositionsAreRefusedWhenDecoded() throws {
+  let good = Rules.view(of: Rules.initial(seed: 0, firstPlayer: .host), for: .guest)
+  let encoded = try JSONEncoder().encode(good)
+  #expect(try JSONDecoder().decode(Rules.PlayerView.self, from: encoded) == good)
+  var fields = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+  fields["board"] = [Any]()
+  let damaged = try JSONSerialization.data(withJSONObject: fields)
+  #expect(throws: DecodingError.self) {
+    try JSONDecoder().decode(Rules.PlayerView.self, from: damaged)
   }
 }

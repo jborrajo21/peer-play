@@ -20,7 +20,7 @@ func boardLayout() {
         let square = layout.square(atRow: row, column: column)
         seen.insert(square)
         #expect(layout.position(of: square) == (row, column))
-        if let piece = view[square] { #expect(piece.owner == (row >= 5 ? me : me.other)) }
+        if let piece = view.board[square] { #expect(piece.owner == (row >= 5 ? me : me.other)) }
       }
     }
     #expect(seen == Set(Square.all))
