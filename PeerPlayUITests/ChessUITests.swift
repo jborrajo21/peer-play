@@ -1,6 +1,19 @@
 import XCTest
 
 final class ChessUITests: XCTestCase {
+  @MainActor
+  func test_theGuestSeesTheirOwnColourAtTheBottom() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-loopback", "-playAsGuest", "chess"]
+    app.launch()
+    // In this mode the guest goes first, and so plays white.
+    let king = app.descendants(matching: .any)["square-0-4"].firstMatch
+    XCTAssertTrue(king.waitForExistence(timeout: 20))
+    XCTAssertEqual(king.value as? String, "white king")
+    let other = app.descendants(matching: .any)["square-7-4"].firstMatch
+    XCTAssertGreaterThan(king.frame.midY, other.frame.midY)
+  }
+
   /// The scripted guest answers with fixed moves, so that a white pawn promotes with mate.
   @MainActor
   func test_S5_11_winWithAPromotion() {

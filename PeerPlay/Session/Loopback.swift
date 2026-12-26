@@ -112,6 +112,7 @@
     private static func chess(
       _ view: ChessRules.PlayerView, _ me: Player
     ) -> ChessRules.Move? {
+      if view.timeControl == nil { return me == .host ? .chooseTime(.untimed) : nil }
       guard view.turn == me else { return nil }
       let script = ["a7a5", "d7d6", "g8f6", "c7c5", "b7b6", "b8a6", "h7h6"]
       let index = view.notation.count / 2

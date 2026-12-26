@@ -48,8 +48,7 @@ public struct ChessMove: Codable, Hashable, Sendable {
 
 /// Where the pieces are and what may still be done. Row 0 is white's back row.
 struct Position: Codable, Equatable, Sendable {
-  /// 64 squares in the order of `Square.all`.
-  var board: [Piece?]
+  var board: Board<Piece>
   var turn = Side.white
   /// The corners whose rook can still castle.
   var castling: Set<Square> = [
@@ -64,7 +63,7 @@ struct Position: Codable, Equatable, Sendable {
   static let start: Position = {
     let back: [Kind] = [.rook, .knight, .bishop, .queen, .king, .bishop, .knight, .rook]
     return Position(
-      board: Square.all.map { square in
+      board: Board { square in
         switch square.row {
         case 0: Piece(side: .white, kind: back[square.column])
         case 1: Piece(side: .white, kind: .pawn)
@@ -77,8 +76,8 @@ struct Position: Codable, Equatable, Sendable {
 
   /// The square must be on the board.
   subscript(square: Square) -> Piece? {
-    get { board[square.row * 8 + square.column] }
-    set { board[square.row * 8 + square.column] = newValue }
+    get { board[square] }
+    set { board[square] = newValue }
   }
 
   // MARK: Moves
@@ -92,8 +91,8 @@ struct Position: Codable, Equatable, Sendable {
   }
 
   func isInCheck(_ side: Side) -> Bool {
-    guard let king = board.firstIndex(of: Piece(side: side, kind: .king)) else { return false }
-    return isAttacked(Square.all[king], by: side.other)
+    guard let king = board.firstSquare(with: Piece(side: side, kind: .king)) else { return false }
+    return isAttacked(king, by: side.other)
   }
 
   mutating func perform(_ move: ChessMove) {
@@ -246,21 +245,13 @@ struct Position: Codable, Equatable, Sendable {
     let canTakeEnPassant =
       enPassant != nil
       && legalMoves().contains { $0.to == enPassant && self[$0.from]?.kind == .pawn }
-    let pieces = board.map { piece in
-      guard let piece else { return "." }
+    let pieces = Square.all.map { square in
+      guard let piece = self[square] else { return "." }
       let letter = piece.kind == .pawn ? "P" : piece.kind.letter
       return piece.side == .white ? letter : letter.lowercased()
     }
     let corners = Square.all.filter(castling.contains).map(\.name)
     let target = canTakeEnPassant ? enPassant?.name ?? "" : ""
     return "\(pieces.joined()) \(turn.rawValue) \(corners.joined()) \(target)"
-  }
-}
-
-extension Square {
-  /// Like "e4".
-  public var name: String {
-    guard isOnBoard else { return "?" }
-    return "\(Array("abcdefgh")[column])\(row + 1)"
   }
 }

@@ -53,6 +53,7 @@ struct ChessView: View {
           isActive: view.turn == match.me && view.ending == nil)
         Text(status(view))
           .font(.headline)
+          .lineLimit(2, reservesSpace: true)
           .accessibilityIdentifier("status")
         if view.ending == nil { actions(view) } else { export(view) }
         if !view.notation.isEmpty {
@@ -97,7 +98,7 @@ struct ChessView: View {
       selected: selection.path.last,
       targets: selection.targets(in: paths),
       lastMove: Set(view.lastMove.map { [$0.from, $0.to] } ?? []),
-      describe: { view[$0].map { "\($0.side.rawValue) \($0.kind.rawValue)" } },
+      describe: { view.board[$0].map { "\($0.side.rawValue) \($0.kind.rawValue)" } },
       onTap: { square in
         guard let path = selection.tap(square, legalPaths: paths) else { return }
         let chosen = moves.filter { [$0.from, $0.to] == path }
@@ -105,7 +106,7 @@ struct ChessView: View {
         if chosen.count == 1 { match.play(.move(chosen[0])) } else { promoting = chosen }
       },
       piece: { square in
-        if let piece = view[square] { PieceView(piece: piece) }
+        if let piece = view.board[square] { PieceView(piece: piece) }
       })
   }
 
