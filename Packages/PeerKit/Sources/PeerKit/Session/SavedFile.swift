@@ -3,7 +3,7 @@ import Foundation
 public enum LoadResult<Value: Equatable>: Equatable {
   case nothing
   case loaded(Value)
-  /// The file was damaged or from another version, and has been deleted.
+  /// The file was damaged or from another version, and has been set aside.
   case discarded
 }
 
@@ -29,10 +29,21 @@ struct SavedFile<Value: Codable & Equatable> {
     guard let contents = try? JSONDecoder().decode(Contents.self, from: data),
       contents.format == format
     else {
-      delete()
+      setAside()
       return .discarded
     }
     return .loaded(contents.value)
+  }
+
+  /// Whether a file is there but cannot be read, for example while the phone is locked.
+  var isUnreadable: Bool {
+    FileManager.default.fileExists(atPath: url.path) && (try? Data(contentsOf: url)) == nil
+  }
+
+  private func setAside() {
+    let copy = url.appendingPathExtension("damaged")
+    try? FileManager.default.removeItem(at: copy)
+    try? FileManager.default.moveItem(at: url, to: copy)
   }
 
   func delete() {

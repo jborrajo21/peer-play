@@ -49,9 +49,12 @@ enum CounterRules: GameRules {
 struct BreakingTransport: ByteTransport {
   let inner: FakeTransport
   let remaining: OSAllocatedUnfairLock<Int>
+  /// While true, messages vanish, as if the other phone had gone out of range.
+  let isMuted: OSAllocatedUnfairLock<Bool>
   var events: AsyncStream<TransportEvent> { inner.events }
 
   func send(_ data: Data) {
+    if isMuted.withLock({ $0 }) { return }
     let isLast = remaining.withLock { count in
       count -= 1
       return count == 0
@@ -69,6 +72,11 @@ final class Meeting {
   var breakAt: Int?
   private(set) var connections = 0
   private(set) var ends: [FakeTransport] = []
+  private let mute = OSAllocatedUnfairLock(initialState: false)
+  var isMuted: Bool {
+    get { mute.withLock { $0 } }
+    set { mute.withLock { $0 = newValue } }
+  }
   var isBlocked = false {
     didSet { meet() }
   }
@@ -87,6 +95,15 @@ final class Meeting {
   }
 
   func drop() { ends.first?.drop() }
+  func isWaiting(_ player: Player) -> Bool { waiting[player] != nil }
+
+  /// Joins a waiting phone by hand, to send it anything.
+  func impersonate(_ player: Player) async throws -> FakeTransport {
+    guard await eventually({ self.isWaiting(player.other) }) else { throw TimedOut() }
+    let (theirs, mine) = FakeTransport.pair()
+    waiting.removeValue(forKey: player.other)?.resume(returning: theirs)
+    return mine
+  }
 
   private func meet() {
     guard !isBlocked, waiting.count == 2 else { return }
@@ -95,9 +112,11 @@ final class Meeting {
     connections += 1
     let remaining = OSAllocatedUnfairLock(initialState: breakAt ?? .max)
     breakAt = nil
+    isMuted = false
     let pair = [Player.host: host, .guest: guest]
     for (player, continuation) in waiting {
-      continuation.resume(returning: BreakingTransport(inner: pair[player]!, remaining: remaining))
+      continuation.resume(
+        returning: BreakingTransport(inner: pair[player]!, remaining: remaining, isMuted: mute))
     }
     waiting = [:]
   }
@@ -116,19 +135,20 @@ final class Phone {
 
   init(
     _ role: Player, at meeting: Meeting, me: PlayerIdentity? = nil, folder: URL? = nil,
-    resume: Bool = false, id: UUID? = nil, first: Player = .host
+    resume: Bool = false, id: UUID? = nil, first: Player = .host,
+    tickInterval: Duration = .seconds(3_600), games: [Game] = [.checkers]
   ) throws {
     let folder =
       folder ?? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     self.folder = folder
     let me = me ?? PlayerIdentity(id: UUID(), name: role.rawValue)
     var configuration = Session.Configuration(
-      games: [GameDefinition(.checkers, rules: CounterRules.self)],
+      games: games.map { GameDefinition($0, rules: CounterRules.self) },
       store: SessionStore(folder: folder), tallies: TallyStore(folder: folder),
       connect: { try await meeting.connect(role) })
     configuration.retryDelay = .milliseconds(1)
     // Tests move time themselves.
-    configuration.tickInterval = .seconds(3_600)
+    configuration.tickInterval = tickInterval
     configuration.randomFirstPlayer = { first }
     configuration.randomSeed = { 99 }
     if resume, case .loaded(let saved) = SessionStore(folder: folder).load() {

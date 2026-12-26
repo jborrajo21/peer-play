@@ -49,6 +49,9 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Disconnect screen | Covers the whole game | Nobody gets free thinking time, in every game |
 | Names | Up to 20 characters; starts as the phone's name | iOS reports only "iPhone" as the name, so set yours in Settings |
 | Saved session | Includes the pairing code, so phones can reconnect without typing it again | It is only useful to someone nearby during that session |
+| Lost phones | A ping every 2 seconds, and a disconnect after about 6 seconds of silence | A suspended app can keep its connection looking alive |
+| Clocks | At most half a second passes per tick, and clocks are saved every 5 seconds | Time spent suspended is not charged, and force-quitting refunds little |
+| Different versions | Phones whose lists of games differ both say "Update the app" | Otherwise the host could start a game the guest does not have |
 
 ## Stage 3
 

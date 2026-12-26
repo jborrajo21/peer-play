@@ -37,6 +37,8 @@ public struct TallyStore {
   public func record(
     _ outcome: Outcome, for player: Player, match: UUID, game: Game, against opponent: UUID
   ) throws {
+    // Saving now would replace results that are only out of reach for a moment.
+    guard !file.isUnreadable else { throw CocoaError(.fileReadNoPermission) }
     var contents = contents
     guard !contents.counted.contains(match) else { return }
     var tally = contents.tallies[opponent.uuidString]?[game.rawValue] ?? Tally()

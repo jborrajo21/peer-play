@@ -37,6 +37,9 @@ public final class Session {
     let player: PlayerIdentity
     /// The session a phone is returning to; nil when joining for the first time.
     let resuming: UUID?
+    /// Names, because an older version may not know every game.
+    let games: [String]
+    let lastFinished: FinishedMatch?
   }
 
   private struct Start: Codable, Equatable {
@@ -67,7 +70,14 @@ public final class Session {
   public private(set) var link: PeerLink?
 
   public private(set) var id: UUID?
+  /// The longest time one tick may pass on. After the app was suspended, the clock has moved
+  /// on by much more, and nobody was playing.
+  static let longestTick = Duration.milliseconds(500)
+  private static let saveInterval = Duration.seconds(5)
+
   private let me: PlayerIdentity
+  @ObservationIgnored private var lastFinished: FinishedMatch?
+  @ObservationIgnored private var unsaved = Duration.zero
   private let configuration: Configuration
   @ObservationIgnored private var run: Task<Void, Never>?
   @ObservationIgnored private var attempt: Task<any ByteTransport, any Error>?
@@ -88,6 +98,7 @@ public final class Session {
     (role, self.code, self.me, self.configuration) = (saved.role, code, me, configuration)
     id = saved.id
     opponent = saved.opponent
+    lastFinished = saved.lastFinished
     guard let match = saved.match else { return }
     let definition = try definition(of: match.game)
     let channel = channel(for: match.id)
@@ -165,8 +176,16 @@ public final class Session {
 
   /// Lets time pass in the match. Does nothing unless connected.
   func tick(_ elapsed: Duration) {
-    guard status == .connected else { return }
-    match?.tick(elapsed)
+    guard status == .connected, let match else { return }
+    match.tick(elapsed)
+    // Clocks change without a move, so save them now and then.
+    unsaved += elapsed
+    if role == .host, match.outcome == nil, unsaved >= Self.saveInterval { save() }
+  }
+
+  /// Call when the app goes to the background, where it may be closed without warning.
+  public func appEnteredBackground() {
+    save()
   }
 
   private func begin(_ game: Game, firstPlayer: Player) {
@@ -197,9 +216,17 @@ public final class Session {
   }
 
   private func recordOutcome() {
-    guard let match, let outcome = match.outcome, let opponent else { return }
+    guard let match, let outcome = match.outcome else { return }
+    let finished = FinishedMatch(id: match.id, game: match.game, outcome: outcome)
+    lastFinished = finished
+    save()
+    record(finished)
+  }
+
+  private func record(_ finished: FinishedMatch) {
+    guard let opponent else { return }
     try? configuration.tallies?.record(
-      outcome, for: role, match: match.id, game: match.game, against: opponent.id)
+      finished.outcome, for: role, match: finished.id, game: finished.game, against: opponent.id)
   }
 
   // MARK: Connection
@@ -220,7 +247,7 @@ public final class Session {
       lastProblem = nil
       return transport
     } catch {
-      if let problem = error as? PeerError { lastProblem = problem }
+      lastProblem = error as? PeerError
       let pause = Task { [delay = configuration.retryDelay] in
         _ = try? await Task.sleep(for: delay)
       }
@@ -234,7 +261,10 @@ public final class Session {
     let resuming = opponent == nil ? nil : id
     let link = PeerLink(transport: transport, sessionID: id ?? UUID())
     self.link = link
-    let hello = try? JSONEncoder().encode(Hello(player: me, resuming: resuming))
+    let hello = try? JSONEncoder().encode(
+      Hello(
+        player: me, resuming: resuming, games: configuration.games.map(\.game.rawValue),
+        lastFinished: lastFinished))
     try? await link.start(hello: hello ?? Data())
 
     let (messages, outbox) = AsyncStream<(Envelope.Kind, Data)>.makeStream()
@@ -252,6 +282,10 @@ public final class Session {
     for await event in link.events {
       switch event {
       case .ready(let envelope):
+        guard !isEnded else { return }
+        guard hasSameGames(envelope) else {
+          return end(with: .versionMismatch(theirs: envelope.protocolVersion))
+        }
         guard accept(envelope) else {
           await link.close()
           // The host keeps waiting for the right guest.
@@ -260,10 +294,8 @@ public final class Session {
         }
         ticker = startTicking()
       case .message(let envelope):
-        do { try receive(envelope) } catch {
-          await link.close()
-          return lostConnection()
-        }
+        // Reconnecting starts from a fresh position, which gets past one bad message.
+        do { try receive(envelope) } catch { await link.drop() }
       case .closed(let error):
         switch error {
         case nil: end(with: nil)
@@ -274,6 +306,13 @@ public final class Session {
         }
       }
     }
+  }
+
+  private func hasSameGames(_ envelope: Envelope) -> Bool {
+    guard let hello = try? JSONDecoder().decode(Hello.self, from: envelope.payload) else {
+      return false
+    }
+    return Set(hello.games) == Set(configuration.games.map(\.game.rawValue))
   }
 
   /// Checks that the other phone belongs to this session.
@@ -290,6 +329,7 @@ public final class Session {
       id = envelope.sessionID
     }
     opponent = hello.player
+    if let finished = hello.lastFinished { record(finished) }
     status = .connected
     save()
     if role == .host { announceMatch() } else { match?.connected() }
@@ -304,7 +344,7 @@ public final class Session {
         try? await Task.sleep(for: interval)
         let now = clock.now
         guard !Task.isCancelled else { return }
-        self?.tick(now - last)
+        self?.tick(min(now - last, Self.longestTick))
         last = now
       }
     }
@@ -376,12 +416,15 @@ public final class Session {
   }
 
   private func save() {
+    unsaved = .zero
     guard let store = configuration.store, let id, let opponent, !isEnded else { return }
     let saved = match.map {
       SavedMatch(
         id: $0.id, game: $0.game, firstPlayer: $0.firstPlayer, hostState: $0.hostState)
     }
     try? store.save(
-      SavedSession(id: id, role: role, code: code.digits, opponent: opponent, match: saved))
+      SavedSession(
+        id: id, role: role, code: code.digits, opponent: opponent, match: saved,
+        lastFinished: lastFinished))
   }
 }

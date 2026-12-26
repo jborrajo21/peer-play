@@ -14,6 +14,7 @@ final class BattleshipsUITests: XCTestCase {
     let ready = app.buttons["Ready"]
     XCTAssertTrue(ready.waitForExistence(timeout: 10))
     app.buttons["Shuffle"].tap()
+    keepScreenshot("Placing ships")
     ready.tap()
 
     for (y, length) in [5, 4, 3, 3, 2].enumerated() {
@@ -22,11 +23,13 @@ final class BattleshipsUITests: XCTestCase {
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.tap()
       }
+      if y == 1 { keepScreenshot("Firing") }
     }
     let result = app.staticTexts["result"]
     XCTAssertTrue(result.waitForExistence(timeout: 10))
     XCTAssertEqual(result.label, "You won")
     XCTAssertEqual(app.staticTexts["tally"].label, "1 won, 0 lost")
+    keepScreenshot("Result")
 
     app.buttons["Play again"].tap()
     XCTAssertTrue(ready.waitForExistence(timeout: 10))
