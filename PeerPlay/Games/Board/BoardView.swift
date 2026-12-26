@@ -24,8 +24,10 @@ struct BoardView<Piece: View>: View {
         }
       }
     }
+    .clipShape(.rect(cornerRadius: 6))
     .aspectRatio(1, contentMode: .fit)
-    .accessibilityElement(children: .contain)
+    .padding(.horizontal, Spacing.board)
+    .playArea()
   }
 
   private func cell(_ square: Square) -> some View {
@@ -34,9 +36,12 @@ struct BoardView<Piece: View>: View {
       onTap(square)
     } label: {
       ZStack {
-        Rectangle().fill(isDark ? Color.boardDark : .boardLight)
-        if lastMove.contains(square) { Rectangle().strokeBorder(Color.yellow, lineWidth: 3) }
-        if selected == square { Rectangle().fill(Color.green.opacity(0.55)) }
+        Rectangle().fill(.palette(isDark ? .boardDark : .boardLight))
+        if lastMove.contains(square) { Rectangle().fill(Color.yellow.opacity(0.45)) }
+        if selected == square {
+          Rectangle().fill(Color.yellow.opacity(0.6))
+          Rectangle().strokeBorder(.palette(.accent), lineWidth: 3)
+        }
         piece(square)
         if hints.contains(square), selected == nil { TargetMark(isOccupied: true) }
         if targets.contains(square) { TargetMark(isOccupied: describe(square) != nil) }
@@ -67,17 +72,12 @@ private struct TargetMark: View {
       let size = proxy.size.width
       Group {
         if isOccupied {
-          Circle().strokeBorder(Color.black.opacity(0.55), lineWidth: size * 0.08)
+          Circle().strokeBorder(Color.black.opacity(0.4), lineWidth: size * 0.08)
         } else {
-          Circle().fill(Color.black.opacity(0.55)).padding(size * 0.35)
+          Circle().fill(Color.black.opacity(0.4)).padding(size * 0.35)
         }
       }
       .frame(width: size, height: size)
     }
   }
-}
-
-extension Color {
-  static let boardDark = Color(red: 0.45, green: 0.57, blue: 0.63)
-  static let boardLight = Color(red: 0.90, green: 0.92, blue: 0.90)
 }

@@ -42,8 +42,7 @@ struct ChessView: View {
   // MARK: The game
 
   private func playing(_ view: ChessRules.PlayerView) -> some View {
-    ScrollView {
-      VStack(spacing: 12) {
+    GamePage(spacing: 10) {
         PlayerBar(
           name: opponent, side: view.side(of: match.me.other), time: view.clocks[match.me.other],
           isActive: view.turn != match.me && view.ending == nil)
@@ -55,15 +54,11 @@ struct ChessView: View {
           .font(.headline)
           .lineLimit(2, reservesSpace: true)
           .accessibilityIdentifier("status")
-        if view.ending == nil { actions(view) } else { export(view) }
-        if !view.notation.isEmpty {
-          Text(moveList(view.notation))
-            .font(.callout.monospaced())
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityIdentifier("moves")
-        }
-      }
-      .padding()
+        if view.ending == nil { actions(view) }
+        if !view.notation.isEmpty { MoveList(moves: view.notation) }
+    }
+    .toolbar {
+      if view.ending != nil { ToolbarItem(placement: .topBarTrailing) { share(view) } }
     }
     .sensoryFeedback(.impact, trigger: view.notation.count)
     .onChange(of: view.notation) { _, notation in
@@ -125,7 +120,7 @@ struct ChessView: View {
       HStack {
         Text("\(opponent) offers a draw.")
         Button("Accept draw") { match.play(.acceptDraw) }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.gameProminent)
       }
       Text("Make a move to decline.")
         .font(.footnote)
@@ -135,11 +130,11 @@ struct ChessView: View {
         .disabled(!view.canOfferDraw)
       Button("Resign", role: .destructive) { isResigning = true }
     }
-    .buttonStyle(.bordered)
+    .buttonStyle(.game)
     .disabled(match.isMovePending)
   }
 
-  private func export(_ view: ChessRules.PlayerView) -> some View {
+  private func share(_ view: ChessRules.PlayerView) -> some View {
     let pgn = Notation.pgn(
       moves: view.notation, outcome: match.outcome, white: view.white,
       whiteName: view.white == match.me ? myName : opponent,
@@ -148,7 +143,9 @@ struct ChessView: View {
         Date.VerbatimFormatStyle(
           format: "\(year: .defaultDigits).\(month: .twoDigits).\(day: .twoDigits)",
           timeZone: .current, calendar: Calendar(identifier: .gregorian))))
-    return ShareLink("Share the game (PGN)", item: pgn)
+    return ShareLink(item: pgn) {
+      Label("Share the game", systemImage: "square.and.arrow.up")
+    }
   }
 
   private func status(_ view: ChessRules.PlayerView) -> String {
@@ -169,7 +166,44 @@ struct ChessView: View {
     return view.isCheck ? "Check! \(turn)" : turn
   }
 
-  private func moveList(_ moves: [String]) -> String {
+}
+
+/// The moves so far, hidden until the player asks for them.
+private struct MoveList: View {
+  let moves: [String]
+  @State private var isOpen = false
+
+  var body: some View {
+    VStack(spacing: 8) {
+      Button {
+        withAnimation(.snappy) { isOpen.toggle() }
+      } label: {
+        HStack(spacing: 6) {
+          Text("Moves")
+          Image(systemName: "chevron.down")
+            .rotationEffect(.degrees(isOpen ? 180 : 0))
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(.palette(.secondaryText))
+        .frame(minWidth: 88, minHeight: 44)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("Moves")
+      .accessibilityValue(isOpen ? "shown" : "hidden")
+      .accessibilityIdentifier("toggle-moves")
+      if isOpen {
+        Text(text)
+          .font(.callout.monospaced())
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .panel()
+          .accessibilityIdentifier("moves")
+      }
+    }
+    .padding(.horizontal, Spacing.text)
+  }
+
+  private var text: String {
     moves.enumerated()
       .map { $0.isMultiple(of: 2) ? "\($0 / 2 + 1). \($1)" : $1 }
       .joined(separator: " ")
@@ -193,51 +227,36 @@ private struct PlayerBar: View {
         Text(time.formatted(.time(pattern: .minuteSecond)))
           .font(.title3.monospacedDigit())
           .fontWeight(isActive ? .bold : .regular)
-          .foregroundStyle(time < .seconds(30) ? Color.red : .primary)
+          .foregroundStyle(.palette(time < .seconds(30) ? .warning : .text))
       }
     }
+    .padding(.horizontal, Spacing.text)
     .accessibilityElement(children: .combine)
   }
 }
 
-/// White pieces are white with a dark outline; black pieces are solid.
-private struct PieceView: View {
+/// White pieces have a dark outline, and black ones light details.
+struct PieceView: View {
   let piece: Piece
 
   var body: some View {
+    let isWhite = piece.side == .white
     GeometryReader { proxy in
-      let size = proxy.size.width
-      let symbol = Text(verbatim: piece.kind.symbol).font(.system(size: size * 0.95))
+      let line = min(proxy.size.width, proxy.size.height) * 0.024
       ZStack {
-        if piece.side == .white {
-          ForEach(0..<8, id: \.self) { step in
-            let angle = Double(step) * .pi / 4
-            symbol.foregroundStyle(.black)
-              .offset(x: cos(angle) * size * 0.025, y: sin(angle) * size * 0.025)
-          }
-        }
-        symbol.foregroundStyle(piece.side == .white ? Color.white : .black)
+        ChessPieceShape(kind: piece.kind).fill(.palette(isWhite ? .whitePiece : .blackPiece))
+        ChessPieceShape(kind: piece.kind)
+          .stroke(.palette(.blackPiece), style: StrokeStyle(lineWidth: line, lineJoin: .round))
+        ChessPieceShape.Details(kind: piece.kind)
+          .stroke(
+            isWhite ? Color(.blackPiece) : Color(white: 0.75),
+            style: StrokeStyle(lineWidth: line, lineCap: .round))
       }
-      .frame(width: size, height: size)
     }
   }
 }
 
 extension Kind {
-  /// The solid chess symbol. The last character stops iOS from showing the pawn as an emoji.
-  fileprivate var symbol: String {
-    let symbol =
-      switch self {
-      case .pawn: "♟"
-      case .knight: "♞"
-      case .bishop: "♝"
-      case .rook: "♜"
-      case .queen: "♛"
-      case .king: "♚"
-      }
-    return symbol + "\u{FE0E}"
-  }
-
   var title: String { rawValue.capitalized }
 }
 

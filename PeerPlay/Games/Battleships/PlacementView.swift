@@ -11,28 +11,24 @@ struct PlacementView: View {
   @GestureState private var dragStarts: [Int: Cell] = [:]
 
   var body: some View {
-    ScrollView {
-      VStack(spacing: 16) {
+    GamePage {
         Text("Drag ships to move them. Tap to turn them.")
           .font(.headline)
+          .multilineTextAlignment(.center)
+          .padding(.horizontal, Spacing.text)
         board
         if !Fleet.isValid(ships) {
           Label("Ships can’t overlap", systemImage: "exclamationmark.triangle")
-            .foregroundStyle(.red)
+            .foregroundStyle(.palette(.warning))
         }
         HStack {
           Button("Shuffle") { ships = Self.shuffled() }
-            .buttonStyle(.bordered)
+            .buttonStyle(.game)
           Button("Ready") { onReady(ships) }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.gameProminent)
             .disabled(!Fleet.isValid(ships) || isPending)
         }
-        .controlSize(.large)
-      }
-      .padding()
     }
-    // Otherwise a drag near the edge scrolls instead of moving the ship.
-    .scrollBounceBehavior(.basedOnSize)
   }
 
   private var board: some View {
@@ -46,18 +42,17 @@ struct PlacementView: View {
           }
         }
       }
+      .padding(.horizontal, Spacing.board)
+      .playArea()
   }
 
   private func shipView(_ index: Int, cellSize: CGFloat) -> some View {
     let ship = ships[index]
-    let long = cellSize * CGFloat(ship.length)
-    return RoundedRectangle(cornerRadius: cellSize / 3)
-      .fill(overlaps(index) ? Color.red : .gray)
-      .strokeBorder(Color.primary, lineWidth: 1)
-      .padding(2)
-      .frame(
-        width: ship.isVertical ? cellSize : long, height: ship.isVertical ? long : cellSize
-      )
+    return ShipView(
+      length: ship.length, isVertical: ship.isVertical, cellSize: cellSize,
+      hull: overlaps(index) ? Color(.hit) : .shipHull
+    )
+      .contentShape(.rect)
       .offset(x: CGFloat(ship.origin.x) * cellSize, y: CGFloat(ship.origin.y) * cellSize)
       .onTapGesture { turn(index) }
       .gesture(

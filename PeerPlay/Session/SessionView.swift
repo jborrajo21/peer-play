@@ -17,14 +17,16 @@ struct SessionView: View {
           LobbyView(app: app, session: session)
         }
       }
-    }
-    #if DEBUG
-      .safeAreaInset(edge: .bottom) {
-        if let loopback = app.loopback {
-          Button("Drop connection", action: loopback.drop).font(.caption)
+      #if DEBUG
+        .toolbar {
+          if let loopback = app.loopback {
+            ToolbarItem(placement: .topBarTrailing) {
+              Button("Drop connection", systemImage: "wifi.slash", action: loopback.drop)
+            }
+          }
         }
-      }
-    #endif
+      #endif
+    }
     .overlay {
       if session.status == .waiting { WaitingView(app: app, session: session) }
     }
@@ -82,11 +84,11 @@ private struct WaitingView: View {
           .multilineTextAlignment(.center)
       }
       Button("Leave", role: .destructive) { isLeaving = true }
-        .buttonStyle(.bordered)
+        .buttonStyle(.game)
     }
     .padding(32)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(.background)
+    .background(.palette(.background))
     .accessibilityAddTraits(.isModal)
     .confirmationDialog("Leave this session?", isPresented: $isLeaving, titleVisibility: .visible) {
       Button("Leave", role: .destructive, action: app.closeSession)
@@ -170,6 +172,38 @@ struct GameList: View {
 
   /// An empty value would also silence the title for VoiceOver.
   @ViewBuilder private func row(_ game: Game, _ value: String?) -> some View {
-    if let value { LabeledContent(game.title, value: value) } else { Text(game.title) }
+    if let value {
+      LabeledContent {
+        Text(value)
+      } label: {
+        title(game)
+      }
+    } else {
+      title(game)
+    }
+  }
+
+  private func title(_ game: Game) -> some View {
+    Label {
+      Text(game.title)
+    } icon: {
+      Image(systemName: game.symbolName).accessibilityHidden(true)
+    }
+  }
+}
+
+extension Game {
+  var symbolName: String {
+    switch self {
+    case .battleships: "ferry.fill"
+    case .checkers: "circle.grid.2x2.fill"
+    case .chess: "crown.fill"
+    case .liarsDice: "die.face.5.fill"
+    case .crazyEights: "8.circle.fill"
+    case .poker: "suit.spade.fill"
+    case .airHockey: "circle.circle.fill"
+    case .tiltMaze: "gyroscope"
+    case .reactor: "atom"
+    }
   }
 }

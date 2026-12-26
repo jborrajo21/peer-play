@@ -14,6 +14,8 @@ struct RootView: View {
         MenuView(app: app)
       }
     }
+    .tint(Color(.accent))
+    .fontDesign(.rounded)
     .onChange(of: app.keepsScreenOn, initial: true) { _, keepsScreenOn in
       UIApplication.shared.isIdleTimerDisabled = keepsScreenOn
     }

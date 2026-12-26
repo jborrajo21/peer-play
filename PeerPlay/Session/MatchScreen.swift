@@ -18,6 +18,8 @@ struct MatchScreen<Content: View>: View {
   var body: some View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .foregroundStyle(.palette(.text), .palette(.secondaryText))
+      .background(Color(.background).ignoresSafeArea())
       .safeAreaInset(edge: .bottom) {
         if let outcome = match.outcome { result(outcome) }
       }
@@ -70,10 +72,10 @@ struct MatchScreen<Content: View>: View {
 
   @ViewBuilder private var buttons: some View {
     Button("Menu", action: session.quitMatch)
-      .buttonStyle(.bordered)
+      .buttonStyle(.game)
       .fixedSize(horizontal: true, vertical: false)
     Button("Play again", action: session.rematch)
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.gameProminent)
       .fixedSize(horizontal: true, vertical: false)
   }
 
