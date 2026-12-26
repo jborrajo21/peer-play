@@ -14,6 +14,8 @@ struct CheckersView: View {
         VStack(spacing: 16) {
           Text(status(view))
             .font(.headline)
+            // Otherwise the board moves under the player's finger when the text changes.
+            .lineLimit(2, reservesSpace: true)
             .accessibilityIdentifier("status")
           board(view)
           counts(view)
@@ -33,26 +35,50 @@ struct CheckersView: View {
   }
 
   private func board(_ view: CheckersRules.PlayerView) -> some View {
-    let canMove = view.turn == match.me && !match.isMovePending
-    let paths = canMove ? view.legalMoves.map(\.path) : []
+    let paths = canMove(view) ? view.legalMoves.map(\.path) : []
+    let shown = preview(view)
     return BoardView(
       layout: BoardLayout(isFlipped: match.me == .guest),
       selected: selection.path.last,
       targets: selection.targets(in: paths),
       lastMove: Set(view.lastMove),
-      describe: { view[$0].map(describe) },
+      hints: canMove(view) && mustCapture(view) ? Set(paths.compactMap(\.first)) : [],
+      describe: { shown[$0].map(describe) },
       onTap: { square in
         if let path = selection.tap(square, legalPaths: paths) {
           match.play(CheckersRules.Move(path: path))
+        } else if selection.path.count > 1 {
+          AccessibilityNotification.Announcement("\(square.name). Keep jumping").post()
         }
       },
       piece: { square in
-        if let piece = view[square] { CheckerPiece(piece: piece) }
+        if let piece = shown[square] { CheckerPiece(piece: piece) }
       })
   }
 
+  private func canMove(_ view: CheckersRules.PlayerView) -> Bool {
+    view.turn == match.me && !match.isMovePending
+  }
+
+  private func mustCapture(_ view: CheckersRules.PlayerView) -> Bool {
+    view.legalMoves.contains { move in
+      zip(move.path, move.path.dropFirst()).contains { abs($0.row - $1.row) == 2 }
+    }
+  }
+
+  /// The board with the jumps chosen so far already made.
+  private func preview(_ view: CheckersRules.PlayerView) -> Board<CheckersRules.Piece> {
+    var board = view.board
+    for (from, to) in zip(selection.path, selection.path.dropFirst()) {
+      board[to] = board[from]
+      board[from] = nil
+      board[Square(row: (from.row + to.row) / 2, column: (from.column + to.column) / 2)] = nil
+    }
+    return board
+  }
+
   private func counts(_ view: CheckersRules.PlayerView) -> some View {
-    let pieces = view.board.compactMap { $0 }
+    let pieces = view.board.pieces
     let mine = pieces.filter { $0.owner == match.me }.count
     return Text("You have \(mine), \(opponent) has \(pieces.count - mine)")
       .foregroundStyle(.secondary)
@@ -60,12 +86,9 @@ struct CheckersView: View {
 
   private func status(_ view: CheckersRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
-    guard view.turn == match.me else { return "\(opponent)’s turn" }
+    guard canMove(view) else { return "\(opponent)’s turn" }
     if selection.path.count > 1 { return "Keep jumping" }
-    let mustCapture = view.legalMoves.contains { move in
-      zip(move.path, move.path.dropFirst()).contains { abs($0.row - $1.row) == 2 }
-    }
-    return mustCapture ? "Your turn. You must capture" : "Your turn"
+    return mustCapture(view) ? "Your turn. You must capture" : "Your turn"
   }
 
   private func announcement(_ view: CheckersRules.PlayerView) -> String {

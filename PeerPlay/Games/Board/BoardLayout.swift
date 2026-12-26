@@ -40,11 +40,3 @@ struct PathSelection: Equatable {
     return nil
   }
 }
-
-extension Square {
-  /// Like "c3", counted from the bottom left of the player on row 0.
-  var name: String {
-    let letter = Unicode.Scalar(UInt8(ascii: "a") + UInt8(clamping: column))
-    return "\(Character(letter))\(row + 1)"
-  }
-}

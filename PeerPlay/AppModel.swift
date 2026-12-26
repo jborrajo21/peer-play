@@ -93,7 +93,7 @@ final class AppModel {
     func startLoopback() {
       let loopback = Loopback(me: me, games: games)
       self.loopback = loopback
-      session = loopback.host
+      session = loopback.mine
       loopback.start()
     }
   #endif
