@@ -124,11 +124,11 @@ The host picks the first player at random for the first match, and the other pla
 
 **Goal:** an app that launches, two packages, and a validator that runs all of it.
 
-- [ ] S0-01 [gate] The project, both packages and all test targets exist, build without warnings and pass formatting
-- [ ] S0-02 [gate] The built Info.plist has NSLocalNetworkUsageDescription, and NSBonjourServices contains _duogames._tcp
-- [ ] S0-03 [auto] UI test: the app launches to a menu listing all nine games, each marked unavailable
-- [ ] S0-04 [auto] SplitMix64 with seed 0 gives E220A8397B1DCDAF, 6E789E6AA1B965F4, 06C45D188009454F as its first outputs
-- [ ] S0-05 [auto] A seeded shuffle of 52 items matches a golden value and contains every item once
+- [x] S0-01 [gate] The project, both packages and all test targets exist, build without warnings and pass formatting
+- [x] S0-02 [gate] The built Info.plist has NSLocalNetworkUsageDescription, and NSBonjourServices contains _duogames._tcp
+- [x] S0-03 [auto] UI test: the app launches to a menu listing all nine games, each marked unavailable
+- [x] S0-04 [auto] SplitMix64 with seed 0 gives E220A8397B1DCDAF, 6E789E6AA1B965F4, 06C45D188009454F as its first outputs
+- [x] S0-05 [auto] A seeded shuffle of 52 items matches a golden value and contains every item once
 
 ## Stage 1: Connection and pairing
 
