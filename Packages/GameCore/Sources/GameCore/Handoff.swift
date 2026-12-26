@@ -29,6 +29,10 @@ public struct Handoff: Codable, Equatable, Sendable {
   public var mirrored: Handoff { Handoff(id: id, x: 1 - x, vx: -vx, vy: -vy) }
 }
 
+public enum HandoffError: Error {
+  case missing
+}
+
 /// Numbers the handoffs of both phones in one sequence, so that each counts exactly once.
 public struct HandoffLedger: Equatable, Sendable {
   private var last = 0
@@ -45,7 +49,11 @@ public struct HandoffLedger: Equatable, Sendable {
   }
 
   /// Whether this is the next handoff, and not a copy or an old one.
-  public mutating func accept(_ handoff: Handoff) -> Bool {
+  ///
+  /// Throws if handoffs are missing. Ignoring that would leave neither phone with the puck, but
+  /// after an error the phones connect again and start a new round.
+  public mutating func accept(_ handoff: Handoff) throws -> Bool {
+    guard handoff.id <= last &+ 1 else { throw HandoffError.missing }
     guard handoff.id == last &+ 1 else { return false }
     last = handoff.id
     return true

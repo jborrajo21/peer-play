@@ -58,7 +58,7 @@ public final class AirHockeyMatch: AnyMatch {
   /// A saved match on the host.
   init(saved: SavedMatch, state: Data, channel: MatchChannel) throws {
     (id, firstPlayer, me, self.channel) = (saved.id, saved.firstPlayer, .host, channel)
-    round = try JSONDecoder().decode(Round.self, from: state)
+    round = try Self.checked(JSONDecoder().decode(Round.self, from: state))
     (score, outcome) = (round.score, round.outcome)
   }
 
@@ -101,7 +101,7 @@ public final class AirHockeyMatch: AnyMatch {
     guard kind == .event else { throw PeerError.malformedMessage }
     switch (try JSONDecoder().decode(Message.self, from: payload), me) {
     case (.puck(let handoff), _):
-      guard outcome == nil, table.puck == nil, ledger.accept(handoff) else { return }
+      guard outcome == nil, table.puck == nil, try ledger.accept(handoff) else { return }
       crossings += 1
       table.receive(handoff.mirrored)
     case (.goal(let number), .host):
@@ -109,10 +109,19 @@ public final class AirHockeyMatch: AnyMatch {
       guard number == round.number, table.puck == nil, outcome == nil else { return }
       scoreGoal(for: .host)
     case (.round(let next), .guest):
-      round = next
+      round = try Self.checked(next)
       begin()
     default: throw PeerError.malformedMessage
     }
+  }
+
+  /// Refuses numbers that no match reaches, which could overflow later.
+  private static func checked(_ round: Round) throws -> Round {
+    let goals = Player.allCases.compactMap { round.score[$0] }
+    guard (0...1_000_000).contains(round.number), goals.count == 2,
+      goals.allSatisfy((0...goalsToWin).contains), goals != [goalsToWin, goalsToWin]
+    else { throw PeerError.malformedMessage }
+    return round
   }
 
   private func scoreGoal(for player: Player) {
