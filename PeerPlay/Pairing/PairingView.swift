@@ -21,8 +21,22 @@ struct PairingView: View {
     .task { await model.watchWiFi() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { model.appBecameActive() }
+      if phase == .background { model.appEnteredBackground() }
     }
-    .onDisappear { model.cancel() }
+    .onChange(of: model.isPairing) { _, isPairing in
+      UIApplication.shared.isIdleTimerDisabled = isPairing
+    }
+    .onChange(of: model.phase) { _, phase in
+      switch phase {
+      case .connected: AccessibilityNotification.Announcement("Connected").post()
+      case .failed(let error): AccessibilityNotification.Announcement(error.title).post()
+      default: break
+      }
+    }
+    .onDisappear {
+      model.cancel()
+      UIApplication.shared.isIdleTimerDisabled = false
+    }
     .alert("Enter the code", isPresented: isEnteringCode, presenting: chosenHost) { host in
       TextField("6 digits", text: $typedCode)
         .keyboardType(.numberPad)
@@ -45,7 +59,9 @@ struct PairingView: View {
     case .choosing: choices
     case .hosting(let code): hosting(code)
     case .browsing(let hosts): browsing(hosts)
-    case .connecting: ProgressView("Connecting…")
+    case .connecting:
+      ProgressView("Connecting…")
+      Button("Cancel", role: .cancel, action: model.cancel)
     case .connected: connected
     case .failed(let error): failure(error)
     }

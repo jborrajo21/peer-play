@@ -21,6 +21,7 @@ public actor PeerLink {
   private var isReady = false
   private var isClosed = false
   private var reader: Task<Void, Never>?
+  private var deadline: Task<Void, any Error>?
   private var pongs: AsyncStream<Int>.Continuation?
 
   public init(
@@ -34,12 +35,17 @@ public actor PeerLink {
   }
 
   /// Says hello and starts reading. `hello` is passed to the other phone's `ready` event.
-  public func start(hello: Data = Data()) throws {
+  /// The other phone must answer within `timeout`.
+  public func start(hello: Data = Data(), timeout: Duration = .seconds(10)) throws {
     guard reader == nil else { return }
     try send(.hello, payload: hello)
     let events = transport.events
     reader = Task {
       for await event in events { handle(event) }
+    }
+    deadline = Task {
+      try await Task.sleep(for: timeout)
+      if !isReady { finish(with: .timedOut) }
     }
   }
 
@@ -80,6 +86,7 @@ public actor PeerLink {
     guard isReady else {
       guard envelope.kind == .hello else { throw PeerError.malformedMessage }
       isReady = true
+      deadline?.cancel()
       continuation.yield(.ready(envelope))
       return
     }
@@ -95,6 +102,7 @@ public actor PeerLink {
   private func finish(with error: PeerError?) {
     guard !isClosed else { return }
     isClosed = true
+    deadline?.cancel()
     transport.close()
     pongs?.finish()
     continuation.yield(.closed(error))

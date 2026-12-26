@@ -21,6 +21,7 @@ public final class PeerHost: Sendable {
   private let queue = DispatchQueue(label: "PeerHost")
 
   var parameters: NWParameters { listener.parameters }
+  var port: NWEndpoint.Port? { listener.port }
 
   public init(code: PairingCode, reach: Reach) throws {
     let parameters = PeerParameters.secured(by: code)
@@ -38,7 +39,10 @@ public final class PeerHost: Sendable {
     listener.stateUpdateHandler = { [continuation, listener] state in
       switch state {
       case .ready: continuation.yield(.ready(port: listener.port?.rawValue ?? 0))
-      case .waiting(let error), .failed(let error):
+      case .waiting(let error):
+        // Anything else may pass, for example while the network changes.
+        if PeerError(error) == .permissionDenied { continuation.yield(.failed(.permissionDenied)) }
+      case .failed(let error):
         continuation.yield(.failed(PeerError(error)))
       case .cancelled: continuation.finish()
       default: break

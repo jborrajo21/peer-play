@@ -28,7 +28,7 @@ public enum PeerConnector {
       case .waiting(let error):
         if connection.currentPath?.unsatisfiedReason == .localNetworkDenied {
           result.continuation.finish(throwing: PeerError.permissionDenied)
-        } else if case .tls = error {
+        } else if PeerError(error) == .wrongCode {
           result.continuation.finish(throwing: PeerError.wrongCode)
         }
       // Otherwise the other phone may still be waking up, so wait for the timeout.

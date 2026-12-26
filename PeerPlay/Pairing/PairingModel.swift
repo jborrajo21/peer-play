@@ -21,16 +21,20 @@ final class PairingModel {
   private(set) var isMeasuring = false
 
   private var retry: (() -> Void)?
+  private var isSuspended = false
   private var host: PeerHost?
   private var browser: PeerBrowser?
   private var link: PeerLink?
   private var work: Task<Void, Never>?
 
   func startHosting() {
+    host(with: .random())
+  }
+
+  private func host(with code: PairingCode) {
     reset()
-    retry = { [weak self] in self?.startHosting() }
+    retry = { [weak self] in self?.host(with: code) }
     guard !simulateDenial() else { return }
-    let code = PairingCode.random()
     phase = .hosting(code)
     do {
       let host = try PeerHost(code: code, reach: .nearby(name: UIDevice.current.name))
@@ -65,6 +69,7 @@ final class PairingModel {
       for await event in browser.events {
         guard let self, !Task.isCancelled else { return }
         switch event {
+        case .ready: if case .failed = phase { phase = .browsing([]) }
         case .found(let hosts): phase = .browsing(hosts)
         case .failed(let error): phase = .failed(error)
         }
@@ -73,7 +78,11 @@ final class PairingModel {
   }
 
   func join(_ host: NearbyHost, code: PairingCode) {
+    // Browsing goes on until connected, which keeps peer-to-peer Wi-Fi awake.
+    let browser = browser
+    self.browser = nil
     reset()
+    self.browser = browser
     retry = { [weak self] in self?.startBrowsing() }
     phase = .connecting
     work = Task { [weak self] in
@@ -96,9 +105,29 @@ final class PairingModel {
     retry?()
   }
 
-  /// Permission may have been granted in Settings while the app was in the background.
+  var isPairing: Bool {
+    switch phase {
+    case .hosting, .browsing, .connecting: true
+    case .choosing, .connected, .failed: false
+    }
+  }
+
+  /// iOS breaks listeners and browsers when it suspends the app, so stop them first.
+  func appEnteredBackground() {
+    switch phase {
+    case .hosting, .browsing:
+      isSuspended = true
+      work?.cancel()
+      host?.stop()
+      browser?.stop()
+    default: break
+    }
+  }
+
+  /// Carries on where `appEnteredBackground` stopped, with the same code. Also tries again
+  /// after a refusal, because the player may have come back from Settings.
   func appBecameActive() {
-    if phase == .failed(.permissionDenied) { tryAgain() }
+    if isSuspended || phase == .failed(.permissionDenied) { tryAgain() }
   }
 
   func watchWiFi() async {
@@ -113,8 +142,11 @@ final class PairingModel {
     isMeasuring = true
     pingFailed = false
     pingReport = nil
-    do { pingReport = try await link.measurePings() } catch { pingFailed = true }
+    let report = try? await link.measurePings()
     isMeasuring = false
+    guard self.link === link else { return }
+    pingReport = report
+    pingFailed = report == nil
   }
 
   private func use(_ transport: NetworkTransport) async {
@@ -123,6 +155,7 @@ final class PairingModel {
       return
     }
     host?.stop()
+    browser?.stop()
     phase = .connecting
     let link = PeerLink(transport: transport, sessionID: UUID())
     self.link = link
@@ -144,6 +177,7 @@ final class PairingModel {
     if let link { Task { await link.close() } }
     (work, host, browser, link, retry, pingReport) = (nil, nil, nil, nil, nil, nil)
     pingFailed = false
+    isSuspended = false
   }
 
   private func simulateDenial() -> Bool {

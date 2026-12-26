@@ -8,6 +8,7 @@ public final class NetworkTransport: ByteTransport {
   private let continuation: AsyncStream<TransportEvent>.Continuation
   private let connection: NWConnection
   private let isFinished = OSAllocatedUnfairLock(initialState: false)
+  private let isClosing = OSAllocatedUnfairLock(initialState: false)
 
   /// Takes over a connection that is already in the ready state.
   init(ready connection: NWConnection) {
@@ -23,16 +24,26 @@ public final class NetworkTransport: ByteTransport {
     receive()
   }
 
+  /// A connection that nobody took must not leave the other phone waiting.
+  deinit {
+    if !isClosing.withLock({ $0 }) { connection.cancel() }
+  }
+
   public func send(_ data: Data) {
     connection.send(
       content: data,
       completion: .contentProcessed { [weak self] error in
-        if let error { self?.finish(with: PeerError(error)) }
+        guard let self, let error else { return }
+        // The other phone may have said goodbye first. Leave time to read it.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1) { [weak self] in
+          self?.finish(with: PeerError(error))
+        }
       })
   }
 
   public func close() {
     let connection = connection
+    isClosing.withLock { $0 = true }
     connection.send(
       content: nil, contentContext: .finalMessage, isComplete: true,
       completion: .contentProcessed { _ in connection.cancel() })

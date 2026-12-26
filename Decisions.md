@@ -37,3 +37,4 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Encryption | TLS 1.2 with a pre-shared key | Network framework supports shared keys only through TLS 1.2 cipher suites |
 | Ping test | A "Test the connection" button on the connected screen | You need it to do check S1-13 |
 | Timeout | Joining gives up after 15 seconds | Matches the limit in S1-11 |
+| Validator | The disabled-test check scans only test folders | SwiftUI has an unrelated `.disabled` modifier |

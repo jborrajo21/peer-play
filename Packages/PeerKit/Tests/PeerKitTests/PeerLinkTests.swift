@@ -84,6 +84,14 @@ private func frame(_ body: String) -> Data {
     #expect(await allEvents(of: link) == [.closed(.malformedMessage)])
   }
 
+  @Test func aPhoneThatNeverSaysHelloTimesOut() async throws {
+    let (left, _right) = FakeTransport.pair()
+    let link = PeerLink(transport: left, sessionID: UUID())
+    try await link.start(timeout: .milliseconds(50))
+    #expect(await allEvents(of: link) == [.closed(.timedOut)])
+    _right.close()
+  }
+
   @Test func droppingTheConnectionIsReportedAsDisconnected() async throws {
     let (left, right) = FakeTransport.pair()
     let link = PeerLink(transport: left, sessionID: UUID())
