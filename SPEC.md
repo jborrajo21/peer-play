@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **5**
+Current stage: **6**
 
 ## 1. How this spec works
 
@@ -250,12 +250,12 @@ The host picks the first player at random for the first match, and the other pla
 - When a bid is called, the bidder is safe if the actual count is at least the bid. The loser removes one die and starts the next round.
 - Shake or tap to roll. Dice are covered unless held. Haptic on reveal.
 
-- [ ] S6-01 [auto] Every bid pair is accepted or rejected as the rule above says, checked exhaustively for 10 dice
-- [ ] S6-02 [auto] A bid that is exactly met, exceeded or missed costs the correct player a die
-- [ ] S6-03 [auto] Calling before any bid, bidding out of turn, and faces outside 1 to 6 are rejected
-- [ ] S6-04 [auto] A player with no dice loses, and 10,000 random seeded matches all finish
-- [ ] S6-05 [auto] Leak test: host dice affect the guest's view only once the round is revealed
-- [ ] S6-06 [auto] UI test: dice are hidden until held, and a match reaches elimination in loopback mode
+- [x] S6-01 [auto] Every bid pair is accepted or rejected as the rule above says, checked exhaustively for 10 dice
+- [x] S6-02 [auto] A bid that is exactly met, exceeded or missed costs the correct player a die
+- [x] S6-03 [auto] Calling before any bid, bidding out of turn, and faces outside 1 to 6 are rejected
+- [x] S6-04 [auto] A player with no dice loses, and 10,000 random seeded matches all finish
+- [x] S6-05 [auto] Leak test: host dice affect the guest's view only once the round is revealed
+- [x] S6-06 [auto] UI test: dice are hidden until held, and a match reaches elimination in loopback mode
 - [ ] S6-07 [device] Two people finish a match offline, and both phones vibrate on reveal
 
 ## Stage 7: Crazy Eights

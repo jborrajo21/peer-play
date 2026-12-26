@@ -3,6 +3,7 @@ import CheckersRules
 import ChessRules
 import Foundation
 import GameCore
+import LiarsDiceRules
 import Testing
 
 @testable import PeerKit
@@ -162,6 +163,20 @@ func playMatchAndRematch<Rules: GameRules>(
     #expect(match(guest)?.view?.turn == view.turn)
     #expect(match(guest)?.view?.clocks == view.clocks)
     #expect(match(guest)?.view?.board == view.board)
+  }
+
+  @Test func liarsDice() async throws {
+    let outcomes = try await playMatchAndRematch(
+      .liarsDice, LiarsDiceRules.self, dropAfter: 12
+    ) { view, me, generator in
+      if view.reveal != nil { return view.isReady ? nil : .nextRound }
+      guard view.turn == me else { return nil }
+      if let bid = view.bid, bid.count == view.totalDice || generator.next(below: 3) == 0 {
+        return .callLiar
+      }
+      return .bid(.init(count: (view.bid?.count ?? 0) + 1, face: generator.next(below: 6) + 1))
+    }
+    #expect(outcomes.count == 2)
   }
 
   @Test func checkers() async throws {

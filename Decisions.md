@@ -78,6 +78,13 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Lost connection | The clock stops once the loss is noticed, which can take about 8 seconds | Those seconds are not given back, so a player short of time should not lock their phone |
 | PGN | Shared through the share sheet after a game | Saves to Files or sends to any app |
 
+## Stage 6
+
+| Area | Decision | Why |
+|---|---|---|
+| Between rounds | Both players must roll before the next round starts | Gives both time to see the dice |
+| VoiceOver | An action reads your dice aloud | Holding the screen is awkward with VoiceOver. Use headphones |
+
 ## Stage 12 (planned)
 
 | Area | Decision | Why |
