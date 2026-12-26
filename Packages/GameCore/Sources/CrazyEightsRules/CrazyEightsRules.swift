@@ -4,7 +4,8 @@ public enum CrazyEightsRules: GameRules {
   static let handSize = 7
 
   public enum Action: Codable, Equatable, Sendable {
-    case played(Card), drew, passed
+    case played(Card)
+    case drew, passed
   }
 
   public struct State: Codable, Equatable, Sendable {
@@ -40,6 +41,8 @@ public enum CrazyEightsRules: GameRules {
     public let suit: Suit
     public let drawPileCount: Int
     public let turn: Player
+    /// Whether the player whose turn it is has drawn.
+    public let hasDrawn: Bool
     public let canDraw: Bool
     public let canPass: Bool
     /// The other player's latest action, or this player's.
@@ -98,7 +101,7 @@ public enum CrazyEightsRules: GameRules {
       myHand: state.hands[player] ?? [],
       opponentCardCount: state.hands[player.other]?.count ?? 0,
       topCard: state.discards.last ?? Card(.two, of: state.suit), suit: state.suit,
-      drawPileCount: state.drawPile.count, turn: state.turn,
+      drawPileCount: state.drawPile.count, turn: state.turn, hasDrawn: state.hasDrawn,
       canDraw: isActive && !state.hasDrawn && state.canDrawAny,
       canPass: isActive && canPass(in: state), lastAction: state.lastAction)
   }

@@ -1,0 +1,121 @@
+import CrazyEightsRules
+import GameCore
+import PeerKit
+import SwiftUI
+
+struct CrazyEightsView: View {
+  let match: Match<CrazyEightsRules>
+  let opponent: String
+  /// The eight being played, while its suit is chosen.
+  @State private var eight: Card?
+
+  var body: some View {
+    if let view = match.view {
+      ScrollView {
+        VStack(spacing: 20) {
+          Text(opponentText(view))
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("opponent-cards")
+          table(view)
+          VStack(spacing: 4) {
+            Text(status(view))
+              .font(.headline)
+              .accessibilityIdentifier("status")
+            Text(lastAction(view) ?? " ")
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+          .multilineTextAlignment(.center)
+          HStack {
+            Button("Draw a card") { match.play(.draw) }
+              .disabled(!view.canDraw || match.isMovePending)
+              .accessibilityIdentifier("draw")
+            Button("Pass") { match.play(.pass) }
+              .disabled(!view.canPass || match.isMovePending)
+              .accessibilityIdentifier("pass")
+          }
+          .buttonStyle(.bordered)
+          .controlSize(.large)
+          HandView(
+            cards: view.myHand,
+            isPlayable: { canPlay($0, in: view) },
+            onTap: { card in
+              if card.rank == .eight { eight = card } else { match.play(.play(card, suit: nil)) }
+            })
+        }
+        .padding()
+        .frame(maxWidth: .infinity)
+      }
+      .confirmationDialog(
+        "Choose the next suit", isPresented: isChoosingSuit, titleVisibility: .visible
+      ) {
+        ForEach(Suit.allCases, id: \.self) { suit in
+          Button(suit.name) {
+            if let eight { match.play(.play(eight, suit: suit)) }
+            eight = nil
+          }
+        }
+      }
+      .sensoryFeedback(.impact, trigger: view.topCard)
+      .onChange(of: view.turn) { _, turn in
+        eight = nil
+        guard turn == match.me, match.outcome == nil else { return }
+        let text = [lastAction(view), "Your turn"].compactMap { $0 }.joined(separator: ". ")
+        AccessibilityNotification.Announcement(text).post()
+      }
+    } else {
+      ProgressView()
+    }
+  }
+
+  private var isChoosingSuit: Binding<Bool> {
+    Binding(get: { eight != nil }, set: { if !$0 { eight = nil } })
+  }
+
+  private func table(_ view: CrazyEightsRules.PlayerView) -> some View {
+    HStack(alignment: .top, spacing: 24) {
+      VStack(spacing: 6) {
+        CardView(card: nil, width: 84)
+          .opacity(view.drawPileCount == 0 ? 0.25 : 1)
+        Text("\(view.drawPileCount) left")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+      .accessibilityElement()
+      .accessibilityLabel("Draw pile, \(view.drawPileCount) cards")
+      VStack(spacing: 6) {
+        CardView(card: view.topCard, width: 84)
+        // Always shown, because after an eight the card does not tell.
+        Label("Follow \(view.suit.name)", systemImage: view.suit.symbolName)
+          .font(.footnote.bold())
+      }
+      .accessibilityElement()
+      .accessibilityLabel("Top card \(view.topCard.name). Follow \(view.suit.name)")
+      .accessibilityIdentifier("top-card")
+    }
+  }
+
+  private func canPlay(_ card: Card, in view: CrazyEightsRules.PlayerView) -> Bool {
+    view.turn == match.me && !match.isMovePending && match.outcome == nil
+      && CrazyEightsRules.isPlayable(card, on: view.topCard, suit: view.suit)
+  }
+
+  private func opponentText(_ view: CrazyEightsRules.PlayerView) -> String {
+    "\(opponent) has \(view.opponentCardCount) \(view.opponentCardCount == 1 ? "card" : "cards")"
+  }
+
+  private func status(_ view: CrazyEightsRules.PlayerView) -> String {
+    if match.outcome != nil { return "Game over" }
+    return view.turn == match.me && !match.isMovePending ? "Your turn" : "\(opponent)’s turn"
+  }
+
+  /// What the other player just did.
+  private func lastAction(_ view: CrazyEightsRules.PlayerView) -> String? {
+    guard view.turn == match.me, !view.hasDrawn else { return nil }
+    switch view.lastAction {
+    case .played(let card): return "\(opponent) played the \(card.name)"
+    case .drew, .passed: return "\(opponent) passed"
+    case nil: return nil
+    }
+  }
+}

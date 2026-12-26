@@ -2,6 +2,7 @@
   import BattleshipsRules
   import CheckersRules
   import ChessRules
+  import CrazyEightsRules
   import Foundation
   import GameCore
   import LiarsDiceRules
@@ -97,6 +98,7 @@
         play(match) { view, me in view.turn == me ? view.legalMoves.first : nil }
       case let match as Match<ChessRules>: play(match, chess)
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
+      case let match as Match<CrazyEightsRules>: play(match, crazyEights)
       default: break
       }
     }
@@ -133,6 +135,19 @@
       guard let bid = view.bid else { return .bid(.init(count: 1, face: 3)) }
       if bid.count * 2 > view.totalDice || bid.count == view.totalDice { return .callLiar }
       return .bid(.init(count: bid.count + 1, face: bid.face))
+    }
+
+    /// Plays the first card that fits, keeping eights for last.
+    private static func crazyEights(
+      _ view: CrazyEightsRules.PlayerView, _ me: Player
+    ) -> CrazyEightsRules.Move? {
+      guard view.turn == me else { return nil }
+      let playable = view.myHand.filter {
+        CrazyEightsRules.isPlayable($0, on: view.topCard, suit: view.suit)
+      }
+      if let card = playable.first(where: { $0.rank != .eight }) { return .play(card, suit: nil) }
+      if let eight = playable.first { return .play(eight, suit: .spades) }
+      return view.canDraw ? .draw : .pass
     }
 
     /// One ship per row from the left edge, then shots from the bottom right.

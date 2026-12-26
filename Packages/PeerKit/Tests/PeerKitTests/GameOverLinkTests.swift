@@ -1,6 +1,7 @@
 import BattleshipsRules
 import CheckersRules
 import ChessRules
+import CrazyEightsRules
 import Foundation
 import GameCore
 import LiarsDiceRules
@@ -175,6 +176,23 @@ func playMatchAndRematch<Rules: GameRules>(
         return .callLiar
       }
       return .bid(.init(count: (view.bid?.count ?? 0) + 1, face: generator.next(below: 6) + 1))
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test func crazyEights() async throws {
+    let outcomes = try await playMatchAndRematch(
+      .crazyEights, CrazyEightsRules.self, dropAfter: 12
+    ) { view, me, generator in
+      guard view.turn == me else { return nil }
+      let playable = view.myHand.filter {
+        CrazyEightsRules.isPlayable($0, on: view.topCard, suit: view.suit)
+      }
+      if let card = playable.first {
+        let suit = card.rank == .eight ? Suit.allCases[generator.next(below: 4)] : nil
+        return .play(card, suit: suit)
+      }
+      return view.canDraw ? .draw : .pass
     }
     #expect(outcomes.count == 2)
   }

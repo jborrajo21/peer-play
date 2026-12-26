@@ -1,6 +1,7 @@
 import BattleshipsRules
 import CheckersRules
 import ChessRules
+import CrazyEightsRules
 import Foundation
 import GameCore
 import LiarsDiceRules
@@ -121,5 +122,6 @@ enum GameCatalog {
     GameDefinition(.checkers, rules: CheckersRules.self),
     GameDefinition(.chess, rules: ChessRules.self),
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
+    GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
   ]
 }
