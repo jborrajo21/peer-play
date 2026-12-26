@@ -85,6 +85,14 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Between rounds | Both players must roll before the next round starts | Gives both time to see the dice |
 | VoiceOver | An action reads your dice aloud | Holding the screen is awkward with VoiceOver. Use headphones |
 
+## Stage 7
+
+| Area | Decision | Why |
+|---|---|---|
+| Drawing | Allowed even when a card could be played | The spec only limits it to one card per turn |
+| Hand | Cards lie in sorted rows, not a fan | Every card stays readable and easy to tap, even with many cards |
+| Suit to follow | Always written under the top card | After an eight, the card itself does not show it |
+
 ## Stage 12 (planned)
 
 | Area | Decision | Why |

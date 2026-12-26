@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **6**
+Current stage: **7**
 
 ## 1. How this spec works
 
@@ -267,12 +267,12 @@ The host picks the first player at random for the first match, and the other pla
 - An empty draw pile is refilled by shuffling the discards except the top one. If the first discard is an eight, it is reshuffled in.
 - Emptying your hand wins. If both players pass in a row with nothing to draw, the smaller hand wins; equal hands draw.
 
-- [ ] S7-01 [auto] Legality of every card against every top card and active suit matches the rule above
-- [ ] S7-02 [auto] An eight requires a chosen suit, and other cards reject one
-- [ ] S7-03 [auto] Refilling keeps the top discard in place, and drawing and passing follow the rules above
-- [ ] S7-04 [auto] 10,000 random seeded games finish, with all 52 cards present exactly once after every move
-- [ ] S7-05 [auto] Leak test: the guest sees the host's card count, but not the host's cards or the draw order
-- [ ] S7-06 [auto] UI test: finish a match that includes an eight and a draw in loopback mode
+- [x] S7-01 [auto] Legality of every card against every top card and active suit matches the rule above
+- [x] S7-02 [auto] An eight requires a chosen suit, and other cards reject one
+- [x] S7-03 [auto] Refilling keeps the top discard in place, and drawing and passing follow the rules above
+- [x] S7-04 [auto] 10,000 random seeded games finish, with all 52 cards present exactly once after every move
+- [x] S7-05 [auto] Leak test: the guest sees the host's card count, but not the host's cards or the draw order
+- [x] S7-06 [auto] UI test: finish a match that includes an eight and a draw in loopback mode
 - [ ] S7-07 [device] Two people finish a match offline
 
 ## Stage 8: Poker
