@@ -23,6 +23,8 @@ struct CheckersView: View {
       .sensoryFeedback(.impact, trigger: view.lastMove)
       .onChange(of: view) { _, view in
         selection = PathSelection()
+        // The result screen announces the end.
+        guard match.outcome == nil else { return }
         AccessibilityNotification.Announcement(announcement(view)).post()
       }
     } else {
