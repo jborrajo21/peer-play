@@ -2,7 +2,7 @@
 
 Nine two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **9**
+Current stage: **10**
 
 ## 1. How this spec works
 
@@ -323,12 +323,12 @@ The host picks the first player at random for the first match, and the other pla
 - Tilt uses Core Motion gravity, relative to how the phone is held at the start.
 - Both mazes come from one seed and a generator version. Nothing here is secret.
 
-- [ ] S10-01 [auto] 1,000 seeds all give levels that a solver completes, respecting key order
-- [ ] S10-02 [auto] In every one of those levels the marble must cross between phones at least twice and collect at least one key on each
-- [ ] S10-03 [auto] Fixed seeds match stored golden levels
-- [ ] S10-04 [auto] After calibrating at any pitch from 0 to 80 degrees, holding still gives no movement, and a 10 degree tilt moves the marble the right way
-- [ ] S10-05 [auto] A disconnect returns the marble to its last crossing point and keeps the collected keys
-- [ ] S10-06 [auto] The marble never passes through a wall in 10,000 seeded steps at maximum tilt
+- [x] S10-01 [auto] 1,000 seeds all give levels that a solver completes, respecting key order
+- [x] S10-02 [auto] In every one of those levels the marble must cross between phones at least twice and collect at least one key on each
+- [x] S10-03 [auto] Fixed seeds match stored golden levels
+- [x] S10-04 [auto] After calibrating at any pitch from 0 to 80 degrees, holding still gives no movement, and a 10 degree tilt moves the marble the right way
+- [x] S10-05 [auto] A disconnect returns the marble to its last crossing point and keeps the collected keys
+- [x] S10-06 [auto] The marble never passes through a wall in 10,000 seeded steps at maximum tilt
 - [ ] S10-07 [device] Two people finish three levels offline, at least one sitting and one standing
 
 ## Stage 11: Reactor
