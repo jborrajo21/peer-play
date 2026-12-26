@@ -2,7 +2,7 @@
 import PackageDescription
 
 // One rules target per game, each depending only on GameCore.
-let games = ["Battleships", "Checkers", "Chess", "LiarsDice", "CrazyEights"]
+let games = ["Battleships", "Checkers", "Chess", "LiarsDice", "CrazyEights", "Poker"]
 
 let package = Package(
   name: "GameCore",

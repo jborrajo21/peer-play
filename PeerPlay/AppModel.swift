@@ -7,6 +7,7 @@ import GameCore
 import LiarsDiceRules
 import Observation
 import PeerKit
+import PokerRules
 import UIKit
 
 @MainActor @Observable
@@ -123,5 +124,6 @@ enum GameCatalog {
     GameDefinition(.chess, rules: ChessRules.self),
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
+    GameDefinition(.poker, rules: PokerRules.self),
   ]
 }
