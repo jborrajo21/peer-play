@@ -105,6 +105,55 @@ private struct Table {
     }
   }
 
+  @Test("S10-05: a key found as the connection breaks still counts on both phones")
+  func aKeyIsNotLost() async throws {
+    for first in Player.allCases {
+      let table = try await Table(first: first)
+      let finder = table.matches.first { $0.me == first }!
+      let board = try #require(finder.board)
+      finder.board?.marble = .init(position: MarbleBoard.centre(of: board.half.key))
+      table.meeting.isBlocked = true
+      table.meeting.drop()
+      // The phone has not noticed yet, so the marble still rolls.
+      finder.advance(by: 1.0 / 60, acceleration: .zero)
+      #expect(finder.keys == [first])
+      table.meeting.isBlocked = false
+      try #require(await eventually { table.meeting.connections == 2 })
+      try await table.untilReady()
+      try #require(await eventually { table.matches.allSatisfy { $0.keys == [first] } })
+      #expect(table.matches.first { $0.me != first }!.board?.isGateOpen == true)
+    }
+  }
+
+  @Test("S10-05: nothing moves while disconnected, also when the marble was between the phones")
+  func breaksDuringAHandoff() async throws {
+    let table = try await Table(first: .host, delay: .milliseconds(20))
+    var breaks = 0
+    while breaks < 4, !table.isOver {
+      let sent = await eventually(within: .seconds(60)) {
+        table.play()
+        return table.marbles == 0 || table.isOver
+      }
+      try #require(sent)
+      if table.isOver { break }
+      table.meeting.isBlocked = true
+      table.meeting.drop()
+      try #require(await eventually { table.host.session.status == .waiting })
+      for _ in 0..<60 {
+        table.play()
+        await Task.yield()
+      }
+      #expect(table.marbles == 0 && table.matches.allSatisfy { !$0.hasMarble })
+      table.meeting.isBlocked = false
+      try await table.untilReady()
+      // The host noted its own crossing to the guest. It never heard of the guest's, whose
+      // marble starts again where it last arrived.
+      #expect(table.matches.first { $0.hasMarble }?.me == .guest)
+      breaks += 1
+    }
+    #expect(breaks == 4)
+  }
+
   private func drop(_ table: Table) async throws {
     let connections = table.meeting.connections
     table.meeting.drop()
