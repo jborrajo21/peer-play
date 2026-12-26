@@ -27,3 +27,4 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 |---|---|---|
 | Randomness | Our own shuffle and range code, not the Swift standard library's | The library's algorithms may differ between iOS versions, so two phones could disagree |
 | Bundle ID | `io.github.jborrajo21.PeerPlay` | Follows the public repo name; change it before first installing on a phone if you prefer another |
+| Signing | The team ID goes in `Config/Local.xcconfig`, which Git ignores | The repo is public. You need to create this file before installing on a phone |

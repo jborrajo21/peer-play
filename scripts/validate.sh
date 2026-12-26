@@ -96,9 +96,10 @@ if [ ${#SOURCES[@]} -gt 0 ] && [ -n "$(swift_files "${SOURCES[@]}" | head -1)" ]
 
   check_absent "no internet or deprecated networking APIs" \
     "$(scan 'URLSession|import (MultipeerConnectivity|WebKit|CFNetwork)' "${SOURCES[@]}")"
-  check_absent "no third-party packages" "$(scan '\.package\(url:' Packages)"
+  check_absent "no third-party packages" \
+    "$(scan '\.package\(url:' Packages; grep -n XCRemoteSwiftPackageReference "$APP.xcodeproj/project.pbxproj" 2>/dev/null)"
   check_absent "Network framework is used only in PeerKit" \
-    "$(scan 'import Network$' "${SOURCES[@]}" | grep -v '^Packages/PeerKit/')"
+    "$(scan 'import (struct |class |enum |protocol |func )?Network([^A-Za-z]|$)' "${SOURCES[@]}" | grep -v '^Packages/PeerKit/')"
   check_absent "no disabled, skipped or known-failing tests" \
     "$(scan '\.disabled\(|XCTSkip|withKnownIssue|XCTExpectFailure' "${SOURCES[@]}")"
 fi
@@ -164,9 +165,18 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
       | {version: (.key | split("iOS-")[1] | split("-") | map(tonumber)),
          phone: ([.value[] | select(.name | startswith("iPhone"))][0].udid)}
       | select(.phone)] | sort_by(.version) | last.phone // empty')
-  if ! xcodebuild -project "$APP.xcodeproj" -target "$APP" -showBuildSettings 2>/dev/null \
-    | grep -q ' SWIFT_TREAT_WARNINGS_AS_ERRORS = YES'; then
-    fail "app target must set SWIFT_TREAT_WARNINGS_AS_ERRORS = YES"
+  STRICT=yes
+  for target in "$APP" "${APP}Tests" "${APP}UITests"; do
+    for configuration in Debug Release; do
+      xcodebuild -project "$APP.xcodeproj" -target "$target" -configuration "$configuration" \
+        -showBuildSettings 2>/dev/null | grep -q ' SWIFT_TREAT_WARNINGS_AS_ERRORS = YES' \
+        || STRICT="$target $configuration"
+    done
+  done
+  if [ "$STRICT" = yes ]; then
+    pass "compiler warnings are errors in every target"
+  else
+    fail "SWIFT_TREAT_WARNINGS_AS_ERRORS must be YES in $STRICT"
   fi
   if [ -z "$SIMULATOR" ]; then
     fail "no iPhone simulator is installed (Xcode > Settings > Components)"
@@ -183,6 +193,8 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     DETAILS=$(errors_in "$LOG")
     fail "app: build or tests (log: $LOG)" "${DETAILS:-$(tail -15 "$LOG")}"
   fi
+
+  check_absent "no build system warnings" "$(grep -hE '^warning: |: warning: ' "$LOG" 2>/dev/null | sort -u)"
 
   if [ -f "$PLIST" ]; then
     if plutil -extract NSLocalNetworkUsageDescription raw "$PLIST" > /dev/null 2>&1 \
