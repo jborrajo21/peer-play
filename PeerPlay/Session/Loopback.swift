@@ -1,4 +1,5 @@
 #if DEBUG
+  import AirHockeyRules
   import BattleshipsRules
   import CheckersRules
   import ChessRules
@@ -64,7 +65,9 @@
               theirs.startMatch(of: gameToHost)
             }
           }
-          try? await Task.sleep(for: .milliseconds(200))
+          // Air hockey is the only game in which the scripted player moves all the time.
+          let isRealTime = theirs.match is AirHockeyMatch
+          try? await Task.sleep(for: .milliseconds(isRealTime ? 10 : 200))
         }
       }
     }
@@ -101,6 +104,7 @@
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)
       case let match as Match<PokerRules>: play(match, poker)
+      case let match as AirHockeyMatch: airHockey(match)
       default: break
       }
     }
@@ -157,6 +161,21 @@
       if view.result != nil { return view.isReady ? nil : .nextHand }
       guard view.turn == me else { return nil }
       return view.toCall > 0 ? .call : .check
+    }
+
+    /// Follows the puck and sends it back, a little slower than a person could.
+    private static func airHockey(_ match: AirHockeyMatch) {
+      var target = Vector(0.5, 1.2)
+      if let puck = match.table.puck?.position {
+        let paddle = match.table.paddle
+        let isBehind = paddle.y > puck.y + 0.1
+        target =
+          isBehind ? puck : Vector(puck.x + (puck.x < 0.5 ? 0.2 : -0.2), HockeyTable.depth)
+        // A target nearby keeps the paddle slow.
+        let way = target - paddle
+        target = paddle + way * min(1, 0.02 / max((way * way).sum().squareRoot(), 0.001))
+      }
+      match.advance(by: 0.01, paddleTo: target)
     }
 
     /// One ship per row from the left edge, then shots from the bottom right.

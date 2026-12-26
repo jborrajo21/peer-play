@@ -183,6 +183,14 @@ public struct GameDefinition {
   let restore: (SavedMatch, Data, MatchChannel) throws -> any AnyMatch
   let join: (UUID, Player, MatchChannel) -> any AnyMatch
 
+  init(
+    game: Game, start: @escaping (UUID, Player, UInt64, MatchChannel) -> any AnyMatch,
+    restore: @escaping (SavedMatch, Data, MatchChannel) throws -> any AnyMatch,
+    join: @escaping (UUID, Player, MatchChannel) -> any AnyMatch
+  ) {
+    (self.game, self.start, self.restore, self.join) = (game, start, restore, join)
+  }
+
   public init<Rules: GameRules>(_ game: Game, rules: Rules.Type) {
     self.game = game
     start = { id, first, seed, channel in

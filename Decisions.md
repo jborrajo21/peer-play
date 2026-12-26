@@ -103,8 +103,17 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | First hand | The player who goes first has the button | The button acts first before the flop |
 | Raising an all-in player | Not possible | Nobody could answer the raise |
 
+## Stage 9
+
+| Area | Decision | Why |
+|---|---|---|
+| Physics | Our own, not SpriteKit's, which only draws | The same on every run, so the no-tunnelling and one-puck rules can be proven by tests |
+| Start of a round | The puck rests against the centre line, on the side of the player who let in the last goal | The centre line is the gap between the phones, so the puck must start on one of them |
+| Table | Each half is one and a half times as long as it is wide | Fits the smallest supported iPhone at full width |
+
 ## Stage 12 (planned)
 
 | Area | Decision | Why |
 |---|---|---|
 | Chess pieces | Original artwork in the style of chess.com, not a copy | Their pieces are copyrighted, and this repo is public |
+| App icon | A play triangle across two halves, each in the other's colour | One game shared by two phones |
