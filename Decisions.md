@@ -120,6 +120,17 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Lost connection | The guest repeats which keys it has when it returns | The message about a key may be lost with the connection |
 | Without a motion sensor | Drag to tilt | The simulator has no sensor |
 
+## Stage 11
+
+| Area | Decision | Why |
+|---|---|---|
+| Where a round runs | On the operator's phone, even when that phone did not host the session | The expert's phone must not hold the modules |
+| What the expert sees | Only the manual: no timer, strikes or solved modules | Those depend on the modules, so talking has to tell them |
+| Levels | 3, 4 and 6 modules; 3:00, 2:40 and 2:20; always 3 strikes | More modules, less time and longer lists each time |
+| Tutorial | Every module once, with instructions, no time limit and no way to lose | Teaches the game without help from others |
+| Two keys | Pressing too far apart is not a strike; the wrong key is | A slow connection should not cost a strike |
+| Level | A wrong angle is not a strike | The phone passes through wrong angles on the way |
+
 ## Stage 12 (planned)
 
 | Area | Decision | Why |
