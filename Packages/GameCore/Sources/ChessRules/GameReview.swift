@@ -79,7 +79,7 @@ public struct GameReview: Equatable, Sendable {
   static let limit = 200_000
 
   /// Takes about a tenth of a second for each move, so call it away from the main thread.
-  /// Throws if its task is cancelled. `progress` goes from 0 to 1.
+  /// Throws if its task is cancelled, or if the history has an illegal move. `progress` goes from 0 to 1.
   public init(
     of view: ChessRules.PlayerView, progress: (Double) -> Void = { _ in }
   ) throws {
@@ -94,7 +94,9 @@ public struct GameReview: Equatable, Sendable {
     for (index, move) in history.enumerated() {
       try Task.checkCancellation()
       engine.set(position)
-      guard let answer = engine.compare(move, limit: Self.limit) else { break }
+      guard let answer = engine.compare(move, limit: Self.limit) else {
+        throw MoveError.notAllowed
+      }
       let isFinalDraw = isDraw && index == history.count - 1
       let before = Score(answer.bestScore, for: position.turn)
       let after = Score(isFinalDraw ? 0 : answer.playedScore, for: position.turn)
@@ -132,7 +134,7 @@ public struct GameReview: Equatable, Sendable {
   /// - Every other move gives away a fifth of the chance to win, and this one does not lose.
   /// - At first glance another move looks better. This leaves out taking back a piece.
   /// - For a brilliant move, it even looks like a blunder at first glance, as a sacrifice does.
-  private static func rare(
+  static func rare(
     _ move: ChessMove, _ answer: Engine.Answer, for side: Side, _ engine: Engine
   ) -> Quality? {
     func chance(_ score: Int) -> Double {

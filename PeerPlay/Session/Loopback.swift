@@ -75,7 +75,7 @@
           if theirs.status == .connected {
             if let match = theirs.match {
               LoopbackBot.act(in: match)
-              rematchIfAsked(match)
+              finish(match)
             } else if let gameToHost {
               theirs.startMatch(of: gameToHost)
             }
@@ -89,15 +89,21 @@
       }
     }
 
-    /// With `-rematchAfter <seconds>`, the scripted player starts another game that long after one.
-    private func rematchIfAsked(_ match: any AnyMatch) {
-      let wait = UserDefaults.standard.double(forKey: "rematchAfter")
-      guard wait > 0, match.outcome != nil else {
+    /// The scripted player starts another game some time after one, with `-rematchAfter <seconds>`,
+    /// or leaves, with `-leaveAfter <seconds>`.
+    private func finish(_ match: any AnyMatch) {
+      guard match.outcome != nil else {
         finishedAt = nil
         return
       }
-      if finishedAt == nil { finishedAt = .now }
-      if let finishedAt, finishedAt.duration(to: .now) >= .seconds(wait) { theirs.rematch() }
+      let finishedAt = finishedAt ?? .now
+      self.finishedAt = finishedAt
+      func isTime(_ key: String) -> Bool {
+        let wait = UserDefaults.standard.double(forKey: key)
+        return wait > 0 && finishedAt.duration(to: .now) >= .seconds(wait)
+      }
+      if isTime("rematchAfter") { theirs.rematch() }
+      if isTime("leaveAfter") { theirs.leave() }
     }
 
     /// Breaks the connection. The phones find each other again after a few seconds.

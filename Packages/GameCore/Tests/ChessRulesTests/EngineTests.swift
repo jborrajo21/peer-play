@@ -131,3 +131,46 @@ func onlyMoves() throws {
   #expect(cornered.legalChessMoves().count == 1)
   #expect(cornered.bestScore(without: only, depth: 4, limit: 200_000) == nil)
 }
+
+@Test("S14-05: the engine knows stalemate and perpetual check as draws")
+func engineDraws() throws {
+  // Checkmate was possible, but this queen move leaves black without one.
+  let stalemate = ChessMove(from: Square(row: 2, column: 6), to: Square(row: 5, column: 6))
+  let answer = try #require(
+    Engine(board("Kf6 Qg3 kh8")).compare(stalemate, limit: 200_000))
+  #expect(answer.playedScore == 0 && answer.bestScore > 29_000)
+
+  // A queen and a rook behind, white can still give check for ever.
+  let perpetual = Engine(board("Kh1 Qe8 Pg2 Ph2 kh7 pg7 qb2 ra2"))
+  let check = ChessMove(from: Square(row: 7, column: 4), to: Square(row: 4, column: 7))
+  let draw = try #require(perpetual.compare(check, limit: 200_000))
+  #expect(draw.best == check && draw.bestScore == 0)
+}
+
+@Test("S14-05: checkmate comes one half-move closer with every best move")
+func mateDistance() throws {
+  var position = board("Kg1 Ra1 Rb3 kd6")
+  let engine = Engine(position)
+  var distances: [Int] = []
+  while let first = position.legalMoves().first {
+    engine.set(position)
+    let answer = try #require(engine.compare(first, limit: 200_000))
+    if abs(answer.bestScore) > 29_000 { distances.append(Engine.mate - abs(answer.bestScore)) }
+    position.perform(answer.best)
+    try #require(distances.count < 40)
+  }
+  #expect(distances.count >= 5)
+  #expect(distances == Array((1...max(1, distances.count)).reversed()))
+}
+
+@Test("S14-10: a move that still leaves the player behind is never brilliant or great")
+func neverWhileBehind() throws {
+  let engine = Engine(board("Kh1 Qe8 Pg2 Ph2 kh7 pg7 qb2 ra2"))
+  let check = ChessMove(from: Square(row: 7, column: 4), to: Square(row: 4, column: 7))
+  func label(_ score: Int) -> GameReview.Quality? {
+    let answer = Engine.Answer(bestScore: score, playedScore: score, best: check, depth: 5)
+    return GameReview.rare(check, answer, for: .white, engine)
+  }
+  #expect(label(0) != nil)
+  #expect(label(-20) == nil)
+}

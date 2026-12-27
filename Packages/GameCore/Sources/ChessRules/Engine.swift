@@ -145,7 +145,9 @@ final class Engine {
       if playedScore > alpha { (alpha, best) = (playedScore, mine) }
       answer = Answer(
         bestScore: alpha, playedScore: playedScore, best: chessMove(best), depth: depth)
-      if count > limit / 2 || abs(alpha) > Self.isMate && Self.mate - abs(alpha) <= depth { break }
+      // A checkmate cannot get better, but the played move still needs a proper look.
+      let isSettled = abs(alpha) > Self.isMate && Self.mate - abs(alpha) <= depth
+      if count > limit / 2 || isSettled && (mine == best || depth >= 6) { break }
     }
     return answer
   }

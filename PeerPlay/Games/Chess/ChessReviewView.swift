@@ -32,6 +32,9 @@ struct ChessReviewView: View {
       }
     }
     .accessibilityAddTraits(.isModal)
+    .onChange(of: app.hasGameBehindReview) { _, isWaiting in
+      if isWaiting { AccessibilityNotification.Announcement("A new game has started").post() }
+    }
   }
 
   private func name(_ side: Side) -> String { model.game.names[side] ?? side.rawValue }
@@ -253,8 +256,10 @@ private struct ScoreGraph: View {
         }
         .fill(.palette(.whitePiece))
         Rectangle().fill(.gray).frame(height: 1).offset(y: height / 2)
-        Rectangle().fill(.palette(.highlight)).frame(width: 2)
-          .offset(x: min(CGFloat(shown) * step, width - 2))
+        // Seen on white and on black.
+        Rectangle().fill(.palette(.highlight)).strokeBorder(.palette(.blackPiece), lineWidth: 1)
+          .frame(width: 5)
+          .offset(x: min(max(0, CGFloat(shown) * step - 2.5), width - 5))
         ForEach(review.moves.indices, id: \.self) { index in
           if [.mistake, .blunder].contains(review.moves[index].quality) {
             Circle()
@@ -277,7 +282,10 @@ private struct ScoreGraph: View {
     .padding(.horizontal, Spacing.text)
     .accessibilityElement()
     .accessibilityLabel("Who was ahead")
-    .accessibilityValue(shown == 0 ? "Start" : review.moves[shown - 1].score.description)
+    .accessibilityValue(
+      review.moves.indices.contains(shown - 1)
+        ? review.moves[shown - 1].score.description : "Start"
+    )
     .accessibilityAdjustableAction { direction in
       switch direction {
       case .increment: shown = min(shown + 1, review.moves.count)
@@ -309,7 +317,7 @@ private struct QualityTable: View {
         GridRow {
           HStack(spacing: 8) {
             QualityBadge(quality: quality, size: 22).accessibilityHidden(true)
-            Text(quality.rawValue.capitalized)
+            Text(quality.rawValue.capitalized).lineLimit(1).minimumScaleFactor(0.4)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           ForEach(sides, id: \.self) { side in

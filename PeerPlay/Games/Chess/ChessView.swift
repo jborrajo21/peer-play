@@ -146,6 +146,9 @@ struct ChessView: View {
     let count = lookingAt ?? 0
     let place =
       count == 0 ? "Start of the game" : "After \(MoveList.name(of: count, in: view.notation))"
+    // The result has only one line, and the page must not move.
+    if view.ending != nil { return place }
+    if view.drawOffer == match.me.other { return "\(place)\n\(opponent) offers a draw" }
     return "\(place)\nTap the board to return"
   }
 

@@ -46,7 +46,7 @@ struct MoveList: View {
       withAnimation(.snappy) { isOpen.toggle() }
     } label: {
       HStack(spacing: 6) {
-        Text("Moves")
+        Text("Moves").lineLimit(1).minimumScaleFactor(0.4)
         Image(systemName: "chevron.down")
           .rotationEffect(.degrees(isOpen ? 180 : 0))
       }
@@ -107,12 +107,25 @@ struct StepButton: View {
   let shown: Int
   let count: Int
   let show: (Int) -> Void
-  @State private var isPressed = false
+  @State private var isHeld = false
   @State private var repeats = 0
   @State private var hasRepeated = false
 
   init(_ step: Step, shown: Int, count: Int, show: @escaping (Int) -> Void) {
     (self.step, self.shown, self.count, self.show) = (step, shown, count, show)
+  }
+
+  private func pressed(_ isDown: Bool) {
+    isHeld = isDown
+    if isDown {
+      hasRepeated = false
+    } else {
+      // The button's own action, if there is one, comes at the same moment.
+      Task {
+        try? await Task.sleep(for: .milliseconds(50))
+        if !isHeld { hasRepeated = false }
+      }
+    }
   }
 
   private var target: Int {
@@ -137,10 +150,9 @@ struct StepButton: View {
         .frame(width: 64, height: 44)
         .contentShape(.rect)
     }
-    .buttonStyle(PressStyle(isPressed: $isPressed))
-    .task(id: isPressed) {
-      guard isPressed else { return }
-      hasRepeated = false
+    .buttonStyle(PressStyle(onPress: pressed))
+    .task(id: isHeld) {
+      guard isHeld else { return }
       try? await Task.sleep(for: .milliseconds(400))
       while !Task.isCancelled {
         repeats += 1
@@ -152,6 +164,12 @@ struct StepButton: View {
       hasRepeated = true
       show(target)
     }
+    // A new move ends the hold, so that the player sees it.
+    .onChange(of: count) {
+      guard isHeld else { return }
+      isHeld = false
+      hasRepeated = true
+    }
     .disabled(!isEnabled)
     .accessibilityLabel(step.title)
     .accessibilityIdentifier("step-\(step.rawValue)")
@@ -160,11 +178,11 @@ struct StepButton: View {
 
 /// SwiftUI's own `buttonRepeatBehavior` does nothing on an iPhone.
 private struct PressStyle: ButtonStyle {
-  @Binding var isPressed: Bool
+  let onPress: (Bool) -> Void
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .opacity(configuration.isPressed ? 0.5 : 1)
-      .onChange(of: configuration.isPressed) { isPressed = configuration.isPressed }
+      .onChange(of: configuration.isPressed) { onPress(configuration.isPressed) }
   }
 }

@@ -94,11 +94,20 @@ final class ChessReviewUITests: XCTestCase {
     sleep(1)
     if back.frame.maxY > app.staticTexts["result"].frame.minY { app.swipeUp() }
     keepScreenshot("Looking back after the game")
+    let (page, arrow) = (square("a1", app).frame, back.frame)
     back.tap()
     XCTAssertTrue(status.label.hasPrefix("After 2. c4"))
     XCTAssertEqual(value("d6"), "empty")
+    XCTAssertEqual(square("a1", app).frame, page)
+    XCTAssertEqual(back.frame, arrow)
     back.press(forDuration: 2)
     XCTAssertTrue(status.label.hasPrefix("Start of the game"))
+    // The first tap after holding counts too, also a very short one.
+    forward.tap()
+    forward.tap()
+    XCTAssertTrue(status.label.hasPrefix("After 1… a5"))
+    back.press(forDuration: 0.01)
+    XCTAssertTrue(status.label.hasPrefix("After 1. d4"))
   }
 
   @MainActor
@@ -114,6 +123,26 @@ final class ChessReviewUITests: XCTestCase {
     // Going back also takes back the tally.
     app.buttons["step-back"].press(forDuration: 5)
     XCTAssertFalse(mine.label.contains("taken"))
+  }
+
+  @MainActor
+  func test_S14_08_theReviewStaysWhenTheOtherPlayerLeaves() {
+    let app = start(["-leaveAfter", "10"])
+    play(["d2d4"], app)
+    wait(for: "Your turn", in: app.staticTexts["status"])
+    resign(app)
+    app.buttons["Game review"].tap()
+    let verdict = app.descendants(matching: .any)["verdict"].firstMatch
+    XCTAssertTrue(verdict.waitForExistence(timeout: 30))
+    let alert = app.alerts["The session ended"]
+    XCTAssertTrue(alert.waitForExistence(timeout: 20))
+    alert.buttons["OK"].tap()
+    XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+    app.buttons["step-forward"].firstMatch.tap()
+    XCTAssertTrue(verdict.label.contains("1. d4"))
+    app.buttons["Close"].tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["game-chess"].firstMatch.waitForExistence(timeout: 5))
   }
 
   @MainActor

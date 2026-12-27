@@ -253,3 +253,30 @@ func rareMoves(game: String, brilliant: [String], great: [String]) throws {
   let rare = moves.filter { [.brilliant, .great].contains($0.quality) }
   #expect(rare.allSatisfy { $0.better == nil && $0.accuracy > 90 })
 }
+
+@Test("S14-06: two ways to give checkmate are equally good")
+func equalMates() throws {
+  for mate in ["d3h3 a5a4 h3h5", "d3h3 a5a4 e2h5"] {
+    let last = try #require(
+      review("e2e4 f7f6 f1e2 g7g5 d2d4 a7a6 d1d3 a6a5 " + mate).moves.last)
+    #expect(last.score == .mate(winner: .white, moves: 0))
+    #expect(last.quality == .best && last.better == nil)
+  }
+}
+
+@Test("S14-06: a history with an illegal move is refused")
+func illegalHistory() throws {
+  // The rook jumps over its pawn. Sent like this, it can only come from a faulty phone.
+  let view = ChessRules.view(of: try played("a2a3 a7a6"), for: .guest)
+  let text = try #require(String(data: JSONEncoder().encode(view), encoding: .utf8))
+  func json(_ row: Int, _ column: Int) throws -> [String] {
+    ["{\"row\":\(row),\"column\":\(column)}", "{\"column\":\(column),\"row\":\(row)}"]
+  }
+  var changed = text
+  for (old, new) in zip(try json(6, 0) + json(5, 0), try json(7, 0) + json(4, 4)) {
+    changed = changed.replacingOccurrences(of: old, with: new)
+  }
+  let faulty = try JSONDecoder().decode(ChessRules.PlayerView.self, from: Data(changed.utf8))
+  #expect(faulty.history != view.history)
+  #expect(throws: MoveError.notAllowed) { try GameReview(of: faulty) }
+}
