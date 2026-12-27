@@ -2,7 +2,7 @@
 
 Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
 
-Current stage: **13**
+Current stage: **14**
 
 ## 1. How this spec works
 
@@ -410,3 +410,24 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S13-06 [auto] The table has the same proportions on the smallest and largest supported iPhone, and fills at least 92% of the width
 - [x] S13-07 [auto] UI test: serve, win a point and lose a point in loopback mode
 - [ ] S13-08 [device] Two people finish a match offline, and both agree that hits and misses look right
+
+## Stage 14: Looking back in chess
+
+**Goal:** what players know from chess.com: go back through the moves, see who has taken what, and review the game. Requested by the owner.
+
+- **Arrows** beside the "Moves" button show earlier positions, during and after a game. The clocks keep running. Nothing can be played in an earlier position: a tap on the board, or a new move, returns to the game.
+- **Material tally** beside each name: the pieces that player has taken, and "+3" for the one who is ahead. Pawn 1, knight and bishop 3, rook 5, queen 9.
+- **Game review**, offered when a game ends: how good each move was, the better move, a graph of who was ahead, and the accuracy of both players.
+- **Our own small engine** judges the moves on the phone, because the app never uses the internet. It looks at a fixed number of positions, so both phones show the same review.
+- A move is judged by how much of the chance to win it gives away: under 2% is excellent, 5% good, 10% an inaccuracy, 20% a mistake, and more is a blunder. Moves of well-known openings are "book" and not judged.
+- The review stays open when the other player starts a new game or leaves. It tells when a new game is waiting.
+
+- [ ] S14-01 [auto] UI test: the arrows show earlier positions during and after a game, the board stays in place, nothing can be played there, and a tap or a new move returns to the game
+- [ ] S14-02 [auto] In 200 random games, every earlier position and the number of pieces taken by then are as they were
+- [ ] S14-03 [auto] The tally is right after captures, en passant and promotion, and only the player who is ahead has a number
+- [ ] S14-04 [auto] The engine's move counts are those of S5-01 and S5-02, and it knows the same moves as the game in 200 random games
+- [ ] S14-05 [auto] The engine finds checkmate in one and two moves and wins undefended pieces, for both colours, and never looks at more positions than allowed
+- [ ] S14-06 [auto] The review tells good moves from bad ones, names a better move, judges draws and openings correctly, can be cancelled, and is the same on both phones
+- [ ] S14-07 [auto] UI test: the tally appears for both players after captures
+- [ ] S14-08 [auto] UI test: a finished game can be reviewed move by move, and the review stays open when the other player starts a new game
+- [ ] S14-09 [device] On a real iPhone, the review of a game of about 40 moves each takes less than 30 seconds, and the owner accepts how it looks

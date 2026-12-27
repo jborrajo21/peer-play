@@ -14,6 +14,14 @@ struct RootView: View {
         MenuView(app: app)
       }
     }
+    .accessibilityHidden(app.isReviewing)
+    .overlay {
+      if app.isReviewing, let review = app.chessReview {
+        ChessReviewView(app: app, model: review)
+          .transition(.move(edge: .bottom))
+      }
+    }
+    .animation(.snappy, value: app.isReviewing)
     .tint(Color(.accent))
     .fontDesign(.rounded)
     .onChange(of: app.keepsScreenOn, initial: true) { _, keepsScreenOn in

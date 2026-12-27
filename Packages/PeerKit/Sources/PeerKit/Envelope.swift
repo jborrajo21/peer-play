@@ -5,7 +5,7 @@ public struct Envelope: Codable, Equatable, Sendable {
     case hello, start, move, snapshot, event, ping, pong, bye
   }
 
-  public static let currentVersion = 1
+  public static let currentVersion = 2
 
   public var protocolVersion: Int
   public var sessionID: UUID

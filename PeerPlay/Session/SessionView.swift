@@ -12,7 +12,7 @@ struct SessionView: View {
     NavigationStack {
       Group {
         if let match = session.match {
-          MatchView(session: session, match: match)
+          MatchView(app: app, session: session, match: match)
         } else {
           LobbyView(app: app, session: session)
         }

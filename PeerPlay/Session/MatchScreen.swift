@@ -12,6 +12,8 @@ import SwiftUI
 struct MatchScreen<Content: View>: View {
   let session: Session
   let match: any AnyMatch
+  /// Opens a review of the finished game, in games that have one.
+  var review: (() -> Void)?
   @ViewBuilder let content: Content
   @State private var isQuitting = false
 
@@ -60,13 +62,31 @@ struct MatchScreen<Content: View>: View {
           .accessibilityIdentifier("tally")
       }
       ViewThatFits {
-        HStack { buttons }
-        VStack { buttons }
+        HStack {
+          reviewButton
+          buttons
+        }
+        VStack {
+          reviewButton
+          HStack { buttons }
+        }
+        VStack {
+          reviewButton
+          buttons
+        }
       }
     }
     .padding()
     .frame(maxWidth: .infinity)
     .background(.regularMaterial)
+  }
+
+  @ViewBuilder private var reviewButton: some View {
+    if let review {
+      Button("Game review", systemImage: "chart.xyaxis.line", action: review)
+        .buttonStyle(.game)
+        .fixedSize(horizontal: true, vertical: false)
+    }
   }
 
   @ViewBuilder private var buttons: some View {
@@ -103,11 +123,12 @@ extension Session {
 
 /// Chooses the screen for the game being played.
 struct MatchView: View {
+  let app: AppModel
   let session: Session
   let match: any AnyMatch
 
   var body: some View {
-    MatchScreen(session: session, match: match) {
+    MatchScreen(session: session, match: match, review: review) {
       switch match {
       case let match as Match<BattleshipsRules>:
         BattleshipsView(match: match, opponent: session.opponentName)
@@ -134,5 +155,20 @@ struct MatchView: View {
       }
     }
     .id(match.id)
+  }
+
+  /// Only chess, and only if something was played.
+  private var review: (() -> Void)? {
+    guard let match = match as? Match<ChessRules>, let view = match.view, !view.history.isEmpty
+    else { return nil }
+    return {
+      app.review(
+        .init(
+          id: match.id, view: view, side: view.side(of: match.me),
+          names: [
+            view.side(of: match.me): session.me.name,
+            view.side(of: match.me.other): session.opponentName,
+          ]))
+    }
   }
 }
