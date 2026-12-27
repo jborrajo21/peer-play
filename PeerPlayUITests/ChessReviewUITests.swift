@@ -89,6 +89,11 @@ final class ChessReviewUITests: XCTestCase {
     XCTAssertTrue(status.label.contains("Your turn"))
 
     resign(app)
+    // On a small screen, the result covers the arrows until the page is scrolled.
+    // It slides in first.
+    sleep(1)
+    if back.frame.maxY > app.staticTexts["result"].frame.minY { app.swipeUp() }
+    keepScreenshot("Looking back after the game")
     back.tap()
     XCTAssertTrue(status.label.hasPrefix("After 2. c4"))
     XCTAssertEqual(value("d6"), "empty")

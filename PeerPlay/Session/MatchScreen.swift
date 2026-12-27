@@ -61,9 +61,14 @@ struct MatchScreen<Content: View>: View {
         Text(tally)
           .accessibilityIdentifier("tally")
       }
-      ViewThatFits {
+      ViewThatFits(in: .horizontal) {
         HStack {
           reviewButton
+          buttons
+        }
+        // On a small screen, the board needs the space more than an icon does.
+        HStack {
+          reviewButton.labelStyle(.titleOnly)
           buttons
         }
         VStack {
@@ -83,8 +88,9 @@ struct MatchScreen<Content: View>: View {
 
   @ViewBuilder private var reviewButton: some View {
     if let review {
-      Button("Game review", systemImage: "chart.xyaxis.line", action: review)
+      Button("Review", systemImage: "chart.xyaxis.line", action: review)
         .buttonStyle(.game)
+        .accessibilityLabel("Game review")
         .fixedSize(horizontal: true, vertical: false)
     }
   }

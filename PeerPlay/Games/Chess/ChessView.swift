@@ -56,7 +56,8 @@ struct ChessView: View {
       Text(past == nil ? status(view) : pastStatus(view))
         .font(.headline)
         .multilineTextAlignment(.center)
-        .lineLimit(2, reservesSpace: true)
+        // After the game, the result needs the space below.
+        .lineLimit(2, reservesSpace: view.ending == nil)
         .minimumScaleFactor(0.5)
         .accessibilityIdentifier("status")
       if view.ending == nil { actions(view) }

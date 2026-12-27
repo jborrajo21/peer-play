@@ -107,6 +107,9 @@ struct StepButton: View {
   let shown: Int
   let count: Int
   let show: (Int) -> Void
+  @State private var isPressed = false
+  @State private var repeats = 0
+  @State private var hasRepeated = false
 
   init(_ step: Step, shown: Int, count: Int, show: @escaping (Int) -> Void) {
     (self.step, self.shown, self.count, self.show) = (step, shown, count, show)
@@ -124,7 +127,9 @@ struct StepButton: View {
   var body: some View {
     let isEnabled = target != shown
     Button {
-      show(target)
+      // Letting go after holding it down is not another step.
+      if !hasRepeated { show(target) }
+      hasRepeated = false
     } label: {
       Image(systemName: step.symbol)
         .font(.title3.weight(.semibold))
@@ -132,10 +137,34 @@ struct StepButton: View {
         .frame(width: 64, height: 44)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
-    .buttonRepeatBehavior(.enabled)
+    .buttonStyle(PressStyle(isPressed: $isPressed))
+    .task(id: isPressed) {
+      guard isPressed else { return }
+      hasRepeated = false
+      try? await Task.sleep(for: .milliseconds(400))
+      while !Task.isCancelled {
+        repeats += 1
+        try? await Task.sleep(for: .milliseconds(120))
+      }
+    }
+    // Not in the task, which only knows what was shown when it started.
+    .onChange(of: repeats) {
+      hasRepeated = true
+      show(target)
+    }
     .disabled(!isEnabled)
     .accessibilityLabel(step.title)
     .accessibilityIdentifier("step-\(step.rawValue)")
+  }
+}
+
+/// SwiftUI's own `buttonRepeatBehavior` does nothing on an iPhone.
+private struct PressStyle: ButtonStyle {
+  @Binding var isPressed: Bool
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .opacity(configuration.isPressed ? 0.5 : 1)
+      .onChange(of: configuration.isPressed) { isPressed = configuration.isPressed }
   }
 }

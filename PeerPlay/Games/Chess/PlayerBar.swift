@@ -67,12 +67,12 @@ private struct TakenPieces: View {
   private var pieces: some View {
     HStack(spacing: 1) {
       ForEach(groups, id: \.kind) { group in
-        HStack(spacing: -10) {
+        HStack(spacing: -11) {
           ForEach(0..<group.count, id: \.self) { _ in
             ChessPieceShape(kind: group.kind)
               .fill(.palette(.secondaryText))
               .stroke(.palette(.background), lineWidth: 1)
-              .frame(width: 17, height: 17)
+              .frame(width: 20, height: 20)
           }
         }
       }
