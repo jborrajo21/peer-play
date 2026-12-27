@@ -105,3 +105,29 @@ func engineLimit() throws {
   let illegal = ChessMove(from: Square(row: 1, column: 0), to: Square(row: 5, column: 0))
   #expect(engine.compare(illegal, limit: 20_000) == nil)
 }
+
+@Test("S14-10: the only good move is told from moves that are as good as others")
+func onlyMoves() throws {
+  // Only taking the queen keeps white from losing, and nothing looks better.
+  let engine = Engine(board("Kg1 Bb2 Pf2 Pg2 Ph2 kg8 qe5 pf7 pg7"))
+  let take = ChessMove(from: Square(row: 1, column: 1), to: Square(row: 4, column: 4))
+  let glance = try #require(engine.glance(at: take))
+  #expect(glance.score == glance.bestScore && glance.score > 0)
+  let other = try #require(engine.bestScore(without: take, depth: 4, limit: 200_000))
+  #expect(other < -300)
+  #expect(engine.bestScore(without: take, depth: 20, limit: 100) == nil)
+
+  // Either rook gives checkmate in two.
+  let rooks = Engine(board("Kg1 Ra6 Rb5 kh8"))
+  let first = ChessMove(from: Square(row: 4, column: 1), to: Square(row: 6, column: 1))
+  #expect(rooks.bestScore(without: first, depth: 4, limit: 200_000) == Engine.mate - 3)
+
+  // There is no other move, and an illegal one has no score.
+  let forced = Engine(board("Kh1 qf2 kd3"))
+  #expect(forced.legalChessMoves().isEmpty)
+  #expect(forced.glance(at: take) == nil)
+  let cornered = Engine(board("Ka1 rb8 kh8"))
+  let only = try #require(cornered.legalChessMoves().first)
+  #expect(cornered.legalChessMoves().count == 1)
+  #expect(cornered.bestScore(without: only, depth: 4, limit: 200_000) == nil)
+}

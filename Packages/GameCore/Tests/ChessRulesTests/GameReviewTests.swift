@@ -217,3 +217,39 @@ func labels() {
     [128, -45, 4, -4].map { GameReview.Score.pawns($0).text } == ["+1.3", "−0.5", "0.0", "0.0"])
   #expect(GameReview.Score.mate(winner: .white, moves: 3).text == "+M3")
 }
+
+@Test(
+  "S14-10: brilliant and great moves are rare, and found where they are famous",
+  arguments: [
+    // Morphy's Opera Game ends with a queen sacrifice. It also has many moves that take back.
+    (
+      """
+      e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 \
+      O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#
+      """, ["Qb8+"], []
+    ),
+    // Fischer's Game of the Century, with 18... Bxc4+.
+    (
+      """
+      Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5 Qb3 dxc4 Qxc4 c6 e4 Nbd7 Rd1 Nb6 Qc5 Bg4 Bg5 Na4 Qa3 \
+      Nxc3 bxc3 Nxe4 Bxe7 Qb6 Bc4 Nxc3 Bc5 Rfe8+ Kf1 Be6 Bxb6 Bxc4+ Kg1 Ne2+ Kf1 Nxd4+ Kg1 Ne2+ \
+      Kf1 Nc3+ Kg1 axb6 Qb4 Ra4 Qxb6 Nxd1
+      """, [], ["Bxc4+"]
+    ),
+    // The last move is the only one that wins, but anyone sees that it is checkmate.
+    ("e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#", [], []),
+    ("f3 e5 g4 Qh4#", [], []),
+  ] as [(String, [String], [String])])
+func rareMoves(game: String, brilliant: [String], great: [String]) throws {
+  var state = try newGame()
+  for name in game.split(separator: " ") {
+    let move = try #require(
+      state.position.legalMoves().first { state.position.name(of: $0) == name }, "\(name)")
+    try ChessRules.apply(.move(move), by: state.playerToMove, to: &state)
+  }
+  let moves = try GameReview(of: ChessRules.view(of: state, for: .host)).moves
+  #expect(moves.filter { $0.quality == .brilliant }.map(\.name) == brilliant)
+  #expect(moves.filter { $0.quality == .great }.map(\.name) == great)
+  let rare = moves.filter { [.brilliant, .great].contains($0.quality) }
+  #expect(rare.allSatisfy { $0.better == nil && $0.accuracy > 90 })
+}

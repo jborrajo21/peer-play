@@ -10,6 +10,15 @@ final class Engine {
     var bestScore: Int
     var playedScore: Int
     var best: ChessMove
+    /// How many half-moves the engine looked ahead.
+    var depth: Int
+  }
+
+  /// How a move compares with the others at first glance, which sees only captures.
+  struct Glance {
+    let score: Int
+    /// Of the move that looks best.
+    let bestScore: Int
   }
 
   /// The score of giving checkmate now. Every half-move before it costs one.
@@ -134,10 +143,48 @@ final class Engine {
       }
       // The second look can find a little more.
       if playedScore > alpha { (alpha, best) = (playedScore, mine) }
-      answer = Answer(bestScore: alpha, playedScore: playedScore, best: chessMove(best))
+      answer = Answer(
+        bestScore: alpha, playedScore: playedScore, best: chessMove(best), depth: depth)
       if count > limit / 2 || abs(alpha) > Self.isMate && Self.mate - abs(alpha) <= depth { break }
     }
     return answer
+  }
+
+  /// Nil if the move is not legal.
+  func glance(at move: ChessMove) -> Glance? {
+    count = 0
+    limit = .max
+    isStopped = false
+    var (mine, best): (Int?, Int) = (nil, -Self.mate)
+    for other in legalMoves() {
+      let undo = make(other)
+      // Anyone sees a checkmate.
+      let isMate =
+        isAttacked(turn > 0 ? kings.white : kings.black, by: -turn) && legalMoves().isEmpty
+      let score = isMate ? Self.mate - 1 : -quiet(-Self.mate, Self.mate, 1)
+      unmake(other, undo)
+      best = max(best, score)
+      if chessMove(other) == move { mine = score }
+    }
+    return mine.map { Glance(score: $0, bestScore: best) }
+  }
+
+  /// The best score without one of the moves, looking as far as in an earlier answer. Nil if
+  /// there is no other move, or if it takes more than `limit` positions.
+  func bestScore(without move: ChessMove, depth: Int, limit: Int) -> Int? {
+    count = 0
+    self.limit = limit
+    isStopped = false
+    path = [hash]
+    var best: Int?
+    for other in legalMoves() where chessMove(other) != move {
+      let undo = make(other)
+      let score = -search(depth - 1, -Self.mate, -(best ?? -Self.mate), 1)
+      unmake(other, undo)
+      if isStopped { return nil }
+      best = max(best ?? score, score)
+    }
+    return best
   }
 
   /// For tests, which compare them with `Position.legalMoves()`.

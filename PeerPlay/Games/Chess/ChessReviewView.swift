@@ -212,6 +212,8 @@ struct QualityBadge: View {
         Group {
           switch quality {
           case .book: Image(systemName: "book.fill")
+          case .brilliant: Text("!!")
+          case .great: Text("!")
           case .best: Image(systemName: "star.fill")
           case .excellent: Image(systemName: "hand.thumbsup.fill")
           case .good: Image(systemName: "checkmark")
@@ -328,6 +330,8 @@ extension GameReview.Quality {
   var verdict: String {
     switch self {
     case .book: "is a book move"
+    case .brilliant: "is brilliant"
+    case .great: "is a great move"
     case .best: "is the best move"
     case .excellent: "is excellent"
     case .good: "is good"
@@ -340,8 +344,9 @@ extension GameReview.Quality {
   var palette: Palette {
     switch self {
     case .book: .secondaryText
-    case .best, .excellent: .exit
-    case .good: .accent
+    case .brilliant: .brilliant
+    case .great: .accent
+    case .best, .excellent, .good: .exit
     case .inaccuracy: .gate
     case .mistake: .opponent
     case .blunder: .warning

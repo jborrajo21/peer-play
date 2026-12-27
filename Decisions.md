@@ -167,7 +167,8 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 |---|---|---|
 | Engine | Our own, written in Swift, about as strong as a good club player | Stockfish is a large C++ program under the GPL, and the spec allows no third-party packages |
 | Its answers | A fixed number of positions per move instead of a fixed time | Both phones show the same review, and tests can rely on it |
-| Labels | Book, best, excellent, good, inaccuracy, mistake and blunder. No "brilliant", "great" or "miss" | chess.com does not publish exactly how it gives those |
+| Labels | Book, brilliant, great, best, excellent, good, inaccuracy, mistake and blunder. No "miss" | chess.com does not publish exactly how it gives that one |
+| Great and brilliant | From advantage thresholds alone, as asked for by the owner. We chose 20%, and that the move must not look best at first glance | Without the second rule, every time a player takes back a piece would count |
 | Accuracy | The published formula of Lichess for each move, then the average | That of chess.com is secret, so the numbers will differ from theirs |
 | Openings | About 50 well-known openings, written into the app | A small engine would call some of their moves inaccurate |
 | Debug builds | The chess rules are always compiled with optimisation | Without it the engine is more than 50 times slower, and Xcode puts debug builds on phones |

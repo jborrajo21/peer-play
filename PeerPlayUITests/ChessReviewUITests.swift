@@ -142,6 +142,11 @@ final class ChessReviewUITests: XCTestCase {
     for _ in 0..<5 { forward.tap() }
     XCTAssertTrue(verdict.label.contains("3. Qa4+"))
     keepScreenshot("Review")
+    XCUIDevice.shared.appearance = .dark
+    app.swipeUp()
+    keepScreenshot("Review in the dark")
+    XCUIDevice.shared.appearance = .light
+    app.swipeDown()
     app.descendants(matching: .any)["score-graph"].firstMatch
       .coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).tap()
     XCTAssertTrue(verdict.label.contains("Start of the game"))

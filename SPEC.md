@@ -420,6 +420,7 @@ The host picks the first player at random for the first match, and the other pla
 - **Game review**, offered when a game ends: how good each move was, the better move, a graph of who was ahead, and the accuracy of both players.
 - **Our own small engine** judges the moves on the phone, because the app never uses the internet. It looks at a fixed number of positions, so both phones show the same review.
 - A move is judged by how much of the chance to win it gives away: under 2% is excellent, 5% good, 10% an inaccuracy, 20% a mistake, and more is a blunder. Moves of well-known openings are "book" and not judged.
+- **Great and brilliant** moves are rare, and found from the advantage alone. Both are the best move when every other move gives away at least 20% of the chance to win, and another move looks better at first glance. A brilliant move even looks like a blunder at first glance, as a sacrifice does. Moves that leave the player behind never count.
 - The review stays open when the other player starts a new game or leaves. It tells when a new game is waiting.
 
 - [ ] S14-01 [auto] UI test: the arrows show earlier positions during and after a game, the board stays in place, nothing can be played there, and a tap or a new move returns to the game
@@ -430,4 +431,5 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S14-06 [auto] The review tells good moves from bad ones, names a better move, judges draws and openings correctly, can be cancelled, and is the same on both phones
 - [ ] S14-07 [auto] UI test: the tally appears for both players after captures
 - [ ] S14-08 [auto] UI test: a finished game can be reviewed move by move, and the review stays open when the other player starts a new game
+- [ ] S14-10 [auto] In famous games, only the queen sacrifice of the Opera Game is brilliant, great moves are rare, and taking back or an obvious checkmate is neither
 - [ ] S14-09 [device] On a real iPhone, the review of a game of about 40 moves each takes less than 30 seconds, and the owner accepts how it looks

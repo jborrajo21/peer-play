@@ -33,7 +33,8 @@ public struct GameReview: Equatable, Sendable {
 
   public enum Quality: String, CaseIterable, Sendable {
     /// `book` moves belong to a well-known opening, and are not judged.
-    case book, best, excellent, good, inaccuracy, mistake, blunder
+    /// `brilliant` and `great` are the only good move, and hard to see.
+    case book, brilliant, great, best, excellent, good, inaccuracy, mistake, blunder
 
     /// From how much of the chance to win a move gives away.
     init(loss: Double) {
@@ -105,8 +106,13 @@ public struct GameReview: Equatable, Sendable {
       } else if loss < 0.02, answer.best == move || answer.playedScore == answer.bestScore {
         // Two moves can be equally good, such as two ways to give checkmate.
         quality = .best
+        if answer.best == move, let rare = Self.rare(move, answer, for: position.turn, engine) {
+          quality = rare
+        }
       }
-      let better = [.book, .best].contains(quality) || answer.best == move ? nil : answer.best
+      let better =
+        [.book, .brilliant, .great, .best].contains(quality) || answer.best == move
+        ? nil : answer.best
       moves.append(
         Move(
           side: position.turn, name: names[index], score: after, quality: quality,
@@ -117,6 +123,29 @@ public struct GameReview: Equatable, Sendable {
     }
     self.opening = opening.name
     self.moves = moves
+  }
+
+  /// How much of the chance to win every other move must give away.
+  static let onlyMoveGap = 0.2
+
+  /// Whether the best move is also brilliant or great. This looks only at who is ahead:
+  /// - Every other move gives away a fifth of the chance to win, and this one does not lose.
+  /// - At first glance another move looks better. This leaves out taking back a piece.
+  /// - For a brilliant move, it even looks like a blunder at first glance, as a sacrifice does.
+  private static func rare(
+    _ move: ChessMove, _ answer: Engine.Answer, for side: Side, _ engine: Engine
+  ) -> Quality? {
+    func chance(_ score: Int) -> Double {
+      let chance = Score(score, for: side).whiteChance
+      return side == .white ? chance : 1 - chance
+    }
+    let mine = chance(answer.playedScore)
+    // The quick look comes first, because it leaves out most moves.
+    guard mine >= 0.5, let glance = engine.glance(at: move), glance.score < glance.bestScore,
+      let other = engine.bestScore(without: move, depth: answer.depth, limit: 3 * limit),
+      mine - chance(other) >= onlyMoveGap
+    else { return nil }
+    return chance(glance.bestScore) - chance(glance.score) >= onlyMoveGap ? .brilliant : .great
   }
 
   /// 100 for giving nothing away, about 80 for a twentieth of the chance to win, and 8 for half of it.
