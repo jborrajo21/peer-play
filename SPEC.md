@@ -423,13 +423,13 @@ The host picks the first player at random for the first match, and the other pla
 - **Great and brilliant** moves are rare, and found from the advantage alone. Both are the best move when every other move gives away at least 20% of the chance to win, and another move looks better at first glance. A brilliant move even looks like a blunder at first glance, as a sacrifice does. Moves that leave the player behind never count.
 - The review stays open when the other player starts a new game or leaves. It tells when a new game is waiting.
 
-- [ ] S14-01 [auto] UI test: the arrows show earlier positions during and after a game, the board stays in place, nothing can be played there, and a tap or a new move returns to the game
-- [ ] S14-02 [auto] In 200 random games, every earlier position and the number of pieces taken by then are as they were
-- [ ] S14-03 [auto] The tally is right after captures, en passant and promotion, and only the player who is ahead has a number
-- [ ] S14-04 [auto] The engine's move counts are those of S5-01 and S5-02, and it knows the same moves as the game in 200 random games
-- [ ] S14-05 [auto] The engine finds checkmate in one and two moves and wins undefended pieces, for both colours, and never looks at more positions than allowed
-- [ ] S14-06 [auto] The review tells good moves from bad ones, names a better move, judges draws and openings correctly, can be cancelled, and is the same on both phones
-- [ ] S14-07 [auto] UI test: the tally appears for both players after captures
-- [ ] S14-08 [auto] UI test: a finished game can be reviewed move by move, and the review stays open when the other player starts a new game
-- [ ] S14-10 [auto] In famous games, only the queen sacrifice of the Opera Game is brilliant, great moves are rare, and taking back or an obvious checkmate is neither
+- [x] S14-01 [auto] UI test: the arrows show earlier positions during and after a game, the board stays in place, nothing can be played there, and a tap or a new move returns to the game
+- [x] S14-02 [auto] In 200 random games, every earlier position and the number of pieces taken by then are as they were
+- [x] S14-03 [auto] The tally is right after captures, en passant and promotion, and only the player who is ahead has a number
+- [x] S14-04 [auto] The engine's move counts are those of S5-01 and S5-02, and it knows the same moves as the game in 200 random games
+- [x] S14-05 [auto] The engine finds checkmate in one and two moves and wins undefended pieces, for both colours, and never looks at more positions than allowed
+- [x] S14-06 [auto] The review tells good moves from bad ones, names a better move, judges draws and openings correctly, can be cancelled, and is the same on both phones
+- [x] S14-07 [auto] UI test: the tally appears for both players after captures
+- [x] S14-08 [auto] UI test: a finished game can be reviewed move by move, and the review stays open when the other player starts a new game
+- [x] S14-10 [auto] In famous games, only the queen sacrifice of the Opera Game is brilliant, great moves are rare, and taking back or an obvious checkmate is neither
 - [ ] S14-09 [device] On a real iPhone, the review of a game of about 40 moves each takes less than 30 seconds, and the owner accepts how it looks

@@ -143,6 +143,7 @@ final class ChessReviewUITests: XCTestCase {
     XCTAssertTrue(verdict.label.contains("3. Qa4+"))
     keepScreenshot("Review")
     XCUIDevice.shared.appearance = .dark
+    sleep(1)
     app.swipeUp()
     keepScreenshot("Review in the dark")
     XCUIDevice.shared.appearance = .light
