@@ -25,4 +25,9 @@ let package = Package(
 )
 for target in package.targets {
   target.swiftSettings = [.treatAllWarnings(as: .error)]
+  // The game review looks at millions of positions, which takes minutes without this in the
+  // debug builds that Xcode puts on a phone.
+  if target.name == "ChessRules" {
+    target.swiftSettings?.append(.unsafeFlags(["-O"], .when(configuration: .debug)))
+  }
 }

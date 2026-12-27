@@ -255,8 +255,12 @@ private struct Rink {
     func turned(_ position: Vector) -> Vector { Vector(1 - position.x, -position.y) }
     var (shown, compared) = (0, 0)
     var problem: String?
+    var nextStep = ContinuousClock.now
     try #require(
       await eventually(within: .seconds(60)) {
+        // Real time, so that the delay is as long as it is for players.
+        guard .now >= nextStep else { return false }
+        nextStep = .now + .seconds(1.0 / 120)
         for match in rink.matches { rink.play(match) }
         for (match, other) in zip(rink.matches, rink.matches.reversed()) {
           guard match.roundNumber == other.roundNumber, !match.isRoundOver, !other.isRoundOver

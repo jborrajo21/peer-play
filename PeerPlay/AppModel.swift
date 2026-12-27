@@ -18,6 +18,10 @@ final class AppModel {
   private(set) var saved: SavedSession?
   /// The saved session was damaged or from another version.
   private(set) var discardedSave = false
+  /// The last chess game that was reviewed. It belongs to the app and not to its match, so that
+  /// it stays open when the other player starts a new game or leaves.
+  private(set) var chessReview: ChessReviewModel?
+  private(set) var isReviewing = false
 
   let games: [GameDefinition]
   private let identities: IdentityStore
@@ -88,6 +92,22 @@ final class AppModel {
   func closeSession() {
     session?.leave()
     session = nil
+  }
+
+  func review(_ game: ChessReviewModel.Game) {
+    if chessReview?.game.id != game.id {
+      chessReview?.stop()
+      chessReview = ChessReviewModel(game)
+    }
+    isReviewing = true
+  }
+
+  func closeReview() { isReviewing = false }
+
+  /// A game is waiting behind the review.
+  var hasGameBehindReview: Bool {
+    guard let match = session?.match else { return false }
+    return match.outcome == nil && match.id != chessReview?.game.id
   }
 
   #if DEBUG

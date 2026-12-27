@@ -160,3 +160,19 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Menu | Between air hockey and the tilt maze | Next to the game it is most like |
 | Speed of a bat or paddle | That of the last 50 milliseconds, now also in air hockey | It was that of one short step, which made the same swipe soft or hard by chance |
 | Ball on the hitter's screen | Slows down until it agrees with the other phone, and never jumps back | The other phone gets the ball a moment later |
+
+## Stage 14
+
+| Area | Decision | Why |
+|---|---|---|
+| Engine | Our own, written in Swift, about as strong as a good club player | Stockfish is a large C++ program under the GPL, and the spec allows no third-party packages |
+| Its answers | A fixed number of positions per move instead of a fixed time | Both phones show the same review, and tests can rely on it |
+| Labels | Book, brilliant, great, best, excellent, good, inaccuracy, mistake and blunder. No "miss" | chess.com does not publish exactly how it gives that one |
+| Great and brilliant | From advantage thresholds alone, as asked for by the owner. We chose 20%, and that the move must not look best at first glance | Without the second rule, every time a player takes back a piece would count |
+| Accuracy | The published formula of Lichess for each move, then the average | That of chess.com is secret, so the numbers will differ from theirs |
+| Openings | About 50 well-known openings, written into the app | A small engine would call some of their moves inaccurate |
+| Debug builds | The chess rules are always compiled with optimisation | Without it the engine is more than 50 times slower, and Xcode puts debug builds on phones |
+| Looking back | A tap on the board returns to the game | Otherwise a player could try to move in an old position |
+| New move while looking back | Returns to the game at once | The clock is running, so it must not be missed |
+| Taken pieces | One neutral colour for both players | Black pieces cannot be seen on a dark background |
+| Protocol version | Now 2, so both phones need this version | The guest now gets every move of a chess game |

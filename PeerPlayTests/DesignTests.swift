@@ -33,14 +33,15 @@ import Testing
       (.onTableTop, .tableTop),
     ]
     // The outline of a white piece is black, so that it shows on light squares.
-    let pieces: [(Palette, Palette)] = [
-      (.blackPiece, .boardDark), (.blackPiece, .boardLight), (.whitePiece, .boardDark),
-      (.blackPiece, .highlight), (.opponent, .table),
-      (.blackPiece, .whitePiece), (.shipHull, .sea), (.hit, .sea), (.onHit, .hit), (.text, .sea),
-      (.puck, .table), (.accent, .table), (.hit, .table), (.wall, .table), (.gate, .table),
-      (.exit, .table), (.cover, .background), (.cover, .surface), (.onCover, .cover),
-      (.ball, .tableTop), (.batHandle, .table),
-    ]
+    let pieces: [(Palette, Palette)] =
+      [
+        (.blackPiece, .boardDark), (.blackPiece, .boardLight), (.whitePiece, .boardDark),
+        (.blackPiece, .highlight), (.opponent, .table),
+        (.blackPiece, .whitePiece), (.shipHull, .sea), (.hit, .sea), (.onHit, .hit), (.text, .sea),
+        (.puck, .table), (.accent, .table), (.hit, .table), (.wall, .table), (.gate, .table),
+        (.exit, .table), (.cover, .background), (.cover, .surface), (.onCover, .cover),
+        (.ball, .tableTop), (.batHandle, .table), (.highlight, .blackPiece),
+      ] + GameReview.Quality.allCases.map { ($0.palette, .background) }
     for (pairs, minimum) in [(text, 4.5), (pieces, 3)] {
       for (a, b) in pairs {
         let light = contrast(a.values.light, b.values.light)

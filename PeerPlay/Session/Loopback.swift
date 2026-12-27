@@ -23,6 +23,7 @@
     private var waiting: [Player: CheckedContinuation<any ByteTransport, any Error>] = [:]
     private var readyAt = ContinuousClock.now
     private var bot: Task<Void, Never>?
+    private var finishedAt: ContinuousClock.Instant?
     private let gameToHost = UserDefaults.standard.string(forKey: "playAsGuest")
       .flatMap(Game.init)
 
@@ -74,6 +75,7 @@
           if theirs.status == .connected {
             if let match = theirs.match {
               LoopbackBot.act(in: match)
+              finish(match)
             } else if let gameToHost {
               theirs.startMatch(of: gameToHost)
             }
@@ -85,6 +87,23 @@
           try? await Task.sleep(for: .milliseconds(isRealTime ? 10 : 200))
         }
       }
+    }
+
+    /// The scripted player starts another game some time after one, with `-rematchAfter <seconds>`,
+    /// or leaves, with `-leaveAfter <seconds>`.
+    private func finish(_ match: any AnyMatch) {
+      guard match.outcome != nil else {
+        finishedAt = nil
+        return
+      }
+      let finishedAt = finishedAt ?? .now
+      self.finishedAt = finishedAt
+      func isTime(_ key: String) -> Bool {
+        let wait = UserDefaults.standard.double(forKey: key)
+        return wait > 0 && finishedAt.duration(to: .now) >= .seconds(wait)
+      }
+      if isTime("rematchAfter") { theirs.rematch() }
+      if isTime("leaveAfter") { theirs.leave() }
     }
 
     /// Breaks the connection. The phones find each other again after a few seconds.

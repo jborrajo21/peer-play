@@ -52,12 +52,15 @@ public enum ChessRules: GameRules {
     public let timeControl: TimeControl?
     public let clocks: [Player: Duration]
     public let legalMoves: [ChessMove]
-    public let lastMove: ChessMove?
+    /// Every move so far.
+    public let history: [ChessMove]
     public let isCheck: Bool
     public let drawOffer: Player?
     public let canOfferDraw: Bool
     public let notation: [String]
     public let ending: Ending?
+
+    public var lastMove: ChessMove? { history.last }
   }
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {
@@ -96,7 +99,7 @@ public enum ChessRules: GameRules {
       timeControl: state.timeControl, clocks: state.clocks,
       legalMoves: state.ending == nil && state.timeControl != nil
         ? state.position.legalMoves() : [],
-      lastMove: state.history.last, isCheck: state.position.isInCheck(state.position.turn),
+      history: state.history, isCheck: state.position.isInCheck(state.position.turn),
       drawOffer: state.drawOffer, canOfferDraw: canOfferDraw(player, in: state),
       notation: state.notation, ending: state.ending)
   }
@@ -142,8 +145,7 @@ public enum ChessRules: GameRules {
     state.repetitions[key, default: 0] += 1
     let hasMoves = !state.position.legalMoves().isEmpty
     let isCheck = state.position.isInCheck(state.position.turn)
-    state.notation.append(
-      Notation.name(of: move, in: before, isCheck: isCheck, isMate: isCheck && !hasMoves))
+    state.notation.append(before.name(of: move))
 
     if !hasMoves {
       state.ending = isCheck ? .checkmate(winner: player) : .stalemate

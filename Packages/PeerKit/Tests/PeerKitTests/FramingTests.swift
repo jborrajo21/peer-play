@@ -85,7 +85,7 @@ func chunking() throws {
 }
 
 @Test func badBodiesGiveTypedErrors() {
-  for body in ["", "{", "[]", #"{"protocolVersion":1}"#] {
+  for body in ["", "{", "[]", #"{"protocolVersion":\#(Envelope.currentVersion)}"#] {
     var decoder = FrameDecoder()
     decoder.append(rawFrame(Data(body.utf8)))
     #expect(throws: PeerError.malformedMessage) { try decoder.next() }

@@ -12,6 +12,8 @@ struct ChessView: View {
   /// Chosen during the opponent's turn. Only this phone knows about it.
   @State private var premove: ChessMove?
   @State private var isResigning = false
+  /// How many moves the player has gone back to see. Nil shows the game as it is now.
+  @State private var lookingAt: Int?
 
   var body: some View {
     if let view = match.view {
@@ -45,22 +47,23 @@ struct ChessView: View {
   // MARK: The game
 
   private func playing(_ view: ChessRules.PlayerView) -> some View {
-    GamePage(spacing: 10) {
-      PlayerBar(
-        name: opponent, side: view.side(of: match.me.other), time: view.clocks[match.me.other],
-        isActive: view.turn != match.me && view.ending == nil)
-      board(view)
-      PlayerBar(
-        name: myName, side: view.side(of: match.me), time: view.clocks[match.me],
-        isActive: view.turn == match.me && view.ending == nil)
-      Text(status(view))
+    let moments = view.moments
+    let past = lookingAt.flatMap { moments.indices.contains($0) ? moments[$0] : nil }
+    return GamePage(spacing: 10) {
+      bar(view, for: match.me.other, at: past ?? moments.last)
+      if let past { board(past, view) } else { board(view) }
+      bar(view, for: match.me, at: past ?? moments.last)
+      Text(past == nil ? status(view) : pastStatus(view))
         .font(.headline)
         .multilineTextAlignment(.center)
-        .lineLimit(2, reservesSpace: true)
+        // After the game, the result needs the space below.
+        .lineLimit(2, reservesSpace: view.ending == nil)
         .minimumScaleFactor(0.5)
         .accessibilityIdentifier("status")
       if view.ending == nil { actions(view) }
-      MoveList(moves: view.notation)
+      MoveList(moves: view.notation, shown: lookingAt ?? view.notation.count) {
+        lookingAt = $0 == view.notation.count ? nil : $0
+      }
     }
     .toolbar {
       if view.ending != nil { ToolbarItem(placement: .topBarTrailing) { share(view) } }
@@ -68,6 +71,8 @@ struct ChessView: View {
     .sensoryFeedback(.impact, trigger: view.notation.count)
     .onChange(of: view.notation) { _, notation in
       promoting = []
+      // A new move is never missed.
+      lookingAt = nil
       // A piece picked up during the opponent's turn stays picked up, if it is still there.
       if let square = selection.path.first, view.board[square]?.side != view.side(of: match.me) {
         selection = PathSelection()
@@ -105,6 +110,46 @@ struct ChessView: View {
 
   private var isPromoting: Binding<Bool> {
     Binding(get: { !promoting.isEmpty }, set: { if !$0 { promoting = [] } })
+  }
+
+  private func bar(
+    _ view: ChessRules.PlayerView, for player: Player, at moment: Moment?
+  ) -> some View {
+    let isActive = view.turn == player && view.ending == nil
+    return PlayerBar(
+      name: player == match.me ? myName : opponent, side: view.side(of: player), moment: moment,
+      isActive: isActive
+    ) {
+      if let time = view.clocks[player] {
+        Text(time.formatted(.time(pattern: .minuteSecond)))
+          .font(.title3.monospacedDigit())
+          .fontWeight(isActive ? .bold : .regular)
+          .foregroundStyle(.palette(time < .seconds(30) ? .warning : .text))
+      }
+    }
+    .accessibilityIdentifier(player == match.me ? "my-bar" : "opponent-bar")
+  }
+
+  /// An earlier position. Nothing can be played there, so a tap goes back to the game.
+  private func board(_ moment: Moment, _ view: ChessRules.PlayerView) -> some View {
+    BoardView(
+      layout: BoardLayout(isFlipped: view.side(of: match.me) == .black),
+      selected: nil, targets: [],
+      lastMove: Set(moment.lastMove.map { [$0.from, $0.to] } ?? []),
+      describe: moment.describe, onTap: { _ in lookingAt = nil },
+      piece: { square in
+        if let piece = moment.board[square] { PieceView(piece: piece) }
+      })
+  }
+
+  private func pastStatus(_ view: ChessRules.PlayerView) -> String {
+    let count = lookingAt ?? 0
+    let place =
+      count == 0 ? "Start of the game" : "After \(MoveList.name(of: count, in: view.notation))"
+    // The result has only one line, and the page must not move.
+    if view.ending != nil { return place }
+    if view.drawOffer == match.me.other { return "\(place)\n\(opponent) offers a draw" }
+    return "\(place)\nTap the board to return"
   }
 
   private func board(_ view: ChessRules.PlayerView) -> some View {
@@ -203,86 +248,6 @@ struct ChessView: View {
 
 }
 
-/// The moves so far, hidden until the player asks for them.
-private struct MoveList: View {
-  let moves: [String]
-  @State private var isOpen = false
-  @ScaledMetric private var height = 88.0
-
-  var body: some View {
-    VStack(spacing: 8) {
-      Button {
-        withAnimation(.snappy) { isOpen.toggle() }
-      } label: {
-        HStack(spacing: 6) {
-          Text("Moves")
-          Image(systemName: "chevron.down")
-            .rotationEffect(.degrees(isOpen ? 180 : 0))
-        }
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.palette(.secondaryText))
-        .frame(minWidth: 88, minHeight: 44)
-        .contentShape(.rect)
-      }
-      .buttonStyle(.plain)
-      .disabled(moves.isEmpty)
-      .opacity(moves.isEmpty ? 0 : 1)
-      .accessibilityLabel("Moves")
-      .accessibilityValue(isOpen ? "shown" : "hidden")
-      .accessibilityIdentifier("toggle-moves")
-      if isOpen {
-        // Always as high, so that a new line of moves does not move the board.
-        ScrollView {
-          Text(text)
-            .font(.callout.monospaced())
-            .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
-            .accessibilityIdentifier("moves")
-        }
-        .defaultScrollAnchor(.bottom)
-        .frame(height: height)
-        .panel()
-      }
-    }
-    .padding(.horizontal, Spacing.text)
-  }
-
-  private var text: String {
-    moves.enumerated()
-      .map { $0.isMultiple(of: 2) ? "\($0 / 2 + 1). \($1)" : $1 }
-      .joined(separator: " ")
-  }
-}
-
-private struct PlayerBar: View {
-  let name: String
-  let side: Side
-  let time: Duration?
-  let isActive: Bool
-
-  var body: some View {
-    HStack {
-      // The pieces' own colour, which does not change in dark mode.
-      Circle()
-        .fill(.palette(side == .white ? .whitePiece : .blackPiece))
-        .strokeBorder(.palette(.secondaryText), lineWidth: 1.5)
-        .frame(width: 16, height: 16)
-        .accessibilityElement()
-        .accessibilityLabel(side.rawValue)
-      Text(name)
-        .fontWeight(isActive ? .bold : .regular)
-      Spacer()
-      if let time {
-        Text(time.formatted(.time(pattern: .minuteSecond)))
-          .font(.title3.monospacedDigit())
-          .fontWeight(isActive ? .bold : .regular)
-          .foregroundStyle(.palette(time < .seconds(30) ? .warning : .text))
-      }
-    }
-    .padding(.horizontal, Spacing.text)
-    .accessibilityElement(children: .combine)
-  }
-}
-
 /// White pieces have a dark outline, and black ones light details.
 struct PieceView: View {
   let piece: Piece
@@ -315,6 +280,13 @@ extension ChessRules.TimeControl {
     case .fiveMinutes: "5 minutes"
     case .tenMinutes: "10 minutes"
     }
+  }
+}
+
+extension Moment {
+  /// What VoiceOver says is on a square.
+  func describe(_ square: Square) -> String? {
+    board[square].map { "\($0.side.rawValue) \($0.kind.rawValue)" }
   }
 }
 

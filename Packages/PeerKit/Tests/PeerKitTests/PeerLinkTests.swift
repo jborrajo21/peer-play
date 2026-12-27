@@ -56,7 +56,10 @@ private func frame(_ body: String) -> Data {
 
   @Test(
     "S1-04: malformed messages close the connection with a typed error",
-    arguments: ["", "not json", "[1]", "{}", #"{"protocolVersion":1,"kind":"nonsense"}"#])
+    arguments: [
+      "", "not json", "[1]", "{}",
+      #"{"protocolVersion":\#(Envelope.currentVersion),"kind":"nonsense"}"#,
+    ])
   func malformed(body: String) async throws {
     let (left, right) = FakeTransport.pair()
     let link = PeerLink(transport: left, sessionID: UUID())
