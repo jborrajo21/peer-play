@@ -35,10 +35,13 @@ final class AppModel {
   private(set) var chessReview: ChessReviewModel?
   private(set) var isReviewing = false
 
+  /// Where online games meet, or nil if this copy of the app has none.
+  private(set) var relay: RelayAddress?
+
   let games: [GameDefinition]
   private let identities: IdentityStore
-  private let store: SessionStore
-  private let tallies: TallyStore
+  fileprivate let store: SessionStore
+  fileprivate let tallies: TallyStore
   /// Its own place, so that it never replaces a session with another phone.
   private let soloStore: SessionStore
   private let defaults: UserDefaults
@@ -57,6 +60,9 @@ final class AppModel {
     identities = IdentityStore(defaults: defaults)
     store = SessionStore(folder: folder)
     tallies = TallyStore(folder: folder)
+    // Set in Config/Local.xcconfig, see docs/relay.md.
+    relay = (Bundle.main.object(forInfoDictionaryKey: "RelayHost") as? String)
+      .flatMap(RelayAddress.init)
     me = identities.load(defaultName: UIDevice.current.name)
     switch store.load() {
     case .nothing: break
@@ -77,7 +83,7 @@ final class AppModel {
     me = identities.rename(me, to: name)
   }
 
-  func startSession(role: Player, code: PairingCode, id: UUID?, transport: any ByteTransport) {
+  func startSession(role: Player, code: SessionCode, id: UUID?, transport: any ByteTransport) {
     saved = nil
     let session = Session(
       role: role, code: code, me: me, id: id,
@@ -91,7 +97,7 @@ final class AppModel {
   }
 
   func resumeSavedSession() {
-    guard let saved, let code = PairingCode(saved.code) else { return }
+    guard let saved, let code = SessionCode(saved.code) else { return }
     self.saved = nil
     do {
       let session = try Session(
@@ -189,6 +195,16 @@ final class AppModel {
 
   #if DEBUG
     private(set) var loopback: Loopback?
+    private var robin: OnlineRobin?
+
+    func useRelay(_ relay: RelayAddress?) { self.relay = relay }
+
+    /// Plays online within this app: a relay, and a scripted player who waits there.
+    func startLocalRelay() async {
+      let robin = OnlineRobin(games: games.filter { Game.online.contains($0.game) })
+      self.robin = robin
+      relay = await robin.start()
+    }
 
     func startLoopback() {
       let loopback = Loopback(me: me, games: games)
@@ -199,8 +215,13 @@ final class AppModel {
   #endif
 
   private func configuration(
-    role: Player, code: PairingCode, sessionID: @escaping @MainActor () -> UUID?
+    role: Player, code anyCode: SessionCode, sessionID: @escaping @MainActor () -> UUID?
   ) -> Session.Configuration {
+    let code: PairingCode
+    switch anyCode {
+    case .nearby(let nearby): code = nearby
+    case .online(let online): return configuration(role: role, code: online)
+    }
     let name = me.name
     return Session.Configuration(games: games, store: store, tallies: tallies) {
       guard let id = sessionID() else { throw PeerError.unknownSession }
@@ -209,6 +230,23 @@ final class AppModel {
       case .guest: try await NearbyConnector.join(session: id, code: code)
       }
     }
+  }
+}
+
+extension AppModel {
+  /// Finds the other phone through the relay, now and after every lost connection.
+  private func configuration(role: Player, code: OnlineCode) -> Session.Configuration {
+    var configuration = Session.Configuration(
+      games: games.filter { Game.online.contains($0.game) }, store: store, tallies: tallies
+    ) { [weak self] in
+      guard let relay = self?.relay else { throw PeerError.offline }
+      return try await RelayConnector.connect(to: relay, code: code, role: role) {
+        Task { @MainActor in self?.session?.reachedRelay() }
+      }
+    }
+    // Mobile data can stop for a few seconds.
+    configuration.heartbeat = .seconds(4)
+    return configuration
   }
 }
 

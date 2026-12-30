@@ -193,3 +193,18 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Rematch | "Play again" stays at the same level | To change it, return to the page for playing alone |
 | Games on the home page | Marked "1 or 2 players" and "2 players", instead of "Connect to play" | That is no longer true for eight of them |
 | Validator | App tests run on two simulators at once | The same checks in less time |
+
+## Stage 16
+
+| Area | Decision | Why |
+|---|---|---|
+| Way to connect | Our own relay on Cloudflare instead of Game Center | Game Center needs a paid Apple account. The relay also fits how the app reconnects |
+| Games | The six with turns | A delay can be felt in the real-time ones, and Reactor needs two people who hear each other |
+| Codes | 12 characters without 0, O, 1 and I, sent by one player to the other | Six digits are enough in one room, but anyone on the internet could guess them |
+| Encryption | Between the phones, with keys from the code | The relay does not have to be trusted with names and moves |
+| Address of the relay | Only in `Config/Local.xcconfig` | The repository is public, and strangers could use up the owner's free plan |
+| Limits of the relay | Two phones a room, and at most 300 KB a message | Nobody should use it for something else |
+| Code after use | Works again for the same two players, to resume | As with the six digits nearby |
+| Lost connection | Noticed after about 12 seconds online, 6 nearby | Mobile data often stops for a few seconds |
+| Test of the real relay | A script of its own (`scripts/check-relay.sh`), next to the check that its rules match | The validator needs nothing but Xcode, and the relay needs Node.js |
+| Network framework | Also for the relay (WebSocket) | The rule of no other networking code stays as it is |

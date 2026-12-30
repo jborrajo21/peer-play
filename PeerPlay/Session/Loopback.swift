@@ -34,7 +34,7 @@
     init(me: PlayerIdentity, games: [GameDefinition]) {
       let robin = PlayerIdentity(id: UUID(), name: "Robin")
       let isHosting = gameToHost == nil
-      let code = PairingCode("000000")!
+      let code = SessionCode("000000")!
       let folder = URL.temporaryDirectory.appending(path: "loopback-\(UUID().uuidString)")
       let seed = UserDefaults.standard.string(forKey: "seed").flatMap(UInt64.init)
       var games = games

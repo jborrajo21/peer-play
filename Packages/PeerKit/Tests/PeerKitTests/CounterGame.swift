@@ -132,7 +132,7 @@ final class Phone {
   var store: SessionStore { SessionStore(folder: folder) }
   var tallies: TallyStore { TallyStore(folder: folder) }
 
-  static let code = PairingCode("111222")!
+  static let code = SessionCode("111222")!
 
   init(
     _ role: Player, at meeting: Meeting, me: PlayerIdentity? = nil, folder: URL? = nil,

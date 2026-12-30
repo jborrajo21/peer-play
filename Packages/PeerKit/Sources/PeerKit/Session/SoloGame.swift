@@ -63,7 +63,7 @@ public final class SoloGame {
     hockey = ComputerHockeyPlayer(difficulty: difficulty, seed: generator.next())
     pingPong = ComputerPingPongPlayer(difficulty: difficulty, seed: generator.next())
     session = Session(
-      role: .host, code: .random(), me: me,
+      role: .host, code: .nearby(.random()), me: me,
       configuration: configuration(.host, games, store, tallies))
     makeComputer(games)
   }

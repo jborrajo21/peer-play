@@ -51,6 +51,7 @@ struct MenuView: View {
             Text("Your saved match couldn’t be opened, so it was removed.")
           }
           NavigationLink("Connect to a phone") { PairingView(app: app) }
+          NavigationLink("Play online") { OnlineView(app: app) }
           Button {
             app.isChoosingSolo = true
           } label: {

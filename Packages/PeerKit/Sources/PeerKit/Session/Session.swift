@@ -22,6 +22,8 @@ public final class Session {
     public var connect: @MainActor () async throws -> any ByteTransport
     public var retryDelay: Duration = .seconds(1)
     public var tickInterval: Duration = .milliseconds(100)
+    /// The other phone counts as gone after three of these without a word.
+    public var heartbeat: Duration = .seconds(2)
     public var randomFirstPlayer: () -> Player = { Bool.random() ? .host : .guest }
     public var randomSeed: () -> UInt64 = { .random(in: .min ... .max) }
 
@@ -61,7 +63,7 @@ public final class Session {
   }
 
   public let role: Player
-  public let code: PairingCode
+  public let code: SessionCode
   public private(set) var status = Status.waiting
   public private(set) var opponent: PlayerIdentity?
   public private(set) var match: (any AnyMatch)?
@@ -87,7 +89,7 @@ public final class Session {
   @ObservationIgnored private var pause: Task<Void, Never>?
 
   public init(
-    role: Player, code: PairingCode, me: PlayerIdentity, id: UUID? = nil,
+    role: Player, code: SessionCode, me: PlayerIdentity, id: UUID? = nil,
     configuration: Configuration
   ) {
     (self.role, self.code, self.me, self.configuration) = (role, code, me, configuration)
@@ -96,7 +98,7 @@ public final class Session {
 
   /// Returns to a saved session. Fails if its match cannot be restored.
   public init(saved: SavedSession, me: PlayerIdentity, configuration: Configuration) throws {
-    guard let code = PairingCode(saved.code) else { throw PeerError.malformedMessage }
+    guard let code = SessionCode(saved.code) else { throw PeerError.malformedMessage }
     (role, self.code, self.me, self.configuration) = (saved.role, code, me, configuration)
     id = saved.id
     opponent = saved.opponent
@@ -136,6 +138,11 @@ public final class Session {
     guard status == .waiting else { return }
     attempt?.cancel()
     pause?.cancel()
+  }
+
+  /// This phone is online again, and now only waits for the other one.
+  public func reachedRelay() {
+    if lastProblem == .offline { lastProblem = nil }
   }
 
   /// Ends the session for both players.
@@ -263,7 +270,8 @@ public final class Session {
 
   private func use(_ transport: any ByteTransport) async {
     let resuming = opponent == nil ? nil : id
-    let link = PeerLink(transport: transport, sessionID: id ?? UUID())
+    let link = PeerLink(
+      transport: transport, sessionID: id ?? UUID(), heartbeat: configuration.heartbeat)
     self.link = link
     let hello = try? JSONEncoder().encode(
       Hello(
@@ -305,8 +313,9 @@ public final class Session {
         case nil: end(with: nil)
         case .versionMismatch, .unknownSession: end(with: error)
         default:
-          // Before the first hello there is no session to return to.
-          if opponent == nil { end(with: error) } else { lostConnection() }
+          // Before the first hello there is no session to return to. Online, the code that one
+          // player has sent to the other is enough to meet again.
+          if opponent == nil, !code.isOnline { end(with: error) } else { lostConnection() }
         }
       }
     }
@@ -428,7 +437,7 @@ public final class Session {
     }
     try? store.save(
       SavedSession(
-        id: id, role: role, code: code.digits, opponent: opponent, match: saved,
+        id: id, role: role, code: code.text, opponent: opponent, match: saved,
         lastFinished: lastFinished))
   }
 }
