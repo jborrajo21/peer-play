@@ -45,10 +45,19 @@ public final class NetworkTransport: ByteTransport {
     let connection = connection
     isClosing.withLock { $0 = true }
     connection.send(
-      content: nil, contentContext: .finalMessage, isComplete: true,
-      completion: .contentProcessed { _ in connection.cancel() })
-    // If the other phone has gone, the send above may never complete.
+      content: nil, contentContext: .finalMessage, isComplete: true, completion: .idempotent)
+    // Closing with unread data would destroy what was just sent, before the other phone reads
+    // it. So read on until that phone has closed its side too.
+    Self.drain(connection)
+    // If it has gone, that may never happen.
     DispatchQueue.global().asyncAfter(deadline: .now() + 2) { connection.cancel() }
+  }
+
+  private static func drain(_ connection: NWConnection) {
+    connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) {
+      _, _, isComplete, error in
+      if isComplete || error != nil { connection.cancel() } else { drain(connection) }
+    }
   }
 
   private func receive() {
