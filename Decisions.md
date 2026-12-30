@@ -176,3 +176,20 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | New move while looking back | Returns to the game at once | The clock is running, so it must not be missed |
 | Taken pieces | One neutral colour for both players | Black pieces cannot be seen on a dark background |
 | Protocol version | Now 2, so both phones need this version | The guest now gets every move of a chess game |
+
+## Stage 15
+
+| Area | Decision | Why |
+|---|---|---|
+| Games | Eight. Tilt maze and Reactor stay for two people | Decided by the owner |
+| Kind of AI | Written by hand for each game, on the phone | Works offline, is free and quick, and its strength can be measured |
+| Levels | Easy, medium and hard, remembered between launches. Medium at first | One setting that means the same in every game |
+| Results | Separate for each level, never mixed with those against people | Beating "easy" says nothing about "hard" |
+| First move | Random, and then in turn, as with two phones | The same rules everywhere |
+| Pace | The computer takes at least 0.7 seconds for a move | Otherwise its moves are hard to follow |
+| Chess | Easy often misses things, medium looks two half-moves ahead, and hard uses the engine of the game review. Medium and hard know openings | A choice of real strengths, and games that differ |
+| Draw offers in chess | The computer accepts when it is at least a pawn behind, or when nothing has been taken for a long time. It never offers one or resigns | Simple and predictable |
+| Crazy Eights | Hard wins only about 54% against medium | The game is mostly luck. Trying out random endings was much slower and no better |
+| Rematch | "Play again" stays at the same level | To change it, return to the page for playing alone |
+| Games on the home page | Marked "1 or 2 players" and "2 players", instead of "Connect to play" | That is no longer true for eight of them |
+| Validator | App tests run on three simulators at once, and the two layout tests side by side | The same checks in less time |

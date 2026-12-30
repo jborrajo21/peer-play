@@ -18,6 +18,16 @@ final class AppModel {
   private(set) var saved: SavedSession?
   /// The saved session was damaged or from another version.
   private(set) var discardedSave = false
+  /// The game against the computer, whose `session` is shown like any other.
+  private(set) var solo: SoloGame?
+  /// A game against the computer from an earlier launch that can go on.
+  private(set) var savedSolo: SavedSession?
+  /// The page for playing alone is open. Kept here, so that players return to it after a game.
+  var isChoosingSolo = false
+  var soloDifficulty: Difficulty {
+    didSet { defaults.set(soloDifficulty.rawValue, forKey: Self.difficultyKey) }
+  }
+
   /// The last chess game that was reviewed. It belongs to the app and not to its match, so that
   /// it stays open when the other player starts a new game or leaves.
   private(set) var chessReview: ChessReviewModel?
@@ -27,6 +37,10 @@ final class AppModel {
   private let identities: IdentityStore
   private let store: SessionStore
   private let tallies: TallyStore
+  /// Its own place, so that it never replaces a session with another phone.
+  private let soloStore: SessionStore
+  private let defaults: UserDefaults
+  private static let difficultyKey = "solo.difficulty"
 
   init(
     games: [GameDefinition] = GameCatalog.definitions,
@@ -34,6 +48,10 @@ final class AppModel {
     defaults: UserDefaults = .standard
   ) {
     self.games = games
+    self.defaults = defaults
+    soloDifficulty =
+      defaults.string(forKey: Self.difficultyKey).flatMap(Difficulty.init) ?? .medium
+    soloStore = SessionStore(folder: folder.appending(path: "solo"))
     identities = IdentityStore(defaults: defaults)
     store = SessionStore(folder: folder)
     tallies = TallyStore(folder: folder)
@@ -43,6 +61,7 @@ final class AppModel {
     case .loaded(let session): saved = session
     case .discarded: discardedSave = true
     }
+    loadSavedSolo()
   }
 
   /// The screen stays on from the start of a match until its result.
@@ -90,8 +109,54 @@ final class AppModel {
   }
 
   func closeSession() {
+    solo?.stop()
+    solo = nil
     session?.leave()
     session = nil
+  }
+
+  // MARK: Playing alone
+
+  func startSolo(_ game: Game) {
+    forgetSavedSolo()
+    begin(
+      SoloGame(
+        game, against: soloDifficulty, me: me, games: games, store: soloStore, tallies: tallies))
+  }
+
+  func resumeSavedSolo() {
+    guard let savedSolo else { return }
+    self.savedSolo = nil
+    do {
+      begin(
+        try SoloGame(
+          saved: savedSolo, me: me, games: games, store: soloStore, tallies: tallies))
+    } catch {
+      soloStore.delete()
+    }
+  }
+
+  func forgetSavedSolo() {
+    savedSolo = nil
+    soloStore.delete()
+  }
+
+  func soloTally(in game: Game) -> Tally {
+    tallies.tally(against: soloDifficulty.computer.id, in: game)
+  }
+
+  private func begin(_ solo: SoloGame) {
+    self.solo = solo
+    session = solo.session
+    solo.start()
+  }
+
+  private func loadSavedSolo() {
+    switch soloStore.load() {
+    case .nothing: break
+    case .loaded(let session) where session.match != nil: savedSolo = session
+    case .loaded, .discarded: soloStore.delete()
+    }
   }
 
   func review(_ game: ChessReviewModel.Game) {
