@@ -28,6 +28,7 @@ final class MenuUITests: XCTestCase {
     XCTAssertTrue(app.textFields["player-name"].waitForExistence(timeout: 20))
 
     XCTAssertFalse(app.buttons["Play online"].exists)
+    XCTAssertFalse(app.buttons["Play against the computer"].exists)
     keepScreenshot("Menu")
 
     // The list only loads rows near the screen, so collect them while scrolling.

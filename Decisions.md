@@ -184,14 +184,14 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 |---|---|---|
 | Games | Eight. Tilt maze and Reactor stay for two people | Decided by the owner |
 | Kind of AI | Written by hand for each game, on the phone | Works offline, is free and quick, and its strength can be measured |
-| Levels | Easy, medium and hard, remembered between launches. Medium at first | One setting that means the same in every game |
+| Levels | Easy, medium and hard, asked for at each start | The owner asked for it, and for no separate page |
 | Results | Separate for each level, never mixed with those against people | Beating "easy" says nothing about "hard" |
 | First move | Random, and then in turn, as with two phones | The same rules everywhere |
 | Pace | The computer takes at least 0.7 seconds for a move | Otherwise its moves are hard to follow |
 | Chess | Easy often misses things, medium looks two half-moves ahead, and hard uses the engine of the game review. Medium and hard know openings | A choice of real strengths, and games that differ |
 | Draw offers in chess | The computer accepts when it is at least a pawn behind, or when nothing has been taken for a long time. It never offers one or resigns | Simple and predictable |
 | Crazy Eights | Hard wins only about 54% against medium | The game is mostly luck. Trying out random endings was much slower and no better |
-| Rematch | "Play again" stays at the same level | To change it, return to the page for playing alone |
+| Rematch | "Play again" stays at the same level | To change it, quit and tap the game again |
 | Games on the home page | "Connect to play" only at Tilt Maze and Reactor, and nothing at the others | The owner asked for it |
 | Validator | App tests run on two simulators at once | The same checks in less time |
 

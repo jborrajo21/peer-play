@@ -172,37 +172,22 @@ private struct LobbyView: View {
   }
 }
 
-/// All games. Only the host can start one, and only when connected.
+/// The games of a session. Only the host can start one.
 struct GameList: View {
   let games: [Game]
-  var session: Session?
+  let session: Session
 
   var body: some View {
-    ForEach(session == nil ? Game.allCases : games, id: \.self) { game in
-      Group {
-        if let session, games.contains(game) {
-          Button {
-            session.startMatch(of: game)
-          } label: {
-            row(game, session.tallyText(in: game))
-          }
-          .disabled(session.role == .guest)
-        } else {
-          row(game, games.contains(game) ? hint(game) : "Unavailable")
-        }
+    ForEach(games, id: \.self) { game in
+      Button {
+        session.startMatch(of: game)
+      } label: {
+        GameRow(game: game, value: session.tallyText(in: game))
       }
+      .disabled(session.role == .guest)
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier("game-\(game.rawValue)")
     }
-  }
-
-  /// Nothing for games that can also be played alone.
-  private func hint(_ game: Game) -> String? {
-    SoloGame.games.contains(game) ? nil : "Connect to play"
-  }
-
-  private func row(_ game: Game, _ value: String?) -> some View {
-    GameRow(game: game, value: value)
   }
 }
 
@@ -228,7 +213,9 @@ struct GameRow: View {
     Label {
       Text(game.title)
     } icon: {
-      Image(systemName: game.symbolName).accessibilityHidden(true)
+      Image(systemName: game.symbolName)
+        .foregroundStyle(.tint)
+        .accessibilityHidden(true)
     }
   }
 }

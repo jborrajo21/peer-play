@@ -444,7 +444,7 @@ The host picks the first player at random for the first match, and the other pla
 - **The computer cannot cheat.** It gets the same `PlayerView` as a person on another phone, and its moves go through the same rules. In air hockey and ping pong it moves its paddle at a limited speed, notices things late and misjudges them.
 - It thinks away from the main thread, and at a limited number of positions, so the app never waits for it.
 - A solo game uses no network. It is saved like any other, in a place of its own, so it never replaces a session with another phone.
-- The page for playing alone offers the levels, the games and a saved game. Quitting a game returns there.
+- Tapping one of the eight games on the home page asks for the level, and starts it. It also offers to continue a saved game. Quitting returns to the home page.
 
 - [x] S15-01 [auto] In whole games between levels, the computer only makes allowed moves, and every game ends
 - [x] S15-02 [auto] In every game with turns, medium wins more often than easy, and hard more often than medium

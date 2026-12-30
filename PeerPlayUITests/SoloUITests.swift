@@ -6,22 +6,20 @@ final class SoloUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = arguments
     app.launch()
-    let link = app.buttons["Play against the computer"]
-    XCTAssertTrue(link.waitForExistence(timeout: 20))
-    link.tap()
-    XCTAssertTrue(app.buttons["solo-checkers"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["game-checkers"].waitForExistence(timeout: 20))
     return app
   }
 
   @MainActor
   func test_S15_07_playAloneAtAChosenLevel() {
     let app = launch()
-    XCTAssertFalse(app.buttons["solo-tiltMaze"].exists)
-    XCTAssertFalse(app.buttons["solo-reactor"].exists)
-    app.buttons["Hard"].tap()
-    XCTAssertTrue(app.buttons["Hard"].isSelected)
-    keepScreenshot("Play alone")
-    app.buttons["solo-checkers"].tap()
+    app.buttons["game-checkers"].tap()
+    let hard = app.buttons["Hard"].firstMatch
+    XCTAssertTrue(hard.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Easy"].exists && app.buttons["Medium"].exists)
+    XCTAssertFalse(app.buttons["Continue"].exists)
+    keepScreenshot("Level")
+    hard.tap()
 
     let status = app.staticTexts["status"]
     XCTAssertTrue(status.waitForExistence(timeout: 10))
@@ -56,18 +54,21 @@ final class SoloUITests: XCTestCase {
     // Closing the app keeps the game.
     app.terminate()
     app.launch()
-    app.buttons["Play against the computer"].tap()
-    let resume = app.buttons["Continue Checkers"]
+    XCTAssertTrue(app.buttons["game-checkers"].waitForExistence(timeout: 20))
+    app.buttons["game-checkers"].tap()
+    let resume = app.buttons["Continue"].firstMatch
     XCTAssertTrue(resume.waitForExistence(timeout: 5))
-    XCTAssertTrue(app.buttons["Hard"].isSelected)
+    keepScreenshot("Level with an open game")
     resume.tap()
     XCTAssertTrue(square("2-2").waitForExistence(timeout: 10))
     XCTAssertEqual(square("2-2").value as? String, "empty")
 
-    // Quitting returns to the choice of games.
+    // Quitting returns to the home page.
     app.buttons["Quit"].tap()
     app.buttons["Quit match"].firstMatch.tap()
-    XCTAssertTrue(app.buttons["solo-checkers"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["game-checkers"].waitForExistence(timeout: 5))
+    app.buttons["game-checkers"].tap()
+    XCTAssertTrue(hard.waitForExistence(timeout: 5))
     XCTAssertFalse(resume.exists)
   }
 
@@ -78,13 +79,27 @@ final class SoloUITests: XCTestCase {
       "battleships", "checkers", "chess", "liarsDice", "crazyEights", "poker", "airHockey",
       "pingPong",
     ] {
-      let row = app.buttons["solo-\(game)"]
-      XCTAssertTrue(row.waitForExistence(timeout: 5), game)
-      for _ in 0..<5 where !row.isHittable { app.swipeUp(velocity: .slow) }
+      let row = app.buttons["game-\(game)"]
+      XCTAssertTrue(app.textFields["player-name"].waitForExistence(timeout: 5), game)
+      // The list only loads rows near the screen.
+      for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
       row.tap()
+      XCTAssertTrue(app.buttons["Easy"].firstMatch.waitForExistence(timeout: 5), game)
+      app.buttons["Easy"].firstMatch.tap()
       XCTAssertTrue(app.buttons["Quit"].waitForExistence(timeout: 10), game)
       app.buttons["Quit"].tap()
       app.buttons["Quit match"].firstMatch.tap()
+    }
+  }
+
+  @MainActor
+  func test_S15_06_gamesForTwoDoNotAskForALevel() {
+    let app = launch()
+    let row = app.descendants(matching: .any)["game-reactor"].firstMatch
+    for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+    for game in ["game-tiltMaze", "game-reactor"] {
+      app.descendants(matching: .any)[game].firstMatch.tap()
+      XCTAssertFalse(app.buttons["Easy"].waitForExistence(timeout: 1), game)
     }
   }
 }
