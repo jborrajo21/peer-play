@@ -27,6 +27,9 @@ final class MenuUITests: XCTestCase {
       .matching(NSPredicate(format: "identifier BEGINSWITH 'game-'"))
     XCTAssertTrue(app.textFields["player-name"].waitForExistence(timeout: 20))
 
+    XCTAssertFalse(app.buttons["Play online"].exists)
+    keepScreenshot("Menu")
+
     // The list only loads rows near the screen, so collect them while scrolling.
     var labels: [String] = []
     for _ in 0..<12 {
@@ -36,6 +39,7 @@ final class MenuUITests: XCTestCase {
       app.swipeUp(velocity: .slow)
     }
     XCTAssertEqual(
-      labels, titles.map { "\($0), \(onlyForTwo.contains($0) ? "2 players" : "1 or 2 players")" })
+      labels, titles.map { onlyForTwo.contains($0) ? "\($0), Connect to play" : $0 })
+    keepScreenshot("Menu games")
   }
 }

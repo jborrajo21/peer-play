@@ -191,7 +191,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Draw offers in chess | The computer accepts when it is at least a pawn behind, or when nothing has been taken for a long time. It never offers one or resigns | Simple and predictable |
 | Crazy Eights | Hard wins only about 54% against medium | The game is mostly luck. Trying out random endings was much slower and no better |
 | Rematch | "Play again" stays at the same level | To change it, return to the page for playing alone |
-| Games on the home page | Marked "1 or 2 players" and "2 players", instead of "Connect to play" | That is no longer true for eight of them |
+| Games on the home page | "Connect to play" only at Tilt Maze and Reactor, and nothing at the others | The owner asked for it |
 | Validator | App tests run on two simulators at once | The same checks in less time |
 
 ## Stage 16
@@ -208,3 +208,4 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Lost connection | Noticed after about 12 seconds online, 6 nearby | Mobile data often stops for a few seconds |
 | Test of the real relay | A script of its own (`scripts/check-relay.sh`), next to the check that its rules match | The validator needs nothing but Xcode, and the relay needs Node.js |
 | Network framework | Also for the relay (WebSocket) | The rule of no other networking code stays as it is |
+| Hidden for now | The home page does not show "Play online". Everything behind it stays, and `showsOnline` in `AppModel` brings it back | The owner asked for it |

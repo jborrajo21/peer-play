@@ -1,6 +1,6 @@
 # PeerPlay specification
 
-Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Eight of them can also be played against the computer, and six with a friend far away, over the internet.
+Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Eight of them can also be played against the computer. Playing six of them over the internet is built, but hidden for now.
 
 Current stage: **16**
 
@@ -456,7 +456,7 @@ The host picks the first player at random for the first match, and the other pla
 
 ## Stage 16: Playing online
 
-**Goal:** the six games with turns with a friend anywhere, over any internet connection. Requested by the owner.
+**Goal:** the six games with turns with a friend anywhere, over any internet connection. Requested by the owner, who then asked to hide it from the home page for now.
 
 - **How players meet:** one hosts and sends a code of 12 characters, and the other types it. There are no accounts, and strangers cannot be found.
 - **Relay:** a small Cloudflare Worker (`relay/`) that passes messages between the two phones in a room. It stores nothing. The owner runs it, see `docs/relay.md`.

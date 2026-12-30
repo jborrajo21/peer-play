@@ -37,6 +37,8 @@ final class AppModel {
 
   /// Where online games meet, or nil if this copy of the app has none.
   private(set) var relay: RelayAddress?
+  /// Playing online is hidden for now, as the owner asked. Only its UI tests show it.
+  private(set) var showsOnline = false
 
   let games: [GameDefinition]
   private let identities: IdentityStore
@@ -197,13 +199,16 @@ final class AppModel {
     private(set) var loopback: Loopback?
     private var robin: OnlineRobin?
 
-    func useRelay(_ relay: RelayAddress?) { self.relay = relay }
+    func useRelay(_ relay: RelayAddress?) {
+      self.relay = relay
+      showsOnline = true
+    }
 
     /// Plays online within this app: a relay, and a scripted player who waits there.
     func startLocalRelay() async {
       let robin = OnlineRobin(games: games.filter { Game.online.contains($0.game) })
       self.robin = robin
-      relay = await robin.start()
+      useRelay(await robin.start())
     }
 
     func startLoopback() {

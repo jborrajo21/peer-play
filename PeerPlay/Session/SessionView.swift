@@ -188,7 +188,7 @@ struct GameList: View {
           }
           .disabled(session.role == .guest)
         } else {
-          row(game, games.contains(game) ? players(game) : "Unavailable")
+          row(game, games.contains(game) ? hint(game) : "Unavailable")
         }
       }
       .accessibilityElement(children: .combine)
@@ -196,8 +196,9 @@ struct GameList: View {
     }
   }
 
-  private func players(_ game: Game) -> String {
-    SoloGame.games.contains(game) ? "1 or 2 players" : "2 players"
+  /// Nothing for games that can also be played alone.
+  private func hint(_ game: Game) -> String? {
+    SoloGame.games.contains(game) ? nil : "Connect to play"
   }
 
   private func row(_ game: Game, _ value: String?) -> some View {
