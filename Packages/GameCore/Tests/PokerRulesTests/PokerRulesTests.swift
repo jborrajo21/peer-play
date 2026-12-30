@@ -218,7 +218,7 @@ func randomMatches() throws {
   #expect(hands > 50_000)
 }
 
-@Test("S8-07: leak test, the guest sees host cards only at a showdown")
+@Test("S8-07: leak test, the guest sees host cards only once the hand is over")
 func leaks() throws {
   var (folds, showdowns, open) = (0, 0, 0)
   var hands = Set<Int>()
@@ -239,9 +239,8 @@ func leaks() throws {
       try Rules.apply(randomMove(in: state, &generator), by: state.turn!, to: &state)
     }
     hands.insert(state.handNumber)
-    // Deal every card the guest has not seen again. After a showdown, that is only the deck.
-    // Judged by the moves, because a leaked hand would also be in the result.
-    let isShown = state.result != nil && state.lastMove != .fold
+    // Deal every card the guest has not seen again. After the hand, that is only the deck.
+    let isShown = state.result != nil
     var hidden = state.deck + (isShown ? [] : state.cards[.host]!)
     generator.shuffle(&hidden)
     var changed = state
@@ -251,11 +250,10 @@ func leaks() throws {
     let view = Rules.view(of: state, for: .guest)
     #expect(try encoded(view) == encoded(Rules.view(of: changed, for: .guest)))
     if isShown {
-      #expect(view.result?.hands?[.host] == state.cards[.host])
-      showdowns += 1
-    } else if let result = view.result {
-      #expect(result.hands == nil && result.values == nil)
-      folds += 1
+      #expect(view.result?.hands == state.cards)
+      let isFold = state.lastMove == .fold
+      #expect((view.result?.values == nil) == isFold)
+      if isFold { folds += 1 } else { showdowns += 1 }
     } else {
       open += 1
     }

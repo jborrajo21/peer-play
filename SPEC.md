@@ -284,6 +284,7 @@ The host picks the first player at random for the first match, and the other pla
 - The dealer posts the small blind, acts first before the flop and last afterwards. The button alternates.
 - Unmatched chips are returned. An odd chip in a split pot goes to the non-dealer.
 - An all-in below the minimum raise does not reopen betting.
+- Every hand ends with both players’ cards turned over, also after a fold. Requested by the owner.
 - **The host supplies a fresh system-random seed for each hand** from outside the rules. The guest never receives it and cannot supply one.
 
 - [x] S8-01 [auto] All 2598960 five-card hands classify as 40 straight flushes, 624 fours, 3744 full houses, 5108 flushes, 10200 straights, 54912 threes, 123552 two pairs, 1098240 pairs and 1302540 high cards
@@ -292,7 +293,7 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S8-04 [auto] Posting blinds, acting order and button movement are correct before and after the flop
 - [x] S8-05 [auto] Minimum raises, short all-ins, returned chips and blinds larger than a stack are handled correctly
 - [x] S8-06 [auto] 10,000 random seeded matches finish, with exactly 2,000 chips in play after every action
-- [x] S8-07 [auto] Leak test: host cards, undealt cards and the seed never affect the guest's view before a showdown, nor after a fold
+- [x] S8-07 [auto] Leak test: host cards, undealt cards and the seed never affect the guest's view before the hand is over, and undealt cards and the seed not even then
 - [x] S8-08 [auto] Consecutive hands use different seeds, and no message to the guest contains a seed
 - [x] S8-09 [auto] UI test: play a hand to showdown and a hand ending in a fold in loopback mode
 - [ ] S8-10 [device] Two people play 10 hands offline, and the blinds rise on hand 11

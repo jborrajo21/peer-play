@@ -17,6 +17,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Liar's dice | The loser of a round starts the next one | Common rule |
 | Crazy Eights | 7 cards each; if both players are stuck, the smaller hand wins | The plan did not cover it |
 | Poker | 1,000 chips each, blinds of 10 and 20; odd chip to the non-dealer | The plan did not give amounts |
+| Poker after a fold | The opponent’s cards are turned over then too, not only at a showdown | The owner asked for it at the end of the round. In real poker they stay hidden |
 | Reactor | Level module accepts 3 degrees either side | The plan gave no tolerance |
 | Tallies | Opponents are recognised by a random ID, not by name; co-op games have no tally | A name change keeps the history |
 | Quality | Coverage minimums: GameCore 90%, PeerKit 80% | Rules are easy to cover; networking is harder |

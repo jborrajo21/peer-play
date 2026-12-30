@@ -89,7 +89,8 @@ struct PairingView: View {
         .frame(maxWidth: .infinity)
         .accessibilityLabel(code.digits.map(String.init).joined(separator: " "))
         .accessibilityIdentifier("pairing-code")
-      ProgressView("Waiting for the other player…")
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+      WaitingRow()
       Button("Cancel", role: .cancel, action: model.cancel)
     } footer: {
       Text("On the other phone, tap Join a match, choose this phone and type the code.")
@@ -125,6 +126,19 @@ struct PairingView: View {
       Button("Try again", action: model.tryAgain)
       Button("Cancel", role: .cancel, action: model.cancel)
     }
+  }
+}
+
+/// Shown to the host, nearby and online.
+struct WaitingRow: View {
+  var body: some View {
+    HStack(spacing: 12) {
+      ProgressView()
+      Text("Waiting for the other player…").foregroundStyle(.secondary)
+    }
+    .accessibilityElement(children: .combine)
+    // The line below starts where the row does, and not at the text.
+    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
   }
 }
 

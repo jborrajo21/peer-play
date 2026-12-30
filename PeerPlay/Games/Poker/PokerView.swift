@@ -69,9 +69,13 @@ struct PokerView: View {
       }
       HStack(spacing: 8) {
         ForEach(0..<2, id: \.self) { index in
-          CardView(card: shown.flatMap { $0.indices.contains(index) ? $0[index] : nil }, width: 64)
+          FlippingCardView(
+            card: shown.flatMap { $0.indices.contains(index) ? $0[index] : nil }, width: 64,
+            delay: Double(index) * 0.15)
         }
       }
+      // New cards are dealt, and not turned over.
+      .id(view.handNumber)
       Text(bet > 0 ? "Bet \(bet)" : " ")
         .font(.subheadline.monospacedDigit())
         .accessibilityHidden(bet == 0)

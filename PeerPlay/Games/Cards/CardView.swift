@@ -36,6 +36,37 @@ struct CardView: View {
   }
 }
 
+/// A card that turns over when it gets a face.
+struct FlippingCardView: View {
+  let card: Card?
+  let width: CGFloat
+  var delay = 0.0
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    TurnedCard(card: card, width: width, angle: card == nil ? 0 : 180)
+      .animation(reduceMotion ? nil : .easeInOut(duration: 0.5).delay(delay), value: card)
+  }
+}
+
+/// Shows the back up to a quarter turn, and then the face.
+private struct TurnedCard: View, Animatable {
+  let card: Card?
+  let width: CGFloat
+  var angle: Double
+
+  nonisolated var animatableData: Double {
+    get { angle }
+    set { angle = newValue }
+  }
+
+  var body: some View {
+    let isFaceUp = angle >= 90
+    CardView(card: isFaceUp ? card : nil, width: width)
+      .rotation3DEffect(.degrees(isFaceUp ? angle - 180 : angle), axis: (x: 0, y: 1, z: 0))
+  }
+}
+
 /// The player's cards in rows, sorted, so that every card is fully visible.
 struct HandView: View {
   let cards: [Card]

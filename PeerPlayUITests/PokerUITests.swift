@@ -22,8 +22,13 @@ final class PokerUITests: XCTestCase {
     XCTAssertTrue(nextHand.waitForExistence(timeout: 10))
     XCTAssertEqual(status.label, "You folded. Robin wins 20.")
     XCTAssertEqual(app.staticTexts["my-chips"].label, "990 chips")
-    XCTAssertEqual(hiddenCards.count, 2)
+    // Robin's cards turn over, also after a fold.
+    expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: hiddenCards)
+    waitForExpectations(timeout: 5)
+    keepScreenshot("Fold")
     nextHand.tap()
+    XCTAssertTrue(hiddenCards.firstMatch.waitForExistence(timeout: 10))
+    XCTAssertEqual(hiddenCards.count, 2)
 
     // Robin only checks and calls, so checking leads to a showdown.
     let check = app.buttons["Check"]
@@ -41,7 +46,8 @@ final class PokerUITests: XCTestCase {
       if app.staticTexts["pot"].label == "Pot 80", check.exists { keepScreenshot("Poker") }
     }
     XCTAssertTrue(nextHand.exists)
-    XCTAssertEqual(hiddenCards.count, 0)
+    expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: hiddenCards)
+    waitForExpectations(timeout: 5)
     XCTAssertEqual(app.staticTexts["pot"].label, "Pot 80")
     XCTAssertTrue(status.label.contains(" 80 with ") || status.label == "Split pot of 80")
     keepScreenshot("Showdown")
