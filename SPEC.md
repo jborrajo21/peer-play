@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Eight of them can also be played against the computer.
+Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Eight of them can also be played against the computer, and six with a friend far away, over the internet.
 
-Current stage: **15**
+Current stage: **16**
 
 ## 1. How this spec works
 
@@ -49,14 +49,14 @@ Example: `/loop Follow the loop rules in SPEC.md section 1. Stop when rule 7 say
 ## 2. Constraints
 
 - **Peer-to-peer Wi-Fi.** The Wi-Fi *switch* must be on, but the phone need not be joined to any network. In airplane mode, players turn Wi-Fi back on. With the Wi-Fi radio off, the app cannot connect and must say so.
-- **Never needs** internet, a router, Personal Hotspot, an account or a server.
+- **Never needs** internet, a router, Personal Hotspot, an account or a server for two phones in the same room, or for playing alone. Only playing online (Stage 16) uses the internet, and a relay that the owner runs.
 - **Network framework only.** Multipeer Connectivity is deprecated as of iOS 27.
 - **iOS 17+**, iPhone, portrait. Swift 6 language mode. SwiftUI; SpriteKit for air hockey and tilt maze; Core Motion for tilt.
 - **No third-party packages.**
 - **Native iOS look:** standard controls, system fonts, light and dark mode. English only. The Home Screen name is PeerPlay.
 - **Personal use:** installed from Xcode on the owner's phones with a free Apple account. Installs expire after 7 days, so reinstall before a round of device checks. No App Store or TestFlight work.
 - **Two players.** The host holds the true state. A modified host app could cheat; that is accepted.
-- **Out of scope:** more than two players, online play, Android, iPad layouts, accounts, real money, reaction duel, hot/cold hunt.
+- **Out of scope:** more than two players, finding strangers online, the real-time games online, Android, iPad layouts, accounts, real money, reaction duel, hot/cold hunt.
 
 ## 3. Architecture
 
@@ -453,3 +453,24 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S15-06 [auto] Exactly Tilt maze and Reactor are left out, and the identity of each level never changes
 - [ ] S15-07 [auto] UI test: choose a level and a game, get an answer, close the app and continue, quit, and start every game
 - [ ] S15-08 [device] The owner plays each game and finds the three levels fair and different, and the computer never makes the app stutter
+
+## Stage 16: Playing online
+
+**Goal:** the six games with turns with a friend anywhere, over any internet connection. Requested by the owner.
+
+- **How players meet:** one hosts and sends a code of 12 characters, and the other types it. There are no accounts, and strangers cannot be found.
+- **Relay:** a small Cloudflare Worker (`relay/`) that passes messages between the two phones in a room. It stores nothing. The owner runs it, see `docs/relay.md`.
+- **Encryption:** the room's name and the key both come from the code, through a deliberately slow function. Each connection has its own keys, and messages are numbered. The relay cannot read, change, repeat or swap them.
+- **Everything else is as before:** the same sessions, saved games, results and reconnecting. The host holds the state.
+- Air hockey, ping pong, tilt maze and Reactor are not offered online.
+- The relay's address is a build setting that is not in the repository. Without it, the page says that this copy cannot play online.
+
+- [ ] S16-01 [auto] Codes survive small letters, spaces and dashes, wrong ones are refused, and a code always gives the same room and key
+- [ ] S16-02 [auto] Through a relay, 1,000 messages arrive in order in both directions, and the relay never sees their content
+- [ ] S16-03 [auto] Changed, repeated, missing, swapped, returned and older messages are refused, and another code never meets
+- [ ] S16-04 [auto] A game survives lost connections right after a move and a restart of the app, whichever phone comes back first, and every move counts once
+- [ ] S16-05 [auto] Exactly the six games with turns are offered online
+- [ ] S16-06 [auto] No relay, an unreachable one and a silent one each give a clear message, within 15 seconds
+- [ ] S16-07 [auto] In 3,000 random steps, the relay's own rules (`relay/room.js`) do the same as those in the tests
+- [ ] S16-08 [auto] UI test: host shows a code to send; join with a code, play, and carry on after the connection breaks
+- [ ] S16-09 [device] Two phones on different networks finish a game through the deployed relay, and carry on after one changes from Wi-Fi to mobile data

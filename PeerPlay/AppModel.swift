@@ -197,6 +197,8 @@ final class AppModel {
     private(set) var loopback: Loopback?
     private var robin: OnlineRobin?
 
+    func useRelay(_ relay: RelayAddress?) { self.relay = relay }
+
     /// Plays online within this app: a relay, and a scripted player who waits there.
     func startLocalRelay() async {
       let robin = OnlineRobin(games: games.filter { Game.online.contains($0.game) })
