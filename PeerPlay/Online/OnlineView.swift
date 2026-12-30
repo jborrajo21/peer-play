@@ -54,7 +54,7 @@ struct OnlineView: View {
     case .hosting(let code): hosting(code)
     case .joining:
       Section {
-        ProgressView("Waiting for the other player…")
+        waiting
         Button("Cancel", role: .cancel, action: model.cancel)
       } footer: {
         Text("They need to be waiting with this code: \(typed.uppercased())")
@@ -111,12 +111,20 @@ struct OnlineView: View {
         .accessibilityLabel(code.text.map(String.init).joined(separator: " "))
         .accessibilityIdentifier("online-code")
       ShareLink("Send the code", item: code.text)
-      ProgressView("Waiting for the other player…")
+      waiting
       Button("Cancel", role: .cancel, action: model.cancel)
     } footer: {
       Text(
         "The other player opens Play online, enters the code and taps Join a match. "
           + "Keep PeerPlay open until they have joined.")
     }
+  }
+
+  private var waiting: some View {
+    HStack(spacing: 12) {
+      ProgressView()
+      Text("Waiting for the other player…").foregroundStyle(.secondary)
+    }
+    .accessibilityElement(children: .combine)
   }
 }

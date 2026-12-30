@@ -39,14 +39,15 @@
             session.startMatch(of: .checkers)
             continue
           }
-          LoopbackBot.act(in: match)
-          // The connection breaks once, as on a train.
+          // The connection breaks once, right after the other player's first move.
           if !hasBroken, let view = (match as? Match<CheckersRules>)?.view,
-            view.board.pieces.count < 24 || view.lastMove.first.map({ $0.row > 4 }) == true
+            view.lastMove.first.map({ $0.row > 4 }) == true
           {
             hasBroken = true
-            relay.disconnectAll()
+            relay.disconnectAll(outage: .seconds(3))
+            continue
           }
+          LoopbackBot.act(in: match)
         }
       }
       return address

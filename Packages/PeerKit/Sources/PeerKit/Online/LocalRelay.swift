@@ -43,6 +43,7 @@ public final class LocalRelay: Sendable {
     var rooms: [String: RelayRoom<ObjectIdentifier>] = [:]
     var connections: [ObjectIdentifier: (connection: NWConnection, room: String)] = [:]
     var seen = Data()
+    var closedUntil = ContinuousClock.now
   }
 
   private let listener: NWListener
@@ -91,9 +92,10 @@ public final class LocalRelay: Sendable {
     disconnectAll()
   }
 
-  /// As if the relay restarted.
-  public func disconnectAll() {
+  /// As if the relay restarted, which takes `outage`.
+  public func disconnectAll(outage: Duration = .zero) {
     let connections = state.withLockUnchecked { state in
+      state.closedUntil = .now + outage
       defer { (state.connections, state.rooms) = ([:], [:]) }
       return state.connections.values.map(\.connection)
     }
@@ -104,6 +106,7 @@ public final class LocalRelay: Sendable {
   var seen: Data { state.withLockUnchecked { $0.seen } }
 
   private func accept(_ connection: NWConnection) {
+    guard state.withLockUnchecked({ $0.closedUntil <= .now }) else { return connection.cancel() }
     connection.stateUpdateHandler = { [weak self, weak connection] state in
       guard let self, let connection else { return }
       switch state {
