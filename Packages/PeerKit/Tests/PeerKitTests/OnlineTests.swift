@@ -427,7 +427,7 @@ private struct TestRelay {
     session.leave()
   }
 
-  @Test("S16-05: only the six games with turns are played online")
+  @Test("S16-05: only the games without real-time play are played online")
   func games() {
     #expect(
       Set(Game.allCases).subtracting(Game.online) == [.airHockey, .pingPong, .tiltMaze, .reactor])

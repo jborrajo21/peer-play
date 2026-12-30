@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Eight of them can also be played against the computer. Playing six of them over the internet is built, but hidden for now.
+Eleven two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Nine of them can also be played against the computer. Playing seven of them over the internet is built, but hidden for now.
 
-Current stage: **16**
+Current stage: **17**
 
 ## 1. How this spec works
 
@@ -438,18 +438,18 @@ The host picks the first player at random for the first match, and the other pla
 
 ## Stage 15: Playing alone
 
-**Goal:** play eight of the games against the computer, without a second phone. Requested by the owner, who also decided that Tilt maze and Reactor stay for two people.
+**Goal:** play the games against the computer, without a second phone. Requested by the owner, who also decided that Tilt maze and Reactor stay for two people.
 
 - **Three levels:** easy, medium and hard. Each level is an opponent of its own, with its own results.
 - **The computer cannot cheat.** It gets the same `PlayerView` as a person on another phone, and its moves go through the same rules. In air hockey and ping pong it moves its paddle at a limited speed, notices things late and misjudges them.
 - It thinks away from the main thread, and at a limited number of positions, so the app never waits for it.
 - A solo game uses no network. It is saved like any other, in a place of its own, so it never replaces a session with another phone.
-- Tapping one of the eight games on the home page asks for the level, and starts it. It also offers to continue a saved game. Quitting returns to the home page.
+- Tapping one of these games on the home page asks for the level, and starts it. It also offers to continue a saved game. Quitting returns to the home page.
 
 - [x] S15-01 [auto] In whole games between levels, the computer only makes allowed moves, and every game ends
 - [x] S15-02 [auto] In every game with turns, medium wins more often than easy, and hard more often than medium
 - [x] S15-03 [auto] In air hockey and ping pong, the computer stays below its top speed, never keeps the puck for 10 seconds, sometimes misses, and wins more at harder levels
-- [x] S15-04 [auto] The computer answers in all eight games, stops while the app is in the background, and a finished game counts for its level only
+- [x] S15-04 [auto] The computer answers in all these games, stops while the app is in the background, and a finished game counts for its level only
 - [x] S15-05 [auto] A solo game goes on after closing the app or a pause, and never touches a saved session with another phone
 - [x] S15-06 [auto] Exactly Tilt maze and Reactor are left out, and the identity of each level never changes
 - [x] S15-07 [auto] UI test: choose a level and a game, get an answer, close the app and continue, quit, and start every game
@@ -457,7 +457,7 @@ The host picks the first player at random for the first match, and the other pla
 
 ## Stage 16: Playing online
 
-**Goal:** the six games with turns with a friend anywhere, over any internet connection. Requested by the owner, who then asked to hide it from the home page for now.
+**Goal:** the games without real-time play with a friend anywhere, over any internet connection. Requested by the owner, who then asked to hide it from the home page for now.
 
 - **How players meet:** one hosts and sends a code of 12 characters, and the other types it. There are no accounts, and strangers cannot be found.
 - **Relay:** a small Cloudflare Worker (`relay/`) that passes messages between the two phones in a room. It stores nothing. The owner runs it, see `docs/relay.md`.
@@ -470,8 +470,29 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S16-02 [auto] Through a relay, 1,000 messages arrive in order in both directions, and the relay never sees their content
 - [x] S16-03 [auto] Changed, repeated, missing, swapped, returned and older messages are refused, and another code never meets
 - [x] S16-04 [auto] A game survives lost connections right after a move and a restart of the app, whichever phone comes back first, and every move counts once
-- [x] S16-05 [auto] Exactly the six games with turns are offered online
+- [x] S16-05 [auto] Exactly the games without real-time play are offered online
 - [x] S16-06 [auto] No relay, an unreachable one and a silent one each give a clear message, within 15 seconds
 - [x] S16-07 [auto] In 3,000 random steps, the relay's own rules (`relay/room.js`) do the same as those in the tests
 - [x] S16-08 [auto] UI test: host shows a code to send; join with a code, play, and carry on after the connection breaks
 - [ ] S16-09 [device] Two phones on different networks finish a game through the deployed relay, and carry on after one changes from Wi-Fi to mobile data
+
+## Stage 17: Blackjack
+
+**Goal:** blackjack between two players, without a bank. Requested by the owner.
+
+- Both get two cards from one freshly shuffled deck, and play their hands **at the same time**: hit, stand, or double.
+- Pictures count 10, and an ace 11 or 1. The hand closest to 21 wins the round. Above 21 loses. If both are above 21, or equal, nobody gets a point. 21 with the first two cards is a blackjack, and beats any other 21.
+- **Points:** a round is worth 1 point, 1 more for each player who doubled, and 1 more if the winner has a blackjack. The first player with 7 points wins. There are no bets or chips.
+- Doubling takes exactly one more card, and is possible only with the first two.
+- **Hidden until both are done:** all of the other player's cards but the first, how many there are, and whether they doubled. So waiting brings no advantage. Then all cards turn over.
+- As in poker, the host supplies a fresh system-random seed for each round.
+- It can also be played against the computer, and online once that is no longer hidden.
+
+- [ ] S17-01 [auto] Hands are worth the right total, with aces, soft hands and blackjacks
+- [ ] S17-02 [auto] Wins, ties, busts, blackjacks and doubling give the right points, the seventh point ends the match, and other moves are refused
+- [ ] S17-03 [auto] 10,000 random seeded matches finish, always with all 52 cards accounted for
+- [ ] S17-04 [auto] Leak test: hidden cards, their number, doubling, undealt cards and the seed never affect the other player's view before the result
+- [ ] S17-05 [auto] The computer only makes allowed moves, and wins more at harder levels
+- [ ] S17-06 [auto] A match and a rematch finish over a link that breaks
+- [ ] S17-07 [auto] UI test: play a whole match in loopback mode
+- [ ] S17-08 [device] Two people finish a match offline

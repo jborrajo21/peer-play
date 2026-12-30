@@ -1,4 +1,5 @@
 import BattleshipsRules
+import BlackjackRules
 import CheckersRules
 import ChessRules
 import CrazyEightsRules
@@ -255,6 +256,7 @@ enum GameCatalog {
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
+    GameDefinition(.blackjack, rules: BlackjackRules.self),
     .airHockey,
     .pingPong,
     .tiltMaze,

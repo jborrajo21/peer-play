@@ -210,3 +210,14 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Test of the real relay | A script of its own (`scripts/check-relay.sh`), next to the check that its rules match | The validator needs nothing but Xcode, and the relay needs Node.js |
 | Network framework | Also for the relay (WebSocket) | The rule of no other networking code stays as it is |
 | Hidden for now | The home page does not show "Play online". Everything behind it stays, and `showsOnline` in `AppModel` brings it back | The owner asked for it |
+
+## Stage 17
+
+| Area | Decision | Why |
+|---|---|---|
+| Bank | None. The two hands are compared directly | The owner asked for one against one |
+| Turns | Both play at the same time, and see only the other one's first card | Whoever went second would know more. There is also less waiting |
+| Points | First to 7. One a round, more for doubling and for a blackjack | No chips to count, which poker already has. Doubling keeps its risk |
+| Splitting pairs, insurance | Left out | Insurance needs a bank, and two hands for each player do not fit well on the screen |
+| Levels | Easy and medium make mistakes on purpose. Hard calculates its chances, and wins about 55% against medium | Even perfect play wins only about 52% against someone who stops at 17 |
+| Place in the list | After poker | The card games stay together |

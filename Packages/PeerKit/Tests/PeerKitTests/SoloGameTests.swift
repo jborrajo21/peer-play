@@ -1,4 +1,5 @@
 import AirHockeyRules
+import BlackjackRules
 import CheckersRules
 import ChessRules
 import CrazyEightsRules
@@ -24,6 +25,7 @@ import Testing
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
+    GameDefinition(.blackjack, rules: BlackjackRules.self),
     .airHockey, .pingPong,
   ]
 
@@ -85,6 +87,7 @@ import Testing
     await check(CheckersRules.self, .checkers) { $0.lastMove.first.map { $0.row > 4 } ?? false }
     await check(LiarsDiceRules.self, .liarsDice) { $0.round > 1 }
     await check(PokerRules.self, .poker) { $0.handNumber > 1 }
+    await check(BlackjackRules.self, .blackjack) { $0.round > 1 }
 
     let solo = newGame(.chess, difficulty)
     solo.start()

@@ -1,4 +1,5 @@
 import BattleshipsRules
+import BlackjackRules
 import CheckersRules
 import ChessRules
 import CrazyEightsRules
@@ -194,6 +195,19 @@ func playMatchAndRematch<Rules: GameRules>(
         return .play(card, suit: suit)
       }
       return view.canDraw ? .draw : .pass
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S17-06: a match and a rematch finish over a link that breaks")
+  func blackjack() async throws {
+    let outcomes = try await playMatchAndRematch(
+      .blackjack, BlackjackRules.self, dropAfter: 6
+    ) { view, _, generator in
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      guard view.round > 0, !view.isDone else { return nil }
+      if view.canDouble, generator.next(below: 5) == 0 { return .double }
+      return view.canHit && HandTotal(view.myCards).total < 16 ? .hit : .stand
     }
     #expect(outcomes.count == 2)
   }

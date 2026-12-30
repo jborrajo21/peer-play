@@ -1,4 +1,5 @@
 import BattleshipsRules
+import BlackjackRules
 import CheckersRules
 import ChessRules
 import CrazyEightsRules
@@ -156,6 +157,8 @@ struct MatchView: View {
         CrazyEightsView(match: match, opponent: session.opponentName)
       case let match as Match<PokerRules>:
         PokerView(match: match, opponent: session.opponentName)
+      case let match as Match<BlackjackRules>:
+        BlackjackView(match: match, opponent: session.opponentName)
       case let match as AirHockeyMatch:
         AirHockeyView(match: match, opponent: session.opponentName)
       case let match as PingPongMatch:

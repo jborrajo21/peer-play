@@ -3,7 +3,8 @@ import XCTest
 /// Also run on the smallest and the largest iPhone by scripts/validate.sh.
 final class DesignUITests: XCTestCase {
   private static let games = [
-    "battleships", "checkers", "chess", "liarsDice", "crazyEights", "poker", "airHockey",
+    "battleships", "checkers", "chess", "liarsDice", "crazyEights", "poker", "blackjack",
+    "airHockey",
     "pingPong", "tiltMaze", "reactor",
   ]
 

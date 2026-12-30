@@ -96,7 +96,7 @@ struct OnlineView: View {
       .disabled(OnlineCode(typed) == nil)
     } footer: {
       Text(
-        "For the six games with turns. Your moves and names are encrypted between the two phones."
+        "For the games without real-time play. Your moves and names are encrypted between the two phones."
       )
     }
   }

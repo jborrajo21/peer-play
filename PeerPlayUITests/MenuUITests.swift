@@ -19,7 +19,8 @@ final class MenuUITests: XCTestCase {
     app.launchArguments = launchArguments
     app.launch()
     let titles = [
-      "Battleships", "Checkers", "Chess", "Liar’s Dice", "Crazy Eights", "Poker", "Air Hockey",
+      "Battleships", "Checkers", "Chess", "Liar’s Dice", "Crazy Eights", "Poker", "Blackjack",
+      "Air Hockey",
       "Ping Pong", "Tilt Maze", "Reactor",
     ]
     let onlyForTwo = ["Tilt Maze", "Reactor"]

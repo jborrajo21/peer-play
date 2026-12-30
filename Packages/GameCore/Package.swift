@@ -4,7 +4,7 @@ import PackageDescription
 // One rules target per game, each depending only on GameCore.
 let games = [
   "Battleships", "Checkers", "Chess", "LiarsDice", "CrazyEights", "Poker", "AirHockey", "TiltMaze",
-  "Reactor", "PingPong",
+  "Reactor", "PingPong", "Blackjack",
 ]
 
 let package = Package(
