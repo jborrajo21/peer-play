@@ -197,7 +197,6 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
 
   # The smallest and largest iPhones that run the app, for the layout tests.
   # test_layout <device type>: uses a simulator of its own, so that others stay as they are.
-  # Run in the background, so it prints its result and tells failure by its exit code.
   test_layout() {
     local name="$APP layout $1" log="$OUT/layout-${1##*-}.log" type="com.apple.CoreSimulator.SimDeviceType.$1"
     local phone runtime
@@ -208,7 +207,6 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
       | jq -r --arg name "$name" --arg runtime "$runtime" \
         '[.devices[$runtime][]? | select(.name == $name)][0].udid // empty')
     [ -n "$phone" ] || phone=$(xcrun simctl create "$name" "$type" "$runtime" 2> "$log")
-    FAILED=0
     if [ -z "$phone" ]; then
       fail "layout: cannot create a simulator of $1" "$(cat "$log")"
     elif limited xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
@@ -221,16 +219,11 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
       fail "layout on $1 (log: $log)" "$(errors_in "$log")"
     fi
     [ -z "$phone" ] || xcrun simctl shutdown "$phone" > /dev/null 2>&1
-    return "$FAILED"
   }
   if [ "${STAGE:-0}" -ge 12 ] && [ $FAILED -eq 0 ]; then
-    test_layout iPhone-SE-3rd-generation > "$OUT/layout-small.txt" &
-    SMALL=$!
-    test_layout iPhone-17-Pro-Max > "$OUT/layout-large.txt" &
-    LARGE=$!
-    wait "$SMALL" || FAILED=$((FAILED + 1))
-    wait "$LARGE" || FAILED=$((FAILED + 1))
-    cat "$OUT/layout-small.txt" "$OUT/layout-large.txt"
+    # One after the other: two simulators that start at once are too slow for UI tests.
+    test_layout iPhone-SE-3rd-generation
+    test_layout iPhone-17-Pro-Max
   fi
 
   check_absent "no build system warnings" "$(grep -hE '^warning: |: warning: ' "$LOG" 2>/dev/null | sort -u)"
