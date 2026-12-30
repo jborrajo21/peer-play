@@ -488,11 +488,11 @@ The host picks the first player at random for the first match, and the other pla
 - As in poker, the host supplies a fresh system-random seed for each round.
 - It can also be played against the computer, and online once that is no longer hidden.
 
-- [ ] S17-01 [auto] Hands are worth the right total, with aces, soft hands and blackjacks
-- [ ] S17-02 [auto] Wins, ties, busts, blackjacks and doubling give the right points, the seventh point ends the match, and other moves are refused
-- [ ] S17-03 [auto] 10,000 random seeded matches finish, always with all 52 cards accounted for
-- [ ] S17-04 [auto] Leak test: hidden cards, their number, doubling, undealt cards and the seed never affect the other player's view before the result
-- [ ] S17-05 [auto] The computer only makes allowed moves, and wins more at harder levels
-- [ ] S17-06 [auto] A match and a rematch finish over a link that breaks
-- [ ] S17-07 [auto] UI test: play a whole match in loopback mode
+- [x] S17-01 [auto] Hands are worth the right total, with aces, soft hands and blackjacks
+- [x] S17-02 [auto] Wins, ties, busts, blackjacks and doubling give the right points, the seventh point ends the match, and other moves are refused
+- [x] S17-03 [auto] 10,000 random seeded matches finish, always with all 52 cards accounted for
+- [x] S17-04 [auto] Leak test: hidden cards, their number, doubling, undealt cards and the seed never affect the other player's view before the result
+- [x] S17-05 [auto] The computer only makes allowed moves, and wins more at harder levels
+- [x] S17-06 [auto] A match and a rematch finish over a link that breaks
+- [x] S17-07 [auto] UI test: play a whole match in loopback mode
 - [ ] S17-08 [device] Two people finish a match offline
