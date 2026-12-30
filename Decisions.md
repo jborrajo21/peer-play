@@ -192,4 +192,4 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Crazy Eights | Hard wins only about 54% against medium | The game is mostly luck. Trying out random endings was much slower and no better |
 | Rematch | "Play again" stays at the same level | To change it, return to the page for playing alone |
 | Games on the home page | Marked "1 or 2 players" and "2 players", instead of "Connect to play" | That is no longer true for eight of them |
-| Validator | App tests run on three simulators at once, and the two layout tests side by side | The same checks in less time |
+| Validator | App tests run on two simulators at once, and the two layout tests side by side | The same checks in less time |

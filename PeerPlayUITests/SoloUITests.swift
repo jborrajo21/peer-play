@@ -45,6 +45,14 @@ final class SoloUITests: XCTestCase {
     waitForExpectations(timeout: 10)
     keepScreenshot("Against the computer")
 
+    // Leaving the app for a moment changes nothing.
+    XCUIDevice.shared.press(.home)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+    app.activate()
+    XCTAssertTrue(square("3-3").waitForExistence(timeout: 10))
+    expectation(for: isMyTurn, evaluatedWith: status)
+    waitForExpectations(timeout: 10)
+
     // Closing the app keeps the game.
     app.terminate()
     app.launch()

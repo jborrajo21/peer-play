@@ -20,6 +20,10 @@ public struct FinishedMatch: Codable, Equatable, Sendable {
   public let id: UUID
   public let game: Game
   public let outcome: Outcome
+
+  public init(id: UUID, game: Game, outcome: Outcome) {
+    (self.id, self.game, self.outcome) = (id, game, outcome)
+  }
 }
 
 /// What a phone needs to return to a session after the app was closed.

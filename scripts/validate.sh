@@ -183,7 +183,7 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
   elif limited xcodebuild test -project "$APP.xcodeproj" -scheme "$APP" \
     -destination "id=$SIMULATOR" -derivedDataPath .build/derived \
     -resultBundlePath "$OUT/app.xcresult" \
-    -parallel-testing-enabled YES -parallel-testing-worker-count 3 \
+    -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
     -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 > "$LOG" 2>&1; then
     xcrun xcresulttool get test-results tests --path "$OUT/app.xcresult" > "$OUT/app-tests.json" 2>/dev/null
     jq -r '.. | objects | select(.nodeType? == "Test Case" and .result == "Passed") | "app passed: \(.name)"' \

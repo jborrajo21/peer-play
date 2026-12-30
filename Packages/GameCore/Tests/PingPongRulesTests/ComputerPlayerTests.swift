@@ -20,9 +20,8 @@ private func match(
     for me in 0...1 where score.winner == nil {
       let before = tables[me].bat
       let target = players[me].target(on: tables[me], after: frame)
+      #expect(PingPongTable.distance(target, before) <= players[me].speed * frame + 1e-9)
       let event = tables[me].advance(by: frame, batTo: target)
-      #expect(
-        PingPongTable.distance(tables[me].bat, before) <= players[me].speed * frame * 1.5 + 0.001)
       switch event {
       case .hit(let flight):
         hits += 1

@@ -24,10 +24,8 @@ private func match(
       let far = tables[1 - me].puck.map { Vector(1 - $0.position.x, -$0.position.y) }
       let before = tables[me].paddle
       let target = players[me].target(on: tables[me], farPuck: far, after: frame)
+      #expect(HockeyTable.length(target - before) <= players[me].speed * frame + 1e-9)
       let event = tables[me].advance(by: frame, paddleTo: target)
-      let way = HockeyTable.length(tables[me].paddle - before)
-      // A puck between the paddle and a wall can push the paddle back a little.
-      #expect(way <= players[me].speed * frame * 1.5 + 0.03)
       switch event {
       case .crossed(let x, let velocity):
         tables[1 - me].receive(
