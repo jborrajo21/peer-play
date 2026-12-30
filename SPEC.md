@@ -445,11 +445,11 @@ The host picks the first player at random for the first match, and the other pla
 - A solo game uses no network. It is saved like any other, in a place of its own, so it never replaces a session with another phone.
 - The page for playing alone offers the levels, the games and a saved game. Quitting a game returns there.
 
-- [ ] S15-01 [auto] In whole games between levels, the computer only makes allowed moves, and every game ends
-- [ ] S15-02 [auto] In every game with turns, medium wins more often than easy, and hard more often than medium
-- [ ] S15-03 [auto] In air hockey and ping pong, the computer stays below its top speed, never keeps the puck for 10 seconds, sometimes misses, and wins more at harder levels
-- [ ] S15-04 [auto] The computer answers in all eight games, stops while the app is in the background, and a finished game counts for its level only
-- [ ] S15-05 [auto] A solo game goes on after closing the app or a pause, and never touches a saved session with another phone
-- [ ] S15-06 [auto] Exactly Tilt maze and Reactor are left out, and the identity of each level never changes
-- [ ] S15-07 [auto] UI test: choose a level and a game, get an answer, close the app and continue, quit, and start every game
+- [x] S15-01 [auto] In whole games between levels, the computer only makes allowed moves, and every game ends
+- [x] S15-02 [auto] In every game with turns, medium wins more often than easy, and hard more often than medium
+- [x] S15-03 [auto] In air hockey and ping pong, the computer stays below its top speed, never keeps the puck for 10 seconds, sometimes misses, and wins more at harder levels
+- [x] S15-04 [auto] The computer answers in all eight games, stops while the app is in the background, and a finished game counts for its level only
+- [x] S15-05 [auto] A solo game goes on after closing the app or a pause, and never touches a saved session with another phone
+- [x] S15-06 [auto] Exactly Tilt maze and Reactor are left out, and the identity of each level never changes
+- [x] S15-07 [auto] UI test: choose a level and a game, get an answer, close the app and continue, quit, and start every game
 - [ ] S15-08 [device] The owner plays each game and finds the three levels fair and different, and the computer never makes the app stutter
