@@ -49,9 +49,13 @@ public final class LocalRelay: Sendable {
   private let queue = DispatchQueue(label: "LocalRelay")
   private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
-  public init() throws {
+  private let recordsMessages: Bool
+
+  /// `answersPings` can be turned off, to act like a connection that died without a word.
+  public init(recordsMessages: Bool = false, answersPings: Bool = true) throws {
+    self.recordsMessages = recordsMessages
     let options = NWProtocolWebSocket.Options()
-    options.autoReplyPing = true
+    options.autoReplyPing = answersPings
     options.setClientRequestHandler(queue) { names, _ in
       .init(status: names.count == 1 ? .accept : .reject, subprotocol: names.first)
     }
@@ -96,7 +100,7 @@ public final class LocalRelay: Sendable {
     for connection in connections { connection.cancel() }
   }
 
-  /// Everything that passed through, to check what a relay could read.
+  /// Everything that passed through if it is recorded, to check what a relay could read.
   var seen: Data { state.withLockUnchecked { $0.seen } }
 
   private func accept(_ connection: NWConnection) {
@@ -159,7 +163,7 @@ public final class LocalRelay: Sendable {
       if metadata.opcode == .binary, let data {
         let id = ObjectIdentifier(connection)
         let partner = state.withLockUnchecked { state -> NWConnection? in
-          state.seen += data
+          if recordsMessages { state.seen += data }
           guard let room = state.connections[id]?.room else { return nil }
           return state.rooms[room]?.partner(of: id).flatMap { state.connections[$0]?.connection }
         }

@@ -140,6 +140,11 @@ public final class Session {
     pause?.cancel()
   }
 
+  /// This phone is online again, and now only waits for the other one.
+  public func reachedRelay() {
+    if lastProblem == .offline { lastProblem = nil }
+  }
+
   /// Ends the session for both players.
   public func leave() {
     end(with: nil)
@@ -308,8 +313,9 @@ public final class Session {
         case nil: end(with: nil)
         case .versionMismatch, .unknownSession: end(with: error)
         default:
-          // Before the first hello there is no session to return to.
-          if opponent == nil { end(with: error) } else { lostConnection() }
+          // Before the first hello there is no session to return to. Online, the code that one
+          // player has sent to the other is enough to meet again.
+          if opponent == nil, !code.isOnline { end(with: error) } else { lostConnection() }
         }
       }
     }

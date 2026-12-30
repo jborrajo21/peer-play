@@ -9,10 +9,32 @@ import Testing
 
 private let code = OnlineCode("ABCD-EFGH-JKLM")!
 
-private func pair(_ relay: RelayAddress) async throws -> (any ByteTransport, any ByteTransport) {
+private func pair(_ relay: RelayAddress, _ code: OnlineCode) async throws -> (
+  any ByteTransport, any ByteTransport
+) {
   async let host = RelayConnector.connect(to: relay, code: code, role: .host)
   async let guest = RelayConnector.connect(to: relay, code: code, role: .guest)
   return try await (host, guest)
+}
+
+/// The relay for a test: one on this Mac, or the real one that scripts/check-relay.sh runs.
+private struct TestRelay {
+  private let local: LocalRelay?
+  let address: RelayAddress
+  /// Its own for each test, because all of them may share one relay.
+  let code = OnlineCode.random()
+
+  init() async throws {
+    if let text = ProcessInfo.processInfo.environment["PEERPLAY_RELAY"] {
+      (local, address) = (nil, try #require(RelayAddress(text)))
+    } else {
+      let relay = try LocalRelay(recordsMessages: true)
+      (local, address) = (relay, try await relay.start())
+    }
+  }
+
+  var seen: Data? { local?.seen }
+  func stop() { local?.stop() }
 }
 
 @Suite(.timeLimit(.minutes(1))) struct OnlineCodeTests {
@@ -104,9 +126,9 @@ private func pair(_ relay: RelayAddress) async throws -> (any ByteTransport, any
 @Suite(.timeLimit(.minutes(1))) struct RelayTests {
   @Test("S16-02: 1,000 messages arrive in order in both directions, and the relay cannot read them")
   func messages() async throws {
-    let relay = try LocalRelay()
+    let relay = try await TestRelay()
     defer { relay.stop() }
-    let (host, guest) = try await pair(try await relay.start())
+    let (host, guest) = try await pair(relay.address, relay.code)
     for number in 0..<1_000 {
       host.send(Data("secret host \(number);".utf8))
       guest.send(Data("secret guest \(number);".utf8))
@@ -121,24 +143,26 @@ private func pair(_ relay: RelayAddress) async throws -> (any ByteTransport, any
       }
       #expect(text == expected)
     }
-    #expect(relay.seen.count > 30_000)
-    #expect(relay.seen.range(of: Data("secret".utf8)) == nil)
+    if let seen = relay.seen {
+      #expect(seen.count > 30_000)
+      #expect(seen.range(of: Data("secret".utf8)) == nil)
+    }
 
-    // Closing delivers what was sent before, and the other phone notices.
-    host.send(Data("last".utf8))
+    // Closing delivers everything that was sent before, and the other phone notices.
+    let last = (0..<30).map { Data("last \($0)".utf8) }
+    for data in last { host.send(data) }
     host.close()
     var rest: [TransportEvent] = []
     for await event in guest.events { rest.append(event) }
-    #expect(rest.first == .received(Data("last".utf8)))
-    #expect(rest.count == 2)
+    #expect(rest.dropLast() == last.map { .received($0) }[...])
   }
 
   @Test("S16-04: a phone that comes back replaces its old connection, whoever is first")
   func comingBack() async throws {
-    let relay = try LocalRelay()
+    let relay = try await TestRelay()
     defer { relay.stop() }
-    let address = try await relay.start()
-    let (host, guest) = try await pair(address)
+    let (address, code) = (relay.address, relay.code)
+    let (host, guest) = try await pair(address, code)
     // The guest comes back before the relay noticed that it had gone.
     let again = Task { try await RelayConnector.connect(to: address, code: code, role: .guest) }
     for transport in [host, guest] {
@@ -157,9 +181,9 @@ private func pair(_ relay: RelayAddress) async throws -> (any ByteTransport, any
 
   @Test("S16-03: someone with another code never meets them")
   func otherCode() async throws {
-    let relay = try LocalRelay()
+    let relay = try await TestRelay()
     defer { relay.stop() }
-    let address = try await relay.start()
+    let (address, code) = (relay.address, relay.code)
     let stranger = Task {
       try await RelayConnector.connect(to: address, code: .random(), role: .guest)
     }
@@ -170,6 +194,46 @@ private func pair(_ relay: RelayAddress) async throws -> (any ByteTransport, any
     stranger.cancel()
     await #expect(throws: CancellationError.self) { try await stranger.value }
     guest.close()
+  }
+
+  @Test("S16-04: a connection stays open while nobody says anything")
+  func quiet() async throws {
+    let relay = try await TestRelay()
+    defer { relay.stop() }
+    func connect(_ role: Player) async throws -> any ByteTransport {
+      try await RelayConnector.connect(
+        to: relay.address, code: relay.code, role: role, pingInterval: .milliseconds(600))
+    }
+    // First alone, and then together.
+    let first = Task { try await connect(.host) }
+    try await Task.sleep(for: .seconds(2))
+    let guest = try await connect(.guest)
+    let host = try await first.value
+    try await Task.sleep(for: .seconds(2))
+    host.send(Data("still here".utf8))
+    guest.send(Data("me too".utf8))
+    for (transport, text) in [(guest, "still here"), (host, "me too")] {
+      for await event in transport.events {
+        #expect(event == .received(Data(text.utf8)))
+        break
+      }
+    }
+    host.close()
+    guest.close()
+  }
+
+  @Test("S16-04: a phone that waits alone notices that its connection is dead")
+  func deadWhileWaiting() async throws {
+    let relay = try LocalRelay(answersPings: false)
+    defer { relay.stop() }
+    let address = try await relay.start()
+    let clock = ContinuousClock()
+    let start = clock.now
+    await #expect(throws: PeerError.disconnected) {
+      _ = try await RelayConnector.connect(
+        to: address, code: code, role: .host, pingInterval: .milliseconds(400))
+    }
+    #expect(clock.now - start < .seconds(5))
   }
 
   @Test("S16-06: a relay that cannot be reached is reported quickly")
@@ -247,6 +311,11 @@ private func pair(_ relay: RelayAddress) async throws -> (any ByteTransport, any
   }
 }
 
+@MainActor private final class Reach {
+  var isOnline = false
+  var session: Session?
+}
+
 @MainActor @Suite(.timeLimit(.minutes(1))) struct OnlineSessionTests {
   private func phone(
     _ role: Player, _ relay: RelayAddress, me: PlayerIdentity, folder: URL, resume: Bool = false
@@ -307,6 +376,55 @@ private func pair(_ relay: RelayAddress) async throws -> (any ByteTransport, any
     #expect(await eventually { host.status == .connected && guest.status == .connected })
     guest.leave()
     #expect(await eventually { host.status == .ended(nil) })
+  }
+
+  @Test("S16-04: two phones that lose each other before the first hello meet again")
+  func lostBeforeHello() async throws {
+    let relay = try LocalRelay()
+    defer { relay.stop() }
+    let address = try await relay.start()
+    let host = try phone(
+      .host, address, me: PlayerIdentity(id: UUID(), name: "Ana"),
+      folder: .temporaryDirectory.appending(path: UUID().uuidString))
+    host.start()
+    // Someone connects, and is gone before saying hello.
+    let gone = try await RelayConnector.connect(to: address, code: code, role: .guest)
+    gone.close()
+    for await _ in gone.events {}
+    #expect(host.status == .waiting)
+
+    let guest = try phone(
+      .guest, address, me: PlayerIdentity(id: UUID(), name: "Ben"),
+      folder: .temporaryDirectory.appending(path: UUID().uuidString))
+    guest.start()
+    #expect(await eventually { host.status == .connected && guest.status == .connected })
+    guest.leave()
+  }
+
+  @Test("S16-06: once the phone is online again, it no longer says that it is offline")
+  func onlineAgain() async throws {
+    let relay = try LocalRelay()
+    defer { relay.stop() }
+    let address = try await relay.start()
+    let nowhere = try #require(RelayAddress("ws://127.0.0.1:1"))
+    let state = Reach()
+    var configuration = Session.Configuration(games: [], store: nil, tallies: nil) {
+      try await RelayConnector.connect(
+        to: state.isOnline ? address : nowhere, code: code, role: .host
+      ) {
+        Task { @MainActor in state.session?.reachedRelay() }
+      }
+    }
+    configuration.retryDelay = .milliseconds(10)
+    let session = Session(
+      role: .host, code: .online(code), me: PlayerIdentity(id: UUID(), name: "Ana"),
+      configuration: configuration)
+    state.session = session
+    session.start()
+    #expect(await eventually { session.lastProblem == .offline })
+    state.isOnline = true
+    #expect(await eventually { session.lastProblem == nil && session.status == .waiting })
+    session.leave()
   }
 
   @Test("S16-05: only the six games with turns are played online")

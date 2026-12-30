@@ -206,4 +206,5 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Limits of the relay | Two phones a room, and at most 300 KB a message | Nobody should use it for something else |
 | Code after use | Works again for the same two players, to resume | As with the six digits nearby |
 | Lost connection | Noticed after about 12 seconds online, 6 nearby | Mobile data often stops for a few seconds |
+| Test of the real relay | A script of its own (`scripts/check-relay.sh`), next to the check that its rules match | The validator needs nothing but Xcode, and the relay needs Node.js |
 | Network framework | Also for the relay (WebSocket) | The rule of no other networking code stays as it is |

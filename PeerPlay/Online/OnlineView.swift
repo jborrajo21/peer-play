@@ -6,6 +6,7 @@ struct OnlineView: View {
   let app: AppModel
   @State private var model: OnlineModel
   @State private var typed = ""
+  @Environment(\.scenePhase) private var scenePhase
   @FocusState private var isTyping: Bool
 
   init(app: AppModel) {
@@ -31,6 +32,10 @@ struct OnlineView: View {
     .navigationBarTitleDisplayMode(.inline)
     .onChange(of: model.isMeeting) { _, isMeeting in
       UIApplication.shared.isIdleTimerDisabled = isMeeting
+    }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .background { model.appEnteredBackground() }
+      if phase == .active { model.appBecameActive() }
     }
     .onChange(of: model.phase) { _, phase in
       if case .failed(let error) = phase {
@@ -58,7 +63,7 @@ struct OnlineView: View {
       Section {
         VStack(alignment: .leading, spacing: 8) {
           Text(error.title).font(.headline)
-          Text(error.advice)
+          Text(error.advice(isOnline: true))
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("online-error")

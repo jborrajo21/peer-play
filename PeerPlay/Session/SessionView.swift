@@ -68,7 +68,9 @@ struct SessionView: View {
   }
 
   private var endMessage: String {
-    if case .ended(let error?) = session.status { return error.advice }
+    if case .ended(let error?) = session.status {
+      return error.advice(isOnline: session.code.isOnline)
+    }
     return "The other player left. Connect again to keep playing."
   }
 }
@@ -107,8 +109,9 @@ private struct WaitingView: View {
   }
 
   private var advice: String {
-    if let problem = session.lastProblem, [.permissionDenied, .offline].contains(problem) {
-      return problem.advice
+    if let problem = session.lastProblem, problem == .permissionDenied { return problem.advice }
+    if session.code.isOnline, session.lastProblem == .offline {
+      return "Check this phone’s internet connection. PeerPlay keeps trying."
     }
     if session.code.isOnline {
       return "Open PeerPlay on both phones, with an internet connection. "

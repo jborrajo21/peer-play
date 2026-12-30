@@ -240,7 +240,9 @@ extension AppModel {
       games: games.filter { Game.online.contains($0.game) }, store: store, tallies: tallies
     ) { [weak self] in
       guard let relay = self?.relay else { throw PeerError.offline }
-      return try await RelayConnector.connect(to: relay, code: code, role: role)
+      return try await RelayConnector.connect(to: relay, code: code, role: role) {
+        Task { @MainActor in self?.session?.reachedRelay() }
+      }
     }
     // Mobile data can stop for a few seconds.
     configuration.heartbeat = .seconds(4)

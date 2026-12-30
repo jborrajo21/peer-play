@@ -1,6 +1,7 @@
 import GameCore
 import Observation
 import PeerKit
+import os
 
 /// Meets another player over the internet.
 @MainActor @Observable
@@ -17,6 +18,7 @@ final class OnlineModel {
   private let onConnect: (Player, OnlineCode, any ByteTransport) -> Void
   private var work: Task<Void, Never>?
   private var retry: (() -> Void)?
+  private var wasInBackground = false
 
   init(onConnect: @escaping (Player, OnlineCode, any ByteTransport) -> Void) {
     self.onConnect = onConnect
@@ -46,6 +48,15 @@ final class OnlineModel {
     (work, retry, phase) = (nil, nil, .choosing)
   }
 
+  func appEnteredBackground() { wasInBackground = true }
+
+  /// The connection is probably dead after a while in the background, as when the player sent
+  /// the code. Connecting again with the same code replaces it.
+  func appBecameActive() {
+    if wasInBackground, isMeeting { retry?() }
+    wasInBackground = false
+  }
+
   var isMeeting: Bool {
     switch phase {
     case .hosting, .joining: true
@@ -56,20 +67,25 @@ final class OnlineModel {
   private func connect(_ role: Player, _ code: OnlineCode, _ relay: RelayAddress) {
     work?.cancel()
     work = Task { [weak self] in
+      let lastReached = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
       while !Task.isCancelled {
         do {
-          let transport = try await RelayConnector.connect(to: relay, code: code, role: role)
+          let transport = try await RelayConnector.connect(to: relay, code: code, role: role) {
+            lastReached.withLock { $0 = .now }
+          }
           guard !Task.isCancelled, let self else { return transport.close() }
           cancel()
           return onConnect(role, code, transport)
-        } catch PeerError.disconnected {
-          // The connection to the relay broke while waiting, as when the app was in the
-          // background to send the code. The room is still there.
-          try? await Task.sleep(for: .seconds(1))
         } catch {
           guard !Task.isCancelled else { return }
-          self?.phase = .failed(error as? PeerError ?? .offline)
-          return
+          // A connection that breaks while waiting is no news to the player, unless it stays
+          // broken. The room is still there.
+          let wasReached = lastReached.withLock { $0 }.map { .now - $0 < .seconds(60) } ?? false
+          guard error as? PeerError == .disconnected || wasReached else {
+            self?.phase = .failed(error as? PeerError ?? .offline)
+            return
+          }
+          try? await Task.sleep(for: .seconds(1))
         }
       }
     }

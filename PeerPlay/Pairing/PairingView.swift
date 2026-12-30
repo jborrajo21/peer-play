@@ -142,6 +142,17 @@ extension PeerError {
     }
   }
 
+  /// Online, distance and Wi-Fi do not matter.
+  func advice(isOnline: Bool) -> String {
+    guard isOnline else { return advice }
+    return switch self {
+    case .versionMismatch, .unknownSession, .offline: advice
+    case .timedOut, .disconnected, .messageTooLarge, .malformedMessage, .network, .wrongCode,
+      .permissionDenied:
+      "Check the internet connection of both phones, then connect again."
+    }
+  }
+
   var advice: String {
     switch self {
     case .permissionDenied:
