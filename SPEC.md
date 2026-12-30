@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data.
+Ten two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Eight of them can also be played against the computer.
 
-Current stage: **14**
+Current stage: **15**
 
 ## 1. How this spec works
 
@@ -119,6 +119,7 @@ The host picks the first player at random for the first match, and the other pla
 ### Test support
 
 - `FakeTransport`: an in-memory link with configurable delay and disconnects, so both players run in one test.
+- The computer opponent (Stage 15) also plays over `FakeTransport`, in release builds too.
 - Launch argument `-loopback`: the app runs a match against a scripted guest over `FakeTransport`. `-seed <n>` fixes the seed. UI tests use both. Debug builds only.
 - Simulators do not prove peer-to-peer Wi-Fi works. Only `[device]` criteria do.
 
@@ -433,3 +434,22 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S14-08 [auto] UI test: a finished game can be reviewed move by move, and the review stays open when the other player starts a new game
 - [x] S14-10 [auto] In famous games, only the queen sacrifice of the Opera Game is brilliant, great moves are rare, and taking back or an obvious checkmate is neither
 - [ ] S14-09 [device] On a real iPhone, the review of a game of about 40 moves each takes less than 30 seconds, and the owner accepts how it looks
+
+## Stage 15: Playing alone
+
+**Goal:** play eight of the games against the computer, without a second phone. Requested by the owner, who also decided that Tilt maze and Reactor stay for two people.
+
+- **Three levels:** easy, medium and hard. Each level is an opponent of its own, with its own results.
+- **The computer cannot cheat.** It gets the same `PlayerView` as a person on another phone, and its moves go through the same rules. In air hockey and ping pong it moves its paddle at a limited speed, notices things late and misjudges them.
+- It thinks away from the main thread, and at a limited number of positions, so the app never waits for it.
+- A solo game uses no network. It is saved like any other, in a place of its own, so it never replaces a session with another phone.
+- The page for playing alone offers the levels, the games and a saved game. Quitting a game returns there.
+
+- [x] S15-01 [auto] In whole games between levels, the computer only makes allowed moves, and every game ends
+- [x] S15-02 [auto] In every game with turns, medium wins more often than easy, and hard more often than medium
+- [x] S15-03 [auto] In air hockey and ping pong, the computer stays below its top speed, never keeps the puck for 10 seconds, sometimes misses, and wins more at harder levels
+- [x] S15-04 [auto] The computer answers in all eight games, stops while the app is in the background, and a finished game counts for its level only
+- [x] S15-05 [auto] A solo game goes on after closing the app or a pause, and never touches a saved session with another phone
+- [x] S15-06 [auto] Exactly Tilt maze and Reactor are left out, and the identity of each level never changes
+- [x] S15-07 [auto] UI test: choose a level and a game, get an answer, close the app and continue, quit, and start every game
+- [ ] S15-08 [device] The owner plays each game and finds the three levels fair and different, and the computer never makes the app stutter

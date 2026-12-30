@@ -12,6 +12,8 @@ import SwiftUI
 struct MatchScreen<Content: View>: View {
   let session: Session
   let match: any AnyMatch
+  /// Against the computer.
+  var isSolo = false
   /// Opens a review of the finished game, in games that have one.
   var review: (() -> Void)?
   @ViewBuilder let content: Content
@@ -36,7 +38,7 @@ struct MatchScreen<Content: View>: View {
       .confirmationDialog("Quit this match?", isPresented: $isQuitting, titleVisibility: .visible) {
         Button("Quit match", role: .destructive, action: session.quitMatch)
       } message: {
-        Text("It won’t count for either player.")
+        Text(isSolo ? "It won’t count." : "It won’t count for either player.")
       }
       .sensoryFeedback(trigger: match.outcome) { _, outcome in
         switch outcome {
@@ -120,10 +122,16 @@ extension Session {
 
   /// Results against this opponent, or nil if there are none.
   func tallyText(in game: Game) -> String? {
-    let tally = tally(in: game)
-    guard tally != Tally() else { return nil }
-    let draws = tally.draws == 0 ? "" : ", \(tally.draws) drawn"
-    return "\(tally.wins) won, \(tally.losses) lost\(draws)"
+    tally(in: game).text
+  }
+}
+
+extension Tally {
+  /// Nil if nothing was played.
+  var text: String? {
+    guard self != Tally() else { return nil }
+    let drawn = draws == 0 ? "" : ", \(draws) drawn"
+    return "\(wins) won, \(losses) lost\(drawn)"
   }
 }
 
@@ -134,7 +142,7 @@ struct MatchView: View {
   let match: any AnyMatch
 
   var body: some View {
-    MatchScreen(session: session, match: match, review: review) {
+    MatchScreen(session: session, match: match, isSolo: app.solo != nil, review: review) {
       switch match {
       case let match as Match<BattleshipsRules>:
         BattleshipsView(match: match, opponent: session.opponentName)

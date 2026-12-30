@@ -182,7 +182,8 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     fail "no iPhone simulator is installed (Xcode > Settings > Components)"
   elif limited xcodebuild test -project "$APP.xcodeproj" -scheme "$APP" \
     -destination "id=$SIMULATOR" -derivedDataPath .build/derived \
-    -resultBundlePath "$OUT/app.xcresult" -parallel-testing-enabled NO \
+    -resultBundlePath "$OUT/app.xcresult" \
+    -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
     -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 > "$LOG" 2>&1; then
     xcrun xcresulttool get test-results tests --path "$OUT/app.xcresult" > "$OUT/app-tests.json" 2>/dev/null
     jq -r '.. | objects | select(.nodeType? == "Test Case" and .result == "Passed") | "app passed: \(.name)"' \
@@ -208,7 +209,7 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     [ -n "$phone" ] || phone=$(xcrun simctl create "$name" "$type" "$runtime" 2> "$log")
     if [ -z "$phone" ]; then
       fail "layout: cannot create a simulator of $1" "$(cat "$log")"
-    elif limited xcodebuild test -project "$APP.xcodeproj" -scheme "$APP" \
+    elif limited xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
       -destination "id=$phone" -derivedDataPath .build/derived -parallel-testing-enabled NO \
       -resultBundlePath "$OUT/layout-${1##*-}.xcresult" \
       -only-testing:"${APP}UITests/DesignUITests/test_S12_01_S12_02_S12_04_layout" > "$log" 2>&1 \
@@ -220,6 +221,7 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     [ -z "$phone" ] || xcrun simctl shutdown "$phone" > /dev/null 2>&1
   }
   if [ "${STAGE:-0}" -ge 12 ] && [ $FAILED -eq 0 ]; then
+    # One after the other: two simulators that start at once are too slow for UI tests.
     test_layout iPhone-SE-3rd-generation
     test_layout iPhone-17-Pro-Max
   fi

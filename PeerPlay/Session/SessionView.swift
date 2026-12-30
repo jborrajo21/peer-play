@@ -13,6 +13,9 @@ struct SessionView: View {
       Group {
         if let match = session.match {
           MatchView(app: app, session: session, match: match)
+        } else if app.solo != nil {
+          // Only for a moment, while the first game starts or the last one closes.
+          Color(.background).ignoresSafeArea()
         } else {
           LobbyView(app: app, session: session)
         }
@@ -28,13 +31,19 @@ struct SessionView: View {
       #endif
     }
     .overlay {
-      if session.status == .waiting { WaitingView(app: app, session: session) }
+      if session.status == .waiting, app.solo == nil { WaitingView(app: app, session: session) }
     }
     .onChange(of: scenePhase) { _, phase in
+      app.solo?.isPaused = phase != .active
       if phase == .active { session.retryNow() }
       if phase == .background { session.appEnteredBackground() }
     }
+    .onChange(of: session.match == nil) { _, isOver in
+      // There is no lobby when playing alone.
+      if isOver, app.solo != nil { app.closeSession() }
+    }
     .onChange(of: session.status) { _, status in
+      guard app.solo == nil else { return }
       switch status {
       case .waiting:
         AccessibilityNotification.Announcement("Waiting for other player").post()
@@ -162,7 +171,7 @@ struct GameList: View {
           }
           .disabled(session.role == .guest)
         } else {
-          row(game, games.contains(game) ? "Connect to play" : "Unavailable")
+          row(game, games.contains(game) ? players(game) : "Unavailable")
         }
       }
       .accessibilityElement(children: .combine)
@@ -170,20 +179,34 @@ struct GameList: View {
     }
   }
 
-  /// An empty value would also silence the title for VoiceOver.
-  @ViewBuilder private func row(_ game: Game, _ value: String?) -> some View {
+  private func players(_ game: Game) -> String {
+    SoloGame.games.contains(game) ? "1 or 2 players" : "2 players"
+  }
+
+  private func row(_ game: Game, _ value: String?) -> some View {
+    GameRow(game: game, value: value)
+  }
+}
+
+/// A game's symbol and name, with an optional text at the end.
+struct GameRow: View {
+  let game: Game
+  /// Nil if there is nothing to say. An empty one would also silence the title for VoiceOver.
+  let value: String?
+
+  var body: some View {
     if let value {
       LabeledContent {
         Text(value)
       } label: {
-        title(game)
+        title
       }
     } else {
-      title(game)
+      title
     }
   }
 
-  private func title(_ game: Game) -> some View {
+  private var title: some View {
     Label {
       Text(game.title)
     } icon: {

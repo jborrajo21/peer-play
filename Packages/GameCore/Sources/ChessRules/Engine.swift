@@ -72,7 +72,16 @@ final class Engine {
   private var limit = Int.max
   private var isStopped = false
 
-  init(_ position: Position) { set(position) }
+  /// The game before this position. Going back to it counts as a draw.
+  private var earlier: [UInt64] = []
+
+  init(_ position: Position, after earlier: [Position] = []) {
+    self.earlier = earlier.map {
+      set($0)
+      return hash
+    }
+    set(position)
+  }
 
   func set(_ position: Position) {
     for square in Square.all {
@@ -111,7 +120,7 @@ final class Engine {
     }
     count = 0
     isStopped = false
-    path = [hash]
+    path = earlier + [hash]
     killers = [Move](repeating: Move(), count: killers.count)
     history = [Int](repeating: 0, count: history.count)
     var ordered = legal
@@ -187,6 +196,16 @@ final class Engine {
       best = max(best ?? score, score)
     }
     return best
+  }
+
+  /// Every move with its score, after looking `depth` half-moves ahead.
+  func scores(depth: Int) -> [(move: ChessMove, score: Int)] {
+    (count, limit, isStopped, path) = (0, .max, false, earlier + [hash])
+    return legalMoves().map { move in
+      let undo = make(move)
+      defer { unmake(move, undo) }
+      return (chessMove(move), -search(depth - 1, -Self.mate, Self.mate, 1))
+    }
   }
 
   /// For tests, which compare them with `Position.legalMoves()`.
