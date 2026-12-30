@@ -152,18 +152,20 @@ public final class Match<Rules: GameRules>: AnyMatch {
   /// Returns false if the move was refused.
   private func apply(_ move: Rules.Move, by player: Player) -> Bool {
     guard var state = host, outcome == nil else { return false }
+    let before = Rules.view(of: state.rules, for: .guest)
     do { try Rules.apply(move, by: player, to: &state.rules) } catch { return false }
     if player == .guest { state.guestMoves &+= 1 }
     host = state
-    publish()
+    // A message that changes nothing for the guest would still tell that the host did something.
+    publish(tellsGuest: player == .guest || before != Rules.view(of: state.rules, for: .guest))
     return true
   }
 
   /// Saves first, so that the guest never sees something the host could forget.
-  private func publish() {
+  private func publish(tellsGuest: Bool = true) {
     refresh()
     channel.save()
-    sendSnapshot()
+    if tellsGuest || outcome != nil { sendSnapshot() }
     if outcome != nil { channel.outcomeChanged() }
   }
 

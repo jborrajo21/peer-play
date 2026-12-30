@@ -33,6 +33,13 @@ struct BlackjackView: View {
         guard match.outcome == nil else { return }
         AccessibilityNotification.Announcement(status).post()
       }
+      .onChange(of: view.myCards) { before, cards in
+        // Not for a new round, whose cards can be read in peace.
+        guard cards.count == before.count + 1, view.result == nil, let card = cards.last else {
+          return
+        }
+        AccessibilityNotification.Announcement("\(card.name). \(total(match.me, view))").post()
+      }
     } else {
       ProgressView("Dealing…")
     }

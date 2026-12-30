@@ -118,7 +118,7 @@ public enum BlackjackRules: GameRules {
       && (isDealt ? Set(cards).count == 52 && cards.count == 52 : cards.isEmpty)
       && (!isDealt || Player.allCases.allSatisfy { (state.cards[$0]?.count ?? 0) >= 2 })
       && (state.result != nil) == (isDealt && state.done.count == 2)
-      && (state.result != nil || !isDealt || state.ready.isEmpty)
+      && (isDealt ? state.result != nil || state.ready.isEmpty : state.ready.count == 2)
   }
 }
 

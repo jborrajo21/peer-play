@@ -27,7 +27,7 @@ for target in package.targets {
   target.swiftSettings = [.treatAllWarnings(as: .error)]
   // The game review and the computer look at very many positions, which takes far too long
   // without this in the debug builds that Xcode puts on a phone.
-  let slow = ["GameCore", "ChessRules", "CheckersRules", "PokerRules"]
+  let slow = ["GameCore", "ChessRules", "CheckersRules", "PokerRules", "BlackjackRules"]
   if slow.contains(target.name) {
     target.swiftSettings?.append(.unsafeFlags(["-O"], .when(configuration: .debug)))
   }

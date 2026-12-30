@@ -229,6 +229,10 @@ func seeds() throws {
 @Test func damagedSavesAreNotPossible() throws {
   var state = Rules.initial(seed: 1, firstPlayer: .host)
   #expect(Rules.isPossible(state))
+  // Nobody could ask for the first round.
+  var stuck = state
+  stuck.ready = [.host]
+  #expect(!Rules.isPossible(stuck))
   #expect(Rules.advance(&state, by: .zero) { 1 })
   #expect(Rules.isPossible(state))
   let damages: [(inout Rules.State) -> Void] = [

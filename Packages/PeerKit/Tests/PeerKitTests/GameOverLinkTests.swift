@@ -199,6 +199,32 @@ func playMatchAndRematch<Rules: GameRules>(
     #expect(outcomes.count == 2)
   }
 
+  @Test("S17-04: the number of messages does not tell how often the host hits")
+  func silentHits() throws {
+    var (hits, stands) = (0, 0)
+    for _ in 0..<200 {
+      var sent = 0
+      let match = Match<BlackjackRules>(
+        id: UUID(), game: .blackjack, firstPlayer: .host, seed: 1,
+        channel: MatchChannel(
+          send: { _, _ in sent += 1 }, save: {}, outcomeChanged: {}))
+      match.connected()
+      match.tick(.zero)
+      let before = sent
+      while let view = match.view, view.canHit, HandTotal(view.myCards).total < 12 {
+        match.play(.hit)
+        guard match.view?.isDone == false else { break }
+        hits += 1
+        #expect(sent == before)
+      }
+      guard match.view?.isDone == false else { continue }
+      match.play(.stand)
+      stands += 1
+      #expect(sent == before + 1)
+    }
+    #expect(hits > 20 && stands > 100)
+  }
+
   @Test("S17-06: a match and a rematch finish over a link that breaks")
   func blackjack() async throws {
     let outcomes = try await playMatchAndRematch(
