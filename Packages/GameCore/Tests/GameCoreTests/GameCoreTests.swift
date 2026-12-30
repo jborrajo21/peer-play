@@ -40,6 +40,6 @@ func goldenShuffle() {
   #expect(generator == SplitMix64(seed: 1))
 }
 
-@Test func thereAreTenGamesWithDistinctTitles() {
-  #expect(Set(Game.allCases.map(\.title)).count == 10)
+@Test func thereAreElevenGamesWithDistinctTitles() {
+  #expect(Set(Game.allCases.map(\.title)).count == 11)
 }
