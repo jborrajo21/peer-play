@@ -22,6 +22,8 @@ final class AppModel {
   private(set) var solo: SoloGame?
   /// A game against the computer from an earlier launch that can go on.
   private(set) var savedSolo: SavedSession?
+  /// That game was damaged or from another version.
+  private(set) var discardedSolo = false
   /// The page for playing alone is open. Kept here, so that players return to it after a game.
   var isChoosingSolo = false
   var soloDifficulty: Difficulty {
@@ -118,6 +120,8 @@ final class AppModel {
   // MARK: Playing alone
 
   func startSolo(_ game: Game) {
+    // Two quick taps must not start two games.
+    guard session == nil else { return }
     forgetSavedSolo()
     begin(
       SoloGame(
@@ -125,7 +129,7 @@ final class AppModel {
   }
 
   func resumeSavedSolo() {
-    guard let savedSolo else { return }
+    guard let savedSolo, session == nil else { return }
     self.savedSolo = nil
     do {
       begin(
@@ -133,11 +137,13 @@ final class AppModel {
           saved: savedSolo, me: me, games: games, store: soloStore, tallies: tallies))
     } catch {
       soloStore.delete()
+      discardedSolo = true
     }
   }
 
   func forgetSavedSolo() {
     savedSolo = nil
+    discardedSolo = false
     soloStore.delete()
   }
 
@@ -154,8 +160,14 @@ final class AppModel {
   private func loadSavedSolo() {
     switch soloStore.load() {
     case .nothing: break
-    case .loaded(let session) where session.match != nil: savedSolo = session
-    case .loaded, .discarded: soloStore.delete()
+    case .loaded(let session):
+      if let match = session.match, match.id != session.lastFinished?.id {
+        savedSolo = session
+      } else {
+        // Its result was seen and counted.
+        soloStore.delete()
+      }
+    case .discarded: discardedSolo = true
     }
   }
 

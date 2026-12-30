@@ -38,14 +38,18 @@ public final class SoloGame {
   /// The person's side. It hosts.
   public private(set) var session: Session!
   public let difficulty: Difficulty
-  /// Set while the app is not on screen, because the computer should not play on alone.
-  public var isPaused = false
+  /// Set while the app is not on screen. The computer waits, and so do the clocks.
+  public var isPaused = false {
+    didSet { session.isPaused = isPaused }
+  }
   private var computer: Session!
   /// To start once connected. Nil when a saved one goes on.
   private var firstGame: Game?
   private let thinkingTime: Duration
   private var waiting: [Player: CheckedContinuation<any ByteTransport, any Error>] = [:]
   private var play: Task<Void, Never>?
+  /// The last position in which the computer had nothing to do, so that it thinks only once.
+  private var idle: (match: UUID, view: any Equatable)?
   private var generator = SplitMix64(seed: .random(in: .min ... .max))
   private var hockey: ComputerHockeyPlayer
   private var pingPong: ComputerPingPongPlayer
@@ -177,6 +181,7 @@ public final class SoloGame {
 
   private func move<Rules: ComputerPlayable>(in match: Match<Rules>) async {
     guard !match.isMovePending, let view = match.view else { return }
+    if let idle, idle.match == match.id, idle.view as? Rules.PlayerView == view { return }
     let (me, difficulty) = (match.me, difficulty)
     var generator = SplitMix64(seed: generator.next())
     self.generator = generator
@@ -185,7 +190,10 @@ public final class SoloGame {
     let move = await Task.detached(priority: .userInitiated) {
       Rules.computerMove(in: view, for: me, difficulty: difficulty, using: &generator)
     }.value
-    guard let move else { return }
+    guard let move else {
+      idle = (match.id, view)
+      return
+    }
     try? await Task.sleep(until: start + thinkingTime, clock: .continuous)
     // The person may have quit, or offered a draw, in the meantime.
     guard !Task.isCancelled, !isPaused, computer.match === match, match.outcome == nil else {

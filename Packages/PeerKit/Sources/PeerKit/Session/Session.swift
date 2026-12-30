@@ -78,6 +78,8 @@ public final class Session {
   public let me: PlayerIdentity
   @ObservationIgnored private var lastFinished: FinishedMatch?
   @ObservationIgnored private var unsaved = Duration.zero
+  /// No time passes in the match while set.
+  @ObservationIgnored var isPaused = false
   private let configuration: Configuration
   @ObservationIgnored private var run: Task<Void, Never>?
   @ObservationIgnored private var attempt: Task<any ByteTransport, any Error>?
@@ -178,7 +180,7 @@ public final class Session {
 
   /// Lets time pass in the match. Does nothing unless connected.
   func tick(_ elapsed: Duration) {
-    guard status == .connected, let match else { return }
+    guard !isPaused, status == .connected, let match else { return }
     match.tick(elapsed)
     // Clocks change without a move, so save them now and then.
     unsaved += elapsed

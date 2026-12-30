@@ -125,6 +125,32 @@ import Testing
     tennis.stop()
   }
 
+  @Test("S15-04: while paused, the computer does not move and its clock stands still")
+  func pausedClock() async throws {
+    // Slow enough to be paused before its first move.
+    let solo = SoloGame(
+      .chess, against: .easy, me: me, games: games, store: nil, tallies: nil,
+      thinkingTime: .milliseconds(300))
+    solo.start()
+    #expect(await eventually { solo.session.match is Match<ChessRules> })
+    let match = try #require(solo.session.match as? Match<ChessRules>)
+    match.play(.chooseTime(.fiveMinutes))
+    if match.view?.turn == .host, let move = match.view?.legalMoves.first {
+      match.play(.move(move))
+    }
+    #expect(match.view?.turn == .guest)
+    let moves = match.view?.history.count
+    solo.isPaused = true
+    let time = match.rulesState.map { ChessRules.view(of: $0, for: .host).clocks }
+    try await Task.sleep(for: .seconds(1))
+    #expect(match.view?.history.count == moves)
+    #expect(match.rulesState.map { ChessRules.view(of: $0, for: .host).clocks } == time)
+
+    solo.isPaused = false
+    #expect(await eventually { (match.view?.history.count ?? 0) > (moves ?? 0) })
+    solo.stop()
+  }
+
   @Test("S15-05: a saved game goes on with the same position and level")
   func saved() async throws {
     let first = newGame(.checkers, .medium)

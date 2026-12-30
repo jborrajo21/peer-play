@@ -16,6 +16,9 @@ struct SoloView: View {
           Text("Starting another game also ends this one.")
         }
       }
+      if app.discardedSolo {
+        Text("Your saved game couldn’t be opened, so it was removed.")
+      }
       Section {
         Picker("Level", selection: $app.soloDifficulty) {
           ForEach(Difficulty.allCases, id: \.self) { Text($0.title).tag($0) }

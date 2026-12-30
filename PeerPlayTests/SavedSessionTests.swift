@@ -62,4 +62,37 @@ import Testing
     #expect(last.saved?.opponent.name == "Ana")
     #expect(last.savedSolo == nil)
   }
+
+  @Test("S15-05: a finished solo game is not offered again, and a damaged one gives a message")
+  func finishedOrDamagedSolo() throws {
+    let store = SessionStore(folder: folder.appending(path: "solo"))
+    let id = UUID()
+    func save(finished: Bool) throws {
+      try store.save(
+        SavedSession(
+          id: UUID(), role: .host, code: "123456", opponent: Difficulty.easy.computer,
+          match: SavedMatch(
+            id: id, game: .checkers, firstPlayer: .host, hostState: Data("nonsense".utf8)),
+          lastFinished: finished ? FinishedMatch(id: id, game: .checkers, outcome: .draw) : nil))
+    }
+    try save(finished: true)
+    var app = AppModel(folder: folder)
+    #expect(app.savedSolo == nil && !app.discardedSolo)
+
+    try save(finished: false)
+    app = AppModel(folder: folder)
+    #expect(app.savedSolo != nil)
+    app.resumeSavedSolo()
+    #expect(app.session == nil && app.discardedSolo)
+  }
+
+  @Test("S15-05: two quick taps start one game")
+  func quickTaps() {
+    let app = AppModel(folder: folder)
+    app.startSolo(.checkers)
+    let first = app.solo
+    app.startSolo(.chess)
+    #expect(app.solo === first)
+    app.closeSession()
+  }
 }
