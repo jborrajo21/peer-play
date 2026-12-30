@@ -11,6 +11,11 @@ CURRENT_PROJECT_VERSION = 1
 GENERATE_INFOPLIST_FILE = YES
 CODE_SIGN_STYLE = Automatic
 
+// Where online games meet. Empty means that this copy of the app cannot play online.
+RELAY_HOST =
+
 // To run on a phone, create Config/Local.xcconfig (ignored by Git) containing:
 //   DEVELOPMENT_TEAM = <your team ID>
+// and to play online, after following docs/relay.md:
+//   RELAY_HOST = <name of your relay, without https://>
 #include? "Local.xcconfig"

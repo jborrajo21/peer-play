@@ -8,5 +8,7 @@ public enum PeerError: Error, Equatable, Sendable {
   case disconnected
   /// The other phone is not part of the session this phone is returning to.
   case unknownSession
+  /// The relay for playing online cannot be reached.
+  case offline
   case network(String)
 }

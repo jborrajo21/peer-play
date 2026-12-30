@@ -89,7 +89,7 @@ private struct WaitingView: View {
       Text(advice)
         .multilineTextAlignment(.center)
       if session.role == .host {
-        Text("If they need to join again, the code is \(session.code.digits).")
+        Text("If they need to join again, the code is \(session.code.text).")
           .multilineTextAlignment(.center)
       }
       Button("Leave", role: .destructive) { isLeaving = true }
@@ -107,7 +107,13 @@ private struct WaitingView: View {
   }
 
   private var advice: String {
-    if let problem = session.lastProblem, problem == .permissionDenied { return problem.advice }
+    if let problem = session.lastProblem, [.permissionDenied, .offline].contains(problem) {
+      return problem.advice
+    }
+    if session.code.isOnline {
+      return "Open PeerPlay on both phones, with an internet connection. "
+        + "If they have left, tap Leave."
+    }
     return "Open PeerPlay on both phones and keep them close, with Wi-Fi switched on. "
       + "If they have left, tap Leave."
   }
@@ -123,9 +129,13 @@ private struct LobbyView: View {
     List {
       Section {
         if session.role == .guest { Text("The host chooses the game.") }
-        GameList(games: app.games.map(\.game), session: session)
+        GameList(games: games, session: session)
       } header: {
         Text("Games")
+      } footer: {
+        if session.code.isOnline {
+          Text("The other games need both phones in the same room.")
+        }
       }
       Section("Connection") {
         Button(isMeasuring ? "Testing…" : "Test the connection") {
@@ -142,6 +152,10 @@ private struct LobbyView: View {
     }
     .navigationTitle(session.opponent.map { "Playing with \($0.name)" } ?? "Connecting…")
     .navigationBarTitleDisplayMode(.inline)
+  }
+
+  private var games: [Game] {
+    app.games.map(\.game).filter { !session.code.isOnline || Game.online.contains($0) }
   }
 
   private func measure() async {
@@ -161,7 +175,7 @@ struct GameList: View {
   var session: Session?
 
   var body: some View {
-    ForEach(Game.allCases, id: \.self) { game in
+    ForEach(session == nil ? Game.allCases : games, id: \.self) { game in
       Group {
         if let session, games.contains(game) {
           Button {

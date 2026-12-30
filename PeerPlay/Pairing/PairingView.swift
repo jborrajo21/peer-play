@@ -10,7 +10,7 @@ struct PairingView: View {
   init(app: AppModel) {
     _model = State(
       initialValue: PairingModel(playerName: app.me.name) { role, code, session, transport in
-        app.startSession(role: role, code: code, id: session, transport: transport)
+        app.startSession(role: role, code: .nearby(code), id: session, transport: transport)
       })
   }
 
@@ -137,6 +137,7 @@ extension PeerError {
     case .timedOut: "Couldn’t reach the other phone"
     case .disconnected: "The other phone disconnected"
     case .unknownSession: "That match is no longer available"
+    case .offline: "Can’t play online right now"
     case .messageTooLarge, .malformedMessage, .network: "The connection failed"
     }
   }
@@ -150,6 +151,7 @@ extension PeerError {
     case .wrongCode: "Check the six digits on the other phone and try again."
     case .unknownSession: "Connect again to start a new one."
     case .timedOut: "Keep both phones close, unlocked and with Wi-Fi switched on."
+    case .offline: "Check this phone’s internet connection, then try again."
     case .disconnected, .messageTooLarge, .malformedMessage, .network:
       "Check that Wi-Fi is switched on for both phones, then try again."
     }
