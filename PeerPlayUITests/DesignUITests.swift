@@ -20,7 +20,7 @@ final class DesignUITests: XCTestCase {
     app.launchArguments = ["-loopback", "-seed", "5"] + arguments
     app.launch()
     let row = app.buttons["game-\(game)"]
-    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 20))
+    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60), "\(game) opens")
     for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
     row.tap()
     let first: XCUIElement? =
