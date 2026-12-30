@@ -465,12 +465,12 @@ The host picks the first player at random for the first match, and the other pla
 - Air hockey, ping pong, tilt maze and Reactor are not offered online.
 - The relay's address is a build setting that is not in the repository. Without it, the page says that this copy cannot play online.
 
-- [ ] S16-01 [auto] Codes survive small letters, spaces and dashes, wrong ones are refused, and a code always gives the same room and key
-- [ ] S16-02 [auto] Through a relay, 1,000 messages arrive in order in both directions, and the relay never sees their content
-- [ ] S16-03 [auto] Changed, repeated, missing, swapped, returned and older messages are refused, and another code never meets
-- [ ] S16-04 [auto] A game survives lost connections right after a move and a restart of the app, whichever phone comes back first, and every move counts once
-- [ ] S16-05 [auto] Exactly the six games with turns are offered online
-- [ ] S16-06 [auto] No relay, an unreachable one and a silent one each give a clear message, within 15 seconds
-- [ ] S16-07 [auto] In 3,000 random steps, the relay's own rules (`relay/room.js`) do the same as those in the tests
-- [ ] S16-08 [auto] UI test: host shows a code to send; join with a code, play, and carry on after the connection breaks
+- [x] S16-01 [auto] Codes survive small letters, spaces and dashes, wrong ones are refused, and a code always gives the same room and key
+- [x] S16-02 [auto] Through a relay, 1,000 messages arrive in order in both directions, and the relay never sees their content
+- [x] S16-03 [auto] Changed, repeated, missing, swapped, returned and older messages are refused, and another code never meets
+- [x] S16-04 [auto] A game survives lost connections right after a move and a restart of the app, whichever phone comes back first, and every move counts once
+- [x] S16-05 [auto] Exactly the six games with turns are offered online
+- [x] S16-06 [auto] No relay, an unreachable one and a silent one each give a clear message, within 15 seconds
+- [x] S16-07 [auto] In 3,000 random steps, the relay's own rules (`relay/room.js`) do the same as those in the tests
+- [x] S16-08 [auto] UI test: host shows a code to send; join with a code, play, and carry on after the connection breaks
 - [ ] S16-09 [device] Two phones on different networks finish a game through the deployed relay, and carry on after one changes from Wi-Fi to mobile data
