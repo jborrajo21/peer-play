@@ -36,10 +36,8 @@ public enum ScopaRules: GameRules {
       cards = taken.count
       coins = taken.count(where: \.isCoin)
       hasSettebello = taken.contains(.settebello)
-      let best = Suit.allCases.map { suit in
-        taken.filter { $0.suit == suit }.map(\.primieraValue).max() ?? 0
-      }
-      primiera = best.contains(0) ? 0 : best.reduce(0, +)
+      let best = ScopaRules.primieraCards(in: taken)
+      primiera = best.count < 4 ? 0 : best.values.map(\.primieraValue).reduce(0, +)
       self.scopas = scopas
     }
 
@@ -95,6 +93,12 @@ public enum ScopaRules: GameRules {
           ? [.play(card, taking: [])] : options.map { .play(card, taking: $0) }
       }
     }
+  }
+
+  /// The best card of each suit that a player has taken. A primiera needs all four.
+  public static func primieraCards(in taken: [Card]) -> [Suit: Card] {
+    Dictionary(grouping: taken, by: \.suit)
+      .compactMapValues { $0.max { $0.primieraValue < $1.primieraValue } }
   }
 
   /// What a card can take. If there is a card of the same value, sums are not allowed.

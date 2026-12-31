@@ -120,6 +120,25 @@ func newHands() throws {
   #expect(state.hands.values.allSatisfy { $0.count == 3 } && Rules.isPossible(state))
 }
 
+@Test("S18-11: the cards of the primiera are the best one of each suit, if there is one")
+func primieraCards() {
+  for seed in 0..<500 {
+    var generator = SplitMix64(seed: UInt64(seed))
+    var deck = Card.italianDeck
+    generator.shuffle(&deck)
+    let taken = Array(deck.prefix(generator.next(below: 41)))
+    let best = Rules.primieraCards(in: taken)
+    #expect(Set(best.keys) == Set(taken.map(\.suit)))
+    for (suit, card) in best {
+      #expect(card.suit == suit && taken.contains(card))
+      #expect(
+        taken.allSatisfy { $0.suit != suit || $0.primieraValue <= card.primieraValue })
+    }
+    let sum = best.values.map(\.primieraValue).reduce(0, +)
+    #expect(Rules.Count(taken, scopas: 0).primiera == (best.count == 4 ? sum : 0))
+  }
+}
+
 @Test("S18-03: cards, coins, the settebello, the primiera and scopas give the right points")
 func counting() {
   func count(_ text: String, _ scopas: Int = 0) -> Rules.Count {

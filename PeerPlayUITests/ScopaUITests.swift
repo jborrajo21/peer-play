@@ -2,7 +2,7 @@ import XCTest
 
 final class ScopaUITests: XCTestCase {
   @MainActor
-  func test_S18_08_aWholeRound() {
+  func test_S18_08_S18_11_aWholeRound() {
     let app = XCUIApplication()
     app.launchArguments = ["-loopback", "-seed", "5"]
     app.launch()
@@ -45,6 +45,18 @@ final class ScopaUITests: XCTestCase {
     }
     XCTAssertTrue(nextRound.waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["round-points"].label.hasPrefix("Points: you "))
+    // "Primiera: you 70, Robin 0", with four cards for each number above 0.
+    let numbers = app.staticTexts["round-primiera"].label.split(whereSeparator: { !$0.isNumber })
+      .compactMap { Int($0) }
+    XCTAssertEqual(numbers.count, 2)
+    for (id, number) in zip(["my-primiera", "opponent-primiera"], numbers) {
+      let primiera = app.descendants(matching: .any)[id].firstMatch
+      // The cards are large enough to be recognised.
+      XCTAssertGreaterThan(primiera.frame.height, 60)
+      let cards = primiera.value as? String ?? ""
+      let count = cards.components(separatedBy: " of ").count - 1
+      XCTAssertEqual(count == 4, number > 0, "\(id): \(cards), \(number)")
+    }
     keepScreenshot("Scopa result")
 
     nextRound.tap()
