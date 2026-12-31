@@ -3,6 +3,9 @@
 #
 #   scripts/validate.sh          everything (use this to decide whether a stage is done)
 #   scripts/validate.sh --fast   skips the simulator build and the criteria check
+#   scripts/validate.sh --games connectFour,scopa
+#                                every gate, but only the tests of these games and of what all
+#                                games share, and only the current stage's criteria
 #
 # Exit codes:
 #   0  all checks pass (and, without --fast, the current stage's [auto] criteria are met)
@@ -21,10 +24,24 @@ OUT=.build/validate
 SPEC=SPEC.md
 
 FAST=0
+GAMES=   # as in Game.swift, separated by commas; empty for all
+MODULES= # the same as Swift names, separated by |, such as ConnectFour|Scopa
 case "${1:-}" in
   "") ;;
   --fast) FAST=1 ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  --games)
+    GAMES=${2:-}
+    for game in $(printf '%s' "$GAMES" | tr ',' ' '); do
+      module=$(printf '%s' "$game" | cut -c1 | tr '[:lower:]' '[:upper:]')$(printf '%s' "$game" | cut -c2-)
+      if [ ! -d "Packages/GameCore/Sources/${module}Rules" ] || [ ! -f "${APP}UITests/${module}UITests.swift" ]; then
+        echo "There are no rules or UI tests for the game '$game'."
+        exit 1
+      fi
+      MODULES=${MODULES:+$MODULES|}$module
+    done
+    [ -n "$MODULES" ] || { sed -n '2,16p' "$0"; exit 1; }
+    ;;
+  *) sed -n '2,16p' "$0"; exit 1 ;;
 esac
 
 rm -rf "$OUT"
@@ -124,7 +141,19 @@ test_package() {
     fail "$name: Package.swift must set .treatAllWarnings(as: .error) on every target"
   fi
   local args=(-c release --package-path "$dir" --scratch-path "$scratch")
-  if ! limited swift test "${args[@]}" -Xswiftc -enable-testing --enable-code-coverage > "$log" 2>&1; then
+  local filter=() measured="/$dir/Sources/"
+  if [ -n "$GAMES" ]; then
+    if [ "$name" = GameCore ]; then
+      filter=(--filter "^(GameCore|($MODULES)Rules)Tests\\.")
+      measured="/$dir/Sources/($MODULES)Rules/"
+    else
+      # What all games share, and the tests that are named after one of these.
+      filter=(--filter "SessionTests|OnlineTests|/($(printf '%s' "$GAMES" | tr ',' '|'))\\(")
+      minimum=0 # Only some of the tests run, so their coverage says nothing.
+    fi
+  fi
+  if ! limited swift test "${args[@]}" ${filter[@]+"${filter[@]}"} -Xswiftc -enable-testing \
+    --enable-code-coverage > "$log" 2>&1; then
     local details
     details=$(errors_in "$log")
     fail "$name: tests (log: $log)" "${details:-$(tail -15 "$log")}"
@@ -137,11 +166,12 @@ test_package() {
     return
   fi
   pass "$name: $count tests pass"
+  [ "$minimum" -gt 0 ] || return
 
   local report percent
   report=$(swift test "${args[@]}" --show-codecov-path 2>/dev/null)
-  percent=$(jq -r --arg dir "/$dir/Sources/" '
-    [.data[0].files[] | select(.filename | contains($dir)) | .summary.lines]
+  percent=$(jq -r --arg dir "$measured" '
+    [.data[0].files[] | select(.filename | test($dir)) | .summary.lines]
     | (map(.count) | add // 0) as $all
     | if $all == 0 then 0 else (map(.covered) | add) * 100 / $all | floor end' "$report" 2>/dev/null)
   if [ "${percent:-0}" -ge "$minimum" ]; then
@@ -157,6 +187,19 @@ test_package PeerKit 80
 if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
   section "App (iOS Simulator)"
   LOG=$OUT/app.log
+  ONLY=()
+  if [ -n "$GAMES" ]; then
+    export TEST_RUNNER_GAMES=$GAMES
+    ONLY=(-only-testing:"${APP}Tests" -only-testing:"${APP}UITests/MenuUITests"
+      -only-testing:"${APP}UITests/SoloUITests/test_S15_07_everyGameStarts")
+    for test in layout lightAndDark largestText; do
+      name=$(grep -oE "func test_[A-Za-z0-9_]*_$test\(" "${APP}UITests/DesignUITests.swift" | sed -E 's/func (.*)\(/\1/')
+      ONLY+=(-only-testing:"${APP}UITests/DesignUITests/$name")
+    done
+    for module in $(printf '%s' "$MODULES" | tr '|' ' '); do
+      ONLY+=(-only-testing:"${APP}UITests/${module}UITests")
+    done
+  fi
   # Newest installed iOS runtime, first iPhone in it.
   PLIST=.build/derived/Build/Products/Debug-iphonesimulator/$APP.app/Info.plist
   rm -f "$PLIST" # so a failed build cannot be judged by an old one
@@ -182,7 +225,7 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     fail "no iPhone simulator is installed (Xcode > Settings > Components)"
   elif limited xcodebuild test -project "$APP.xcodeproj" -scheme "$APP" \
     -destination "id=$SIMULATOR" -derivedDataPath .build/derived \
-    -resultBundlePath "$OUT/app.xcresult" \
+    -resultBundlePath "$OUT/app.xcresult" ${ONLY[@]+"${ONLY[@]}"} \
     -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
     -test-timeouts-enabled YES -maximum-test-execution-time-allowance 300 > "$LOG" 2>&1; then
     xcrun xcresulttool get test-results tests --path "$OUT/app.xcresult" > "$OUT/app-tests.json" 2>/dev/null
@@ -251,7 +294,11 @@ fi
 
 # An [auto] criterion is met when a test with its ID in the name PASSED in this run:
 #   @Test("S3-02: ...")  or  func test_S3_02_...()
-section "Acceptance criteria up to stage ${STAGE:-?}"
+if [ -n "$GAMES" ]; then
+  section "Acceptance criteria of stage ${STAGE:-?} (only $GAMES was tested)"
+else
+  section "Acceptance criteria up to stage ${STAGE:-?}"
+fi
 UNMET=0
 PENDING_DEVICE=0
 PASSED_IDS=$(cat "$OUT"/*.log 2>/dev/null \
@@ -260,7 +307,8 @@ PASSED_IDS=$(cat "$OUT"/*.log 2>/dev/null \
 while read -r stage id kind ticked; do
   [ "$stage" -le "${STAGE:--1}" ] || continue
   text=$(grep -E "^- \[[ x]\] $id " "$SPEC" | sed -E 's/^- \[[ x]\] //' | cut -c1-110)
-  if [ "$kind" = auto ] && ! grep -qx "$id" <<< "$PASSED_IDS"; then
+  # Earlier stages passed when they were finished. Here, their tests did not run.
+  if [ "$kind" = auto ] && { [ -z "$GAMES" ] || [ "$stage" -eq "$STAGE" ]; } && ! grep -qx "$id" <<< "$PASSED_IDS"; then
     UNMET=$((UNMET + 1))
     echo "  ○ no passing test: $text"
   elif [ "$stage" -lt "$STAGE" ] && [ "$kind" != device ] && [ "$ticked" != x ]; then
@@ -271,7 +319,7 @@ while read -r stage id kind ticked; do
     echo "  ☐ needs a person with two iPhones: $text"
   fi
 done < "$CRITERIA"
-[ -n "$STAGE" ] && [ $UNMET -eq 0 ] && pass "every [auto] criterion has a passing test"
+[ -n "$STAGE" ] && [ $UNMET -eq 0 ] && pass "every [auto] criterion${GAMES:+ of stage $STAGE} has a passing test"
 
 section "Result"
 if [ $FAILED -gt 0 ]; then

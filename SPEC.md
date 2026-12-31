@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Twelve two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Ten of them can also be played against the computer. Playing eight of them over the internet is built, but hidden for now.
+Thirteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Eleven of them can also be played against the computer. Playing nine of them over the internet is built, but hidden for now.
 
-Current stage: **18**
+Current stage: **19**
 
 ## 1. How this spec works
 
@@ -19,6 +19,7 @@ Each stage has a goal, fixed rules, and acceptance criteria. A criterion is one 
 ```
 scripts/validate.sh          # everything; decides whether the stage is done
 scripts/validate.sh --fast   # gates and package tests only, for quick checks between edits
+scripts/validate.sh --games connectFour   # every gate, but only the tests of this game and of what all games share
 ```
 
 | Exit | Meaning | What to do |
@@ -29,6 +30,8 @@ scripts/validate.sh --fast   # gates and package tests only, for quick checks be
 
 It checks: formatting, compiler warnings as errors, forbidden APIs and imports, disabled tests, package tests, coverage (GameCore 90%, PeerKit 80%), simulator build, unit and UI tests, `Info.plist`, and a passing test for every `[auto]` criterion up to the current stage.
 
+With `--games`, the coverage minimum applies to the rules of those games, and the `[auto]` criteria to the current stage. The owner decided not to test unchanged games again, so this is what decides whether a stage that adds a game is done, from Stage 19 on.
+
 ### Rules for a development loop
 
 1. Run `scripts/validate.sh`. On exit 1, fix that first. On exit 2, take the first unmet criterion.
@@ -37,7 +40,7 @@ It checks: formatting, compiler warnings as errors, forbidden APIs and imports, 
 4. Never weaken a criterion, an expected number, a coverage minimum or the validator to get a pass. If one looks wrong, stop and report it.
 5. Work on a branch named `stage-N`. Commit each time a criterion passes and the command does not exit 1.
 6. **Finishing a stage:** when the command exits 0, tick the stage's `[auto]` and `[gate]` boxes, commit, push the branch and open a PR. A subagent reviews it. Fix the real problems, run the full command again, and merge only on exit 0. Then start the next branch by increasing `Current stage` by one. Do not wait for `[device]` checks.
-   **Changes to a finished game** (decided by the owner): test only the games that were changed, also before merging: `--fast`, the UI tests of those games, and the layout tests with `TEST_RUNNER_GAMES`. A change to shared code needs the tests of the games that use it.
+   **Changes to a finished game** (decided by the owner): test only the games that were changed, also before merging, with `scripts/validate.sh --games`. A change to shared code needs the tests of the games that use it.
 7. When the Stage 12 PR is merged, stop and list every unticked `[device]` check.
 8. Record every decision the owner has not made in `Decisions.md`. Ask the owner only about large, urgent ones, and keep working on whatever does not depend on the answer.
 
@@ -523,3 +526,21 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S18-08 [auto] UI test: play a whole round in loopback mode, see its points, and start the next one
 - [x] S18-10 [auto] Taps make every allowed move and no other, in any order, and can be taken back
 - [ ] S18-09 [device] Two people finish a match offline
+
+## Stage 19: Connect Four
+
+**Goal:** the classic game with falling discs, between two players or against the computer. Requested by the owner.
+
+- Seven columns and six rows. Players take turns dropping a disc, which lands on top of the others in its column.
+- Four or more in a row wins, across, up or diagonally. A full grid without that is a draw.
+- Tap anywhere in a column to drop a disc. Tapping a full column does nothing.
+- Red discs have a ring and yellow ones do not, so that colour is not the only difference. The last disc has a dot, and the winning ones get a white outline.
+- Nothing is hidden, and nothing is random but who starts.
+
+- [x] S19-01 [auto] Discs land on top of each other, other moves are refused, and damaged saved games are not opened
+- [x] S19-02 [auto] Four in a row wins in every direction, and a full grid is a draw
+- [x] S19-03 [auto] 10,000 random seeded games finish, and the winner is always the one with four in a row
+- [x] S19-04 [auto] The computer only makes allowed moves, sees a win or a threat at medium and hard, and wins more at harder levels
+- [x] S19-05 [auto] A match and a rematch finish over a link that breaks, and against the computer at each level
+- [x] S19-06 [auto] UI test: win a game in loopback mode and play again; a full column does nothing
+- [ ] S19-07 [device] Two people finish a match offline

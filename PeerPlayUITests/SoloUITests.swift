@@ -75,15 +75,15 @@ final class SoloUITests: XCTestCase {
   @MainActor
   func test_S15_07_everyGameStarts() {
     let app = launch()
-    for game in [
-      "battleships", "checkers", "chess", "liarsDice", "crazyEights", "poker", "blackjack", "scopa",
-      "airHockey",
-      "pingPong",
-    ] {
+    let games = [
+      "battleships", "checkers", "chess", "connectFour", "liarsDice", "crazyEights", "poker",
+      "blackjack", "scopa", "airHockey", "pingPong",
+    ]
+    for game in chosenGames(from: games) {
       let row = app.buttons["game-\(game)"]
       XCTAssertTrue(app.textFields["player-name"].waitForExistence(timeout: 5), game)
       // The list only loads rows near the screen.
-      for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+      for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
       row.tap()
       XCTAssertTrue(app.buttons["Easy"].firstMatch.waitForExistence(timeout: 5), game)
       app.buttons["Easy"].firstMatch.tap()

@@ -4,6 +4,7 @@
   import BlackjackRules
   import CheckersRules
   import ChessRules
+  import ConnectFourRules
   import CrazyEightsRules
   import Foundation
   import GameCore
@@ -137,6 +138,10 @@
       case let match as Match<CheckersRules>:
         play(match) { view, me in view.turn == me ? view.legalMoves.first : nil }
       case let match as Match<ChessRules>: play(match, chess)
+      case let match as Match<ConnectFourRules>:
+        play(match) { view, me in
+          view.turn == me ? view.grid.openColumns.first.map { .init(column: $0) } : nil
+        }
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)
       case let match as Match<PokerRules>: play(match, poker)

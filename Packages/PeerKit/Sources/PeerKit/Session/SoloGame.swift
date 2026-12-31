@@ -3,6 +3,7 @@ import BattleshipsRules
 import BlackjackRules
 import CheckersRules
 import ChessRules
+import ConnectFourRules
 import CrazyEightsRules
 import Foundation
 import GameCore
@@ -34,7 +35,8 @@ extension Difficulty {
 public final class SoloGame {
   /// The games that make sense against the computer. The others are about helping each other.
   public static let games: [Game] = [
-    .battleships, .checkers, .chess, .liarsDice, .crazyEights, .poker, .blackjack, .scopa,
+    .battleships, .checkers, .chess, .connectFour, .liarsDice, .crazyEights, .poker, .blackjack,
+    .scopa,
     .airHockey, .pingPong,
   ]
 
@@ -167,6 +169,7 @@ public final class SoloGame {
     case let match as Match<BattleshipsRules>: await move(in: match)
     case let match as Match<CheckersRules>: await move(in: match)
     case let match as Match<ChessRules>: await move(in: match)
+    case let match as Match<ConnectFourRules>: await move(in: match)
     case let match as Match<LiarsDiceRules>: await move(in: match)
     case let match as Match<CrazyEightsRules>: await move(in: match)
     case let match as Match<PokerRules>: await move(in: match)
