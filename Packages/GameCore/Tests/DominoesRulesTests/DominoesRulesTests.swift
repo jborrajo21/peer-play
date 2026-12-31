@@ -197,6 +197,11 @@ func damaged() throws {
   expectImpossible { $0.scores[.guest] = 60 }
   expectImpossible { $0.scores = [:] }
   expectImpossible { $0.result = .init(hands: $0.hands) }
+  for count in [Int.max, 0, -1, 1] {
+    expectImpossible { $0.steps.append(.init(player: .guest, action: .drew(count))) }
+  }
+  expectImpossible { $0.steps.append(.init(player: .guest, action: .passed)) }
+  expectImpossible { $0.steps = [] }
   expectImpossible { $0.ready = [.host] }
   expectImpossible {
     $0.pile += $0.hands[.host] ?? []

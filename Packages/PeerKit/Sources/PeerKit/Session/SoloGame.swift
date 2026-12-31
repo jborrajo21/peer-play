@@ -205,7 +205,8 @@ public final class SoloGame {
       idle = (match.id, view)
       return
     }
-    try? await Task.sleep(until: start + thinkingTime, clock: .continuous)
+    let wait = Rules.isQuick(move) ? thinkingTime / 3 : thinkingTime
+    try? await Task.sleep(until: start + wait, clock: .continuous)
     // The person may have quit, or offered a draw, in the meantime.
     guard !Task.isCancelled, !isPaused, computer.match === match, match.outcome == nil else {
       return

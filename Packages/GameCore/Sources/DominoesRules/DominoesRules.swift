@@ -241,7 +241,7 @@ public enum DominoesRules: GameRules {
       return tiles.isEmpty && state.result == nil && state.ready.count == 2
     }
     guard tiles.count == 28, Set(tiles) == Set(Tile.all), state.row.isPossible,
-      state.steps.count <= 100
+      state.stepsArePossible
     else { return false }
     let isOver = hands.contains(where: \.isEmpty) || state.isBlocked
     if let result = state.result { return isOver && result == Result(hands: state.hands) }
@@ -250,6 +250,25 @@ public enum DominoesRules: GameRules {
 }
 
 extension DominoesRules.State {
+  /// Whether these steps lead from the deal to this row and this pile.
+  fileprivate var stepsArePossible: Bool {
+    var played = DominoesRules.Row()
+    var left = DominoesRules.Tile.all.count - 2 * DominoesRules.handSize
+    for step in steps {
+      switch step.action {
+      case .played(let tile, let end):
+        guard played.ends(for: tile).contains(end) else { return false }
+        played.add(tile, at: end)
+      case .drew(let count):
+        guard count > 0, count <= left else { return false }
+        left -= count
+      case .passed:
+        guard left == 0 else { return false }
+      }
+    }
+    return played == row && left == pile.count
+  }
+
   mutating func deal(_ shuffled: [DominoesRules.Tile]) {
     round += 1
     pile = shuffled

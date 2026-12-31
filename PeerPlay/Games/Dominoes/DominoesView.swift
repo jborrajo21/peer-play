@@ -13,9 +13,13 @@ struct DominoesView: View {
     if let view = match.view, view.round > 0 {
       GamePage(spacing: 14) {
         Group {
-          Text("Round \(view.round) · First to \(DominoesRules.pointsToWin) points")
-            .font(.footnote)
-            .foregroundStyle(.palette(.secondaryText))
+          Text(
+            "Round \(view.round) · First to \(DominoesRules.pointsToWin) points · "
+              + "\(view.pileCount) in the pile"
+          )
+          .multilineTextAlignment(.center)
+          .font(.footnote)
+          .foregroundStyle(.palette(.secondaryText))
           HStack(alignment: .top) {
             score(match.me, view)
             Spacer()
@@ -34,11 +38,14 @@ struct DominoesView: View {
       .sensoryFeedback(.impact, trigger: view.row)
       .onChange(of: view.steps) { _, steps in
         choice = .init()
-        guard match.outcome == nil, view.result != nil || steps.last?.player != match.me else {
-          return
-        }
+        guard match.outcome == nil else { return }
         // After a new deal, nothing has happened yet.
-        let text = [steps.last.map(describe), status(view)].compactMap { $0 }
+        var text = [steps.last.map(describe), status(view)].compactMap { $0 }
+        if let last = steps.last, last.player == match.me, view.result == nil {
+          // Which domino it was, and whether it fits.
+          guard case .drew = last.action, let tile = view.myHand.last else { return }
+          text = ["You drew \(tile.name)"] + (view.plays.isEmpty ? [] : ["It fits"])
+        }
         AccessibilityNotification.Announcement(text.joined(separator: ". ")).post()
       }
     } else {
@@ -93,7 +100,7 @@ struct DominoesView: View {
         play(choice.tapTable(end, in: view))
       }
     }
-    .aspectRatio(1.15, contentMode: .fit)
+    .aspectRatio(1.3, contentMode: .fit)
     .animation(reduceMotion ? nil : .snappy, value: view.row)
     .accessibilityElement()
     .accessibilityLabel("Table")
@@ -148,13 +155,27 @@ struct DominoesView: View {
           .accessibilityIdentifier("status")
       }
     }
-    // The hand stays where it is.
     .frame(minHeight: 48)
   }
 
   private func hand(_ view: DominoesRules.PlayerView) -> some View {
-    let columns = view.myHand.count <= 14 ? 7 : 10
-    return CentredGrid(columns: columns) {
+    // Nobody can have more than 21.
+    let columns = view.myHand.count <= 7 ? 7 : max(10, (view.myHand.count + 1) / 2)
+    return ZStack(alignment: .top) {
+      // Two rows are always there, so that nothing moves while the player draws.
+      CentredGrid(columns: 10) {
+        ForEach(0..<20, id: \.self) { _ in Color.clear.aspectRatio(0.5, contentMode: .fit) }
+      }
+      .accessibilityHidden(true)
+      dominoes(view, columns: columns)
+    }
+    .frame(maxWidth: 380)
+    .animation(reduceMotion ? nil : .snappy, value: view.myHand)
+    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: choice)
+  }
+
+  private func dominoes(_ view: DominoesRules.PlayerView, columns: Int) -> some View {
+    CentredGrid(columns: columns) {
       ForEach(view.myHand, id: \.self) { tile in
         let isChosen = choice.tile == tile
         Button {
@@ -177,9 +198,6 @@ struct DominoesView: View {
         .transition(.scale(scale: 0.8).combined(with: .opacity))
       }
     }
-    .frame(maxWidth: 380)
-    .animation(reduceMotion ? nil : .snappy, value: view.myHand)
-    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: choice)
   }
 
   // MARK: Result
@@ -235,7 +253,9 @@ struct DominoesView: View {
   private func status(_ view: DominoesRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
     if let result = view.result { return text(of: result) }
-    return view.turn == match.me ? "Your turn" : "\(opponent)’s turn"
+    guard view.turn == match.me else { return "\(opponent)’s turn" }
+    // Nothing on the table shows a pass.
+    return view.steps.last?.action == .passed ? "\(opponent) passed. Your turn" : "Your turn"
   }
 
   private func describe(_ step: DominoesRules.Step) -> String {

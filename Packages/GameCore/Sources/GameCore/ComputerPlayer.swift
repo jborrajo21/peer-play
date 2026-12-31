@@ -10,6 +10,14 @@ public protocol ComputerPlayable: GameRules {
     in view: PlayerView, for player: Player, difficulty: Difficulty,
     using generator: inout SplitMix64
   ) -> Move?
+
+  /// Whether the other player sees at once what this move does, so that the computer does not
+  /// have to wait long before it.
+  static func isQuick(_ move: Move) -> Bool
+}
+
+extension ComputerPlayable {
+  public static func isQuick(_ move: Move) -> Bool { false }
 }
 
 extension SplitMix64 {

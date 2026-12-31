@@ -4,6 +4,9 @@ extension DominoesRules: ComputerPlayable {
   /// How many ways the hidden dominoes could lie the computer tries out before a move.
   static let computerSamples = 40
 
+  /// It may have to draw many times in a row.
+  public static func isQuick(_ move: Move) -> Bool { move == .draw }
+
   public static func computerMove(
     in view: PlayerView, for player: Player, difficulty: Difficulty,
     using generator: inout SplitMix64
