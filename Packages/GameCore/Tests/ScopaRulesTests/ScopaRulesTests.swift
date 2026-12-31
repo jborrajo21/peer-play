@@ -233,6 +233,22 @@ func leaks() throws {
   #expect(checked > 2_000)
 }
 
+@Test func damagedResultsAreNotPossible() throws {
+  var state = round(host: "2u", guest: "5u", table: "10s")
+  try Rules.apply(.play(cards("2u")[0], taking: []), by: .host, to: &state)
+  try Rules.apply(.play(cards("5u")[0], taking: []), by: .guest, to: &state)
+  #expect(Rules.isPossible(state))
+  let count = Rules.Count(state.taken[.host]!, scopas: .max)
+  #expect(count.points(against: count) == 1 + 18)
+  state.result![.host] = count
+  #expect(!Rules.isPossible(state))
+}
+
+@Test func aTableThatCannotExistTakesNoTime() {
+  let table = [Card](repeating: Card(.ace, of: .clubs), count: 5_000)
+  #expect(Rules.captures(with: Card(.king, of: .clubs), from: table).isEmpty)
+}
+
 @Test func damagedSavesAreNotPossible() throws {
   var state = Rules.initial(seed: 1, firstPlayer: .host)
   #expect(Rules.isPossible(state))
@@ -242,7 +258,8 @@ func leaks() throws {
   #expect(Rules.advance(&state, by: .zero) { 1 })
   #expect(Rules.isPossible(state))
   let damages: [(inout Rules.State) -> Void] = [
-    { $0.scores[.host] = .max }, { $0.scores = [:] }, { $0.round = .max }, { $0.round = 0 },
+    { $0.scores[.host] = .max }, { $0.scores = [:] }, { $0.scores[.host] = 11 },
+    { $0.round = .max }, { $0.round = 0 },
     { $0.deck = [] }, { $0.deck[0] = $0.deck[1] }, { $0.hands[.guest] = [] },
     { $0.scopas = [:] },
     {

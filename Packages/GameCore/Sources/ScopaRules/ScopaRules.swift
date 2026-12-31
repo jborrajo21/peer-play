@@ -5,6 +5,8 @@ public enum ScopaRules: GameRules {
   /// Whoever has this many points after a round wins, unless both have the same.
   public static let pointsToWin = 11
   static let handSize = 3
+  /// Nobody plays more cards than this in a round.
+  static let mostScopas = 18
 
   public enum Move: Codable, Equatable, Sendable {
     /// Plays a card. `taking` is empty exactly if it cannot take anything.
@@ -44,7 +46,7 @@ public enum ScopaRules: GameRules {
     /// One point for each of the four comparisons that is won, and one for each scopa.
     public func points(against other: Count) -> Int {
       (cards > other.cards ? 1 : 0) + (coins > other.coins ? 1 : 0) + (hasSettebello ? 1 : 0)
-        + (primiera > other.primiera ? 1 : 0) + scopas
+        + (primiera > other.primiera ? 1 : 0) + min(scopas, ScopaRules.mostScopas)
     }
   }
 
@@ -97,6 +99,8 @@ public enum ScopaRules: GameRules {
 
   /// What a card can take. If there is a card of the same value, sums are not allowed.
   public static func captures(with card: Card, from table: [Card]) -> [[Card]] {
+    // Another phone could send any table, and too many sums would take forever.
+    guard Set(table).count == table.count else { return [] }
     let same = table.filter { $0.scopaValue == card.scopaValue }
     if !same.isEmpty { return same.map { [$0] } }
     var sums: [[Card]] = []
@@ -173,13 +177,21 @@ public enum ScopaRules: GameRules {
       return cards.isEmpty && state.result == nil && state.ready.count == 2
     }
     guard cards.count == 40, Set(cards) == Set(Card.italianDeck),
-      Player.allCases.allSatisfy({ (0...18).contains(state.scopas[$0] ?? -1) })
+      Player.allCases.allSatisfy({ (0...mostScopas).contains(state.scopas[$0] ?? -1) })
     else { return false }
-    if let result = state.result { return taken.count == 40 && result.count == 2 }
+    if let result = state.result {
+      return taken.count == 40
+        && result
+          == Dictionary(
+            uniqueKeysWithValues: Player.allCases.map {
+              ($0, Count(state.taken[$0] ?? [], scopas: state.scopas[$0] ?? 0))
+            })
+    }
     // Who plays next has as many cards as the other player, or one more.
     let mine = state.hands[state.turn]?.count ?? 0
     let ahead = mine - (state.hands[state.turn.other]?.count ?? 0)
-    return state.ready.isEmpty && (1...handSize).contains(mine) && (0...1).contains(ahead)
+    return outcome(of: state) == nil && state.ready.isEmpty && (1...handSize).contains(mine)
+      && (0...1).contains(ahead)
       && state.deck.count.isMultiple(of: 2 * handSize)
   }
 }

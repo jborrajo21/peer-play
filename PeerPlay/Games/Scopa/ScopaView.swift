@@ -59,8 +59,10 @@ struct ScopaView: View {
       .sensoryFeedback(.impact, trigger: view.lastPlay)
       .onChange(of: view.lastPlay) { _, play in
         choosing = nil
-        guard let play, play.player != match.me, match.outcome == nil else { return }
-        AccessibilityNotification.Announcement("\(describe(play)) \(status(view))").post()
+        guard match.outcome == nil, view.result != nil || play?.player != match.me else { return }
+        // After a new deal, nothing has been played yet.
+        let text = [play.map(describe), status(view)].compactMap { $0 }.joined(separator: " ")
+        AccessibilityNotification.Announcement(text).post()
       }
     } else {
       ProgressView("Dealing…")
@@ -186,7 +188,6 @@ struct ScopaView: View {
           "Points", mine.points(against: theirs), theirs.points(against: mine), winnerOnly: false
         )
         .font(.headline)
-        .accessibilityIdentifier("round-points")
       }
     }
     .monospacedDigit()
@@ -199,11 +200,15 @@ struct ScopaView: View {
   ) -> some View {
     GridRow {
       Text(title)
-      Text("\(mine)").fontWeight(winnerOnly && mine > theirs ? .bold : nil)
-      Text("\(theirs)").fontWeight(winnerOnly && theirs > mine ? .bold : nil)
+        .accessibilityLabel("\(title): you \(mine), \(opponent) \(theirs)")
+        .accessibilityIdentifier("round-\(title.lowercased())")
+      Text("\(mine)")
+        .fontWeight(winnerOnly && mine > theirs ? .bold : nil)
+        .accessibilityHidden(true)
+      Text("\(theirs)")
+        .fontWeight(winnerOnly && theirs > mine ? .bold : nil)
+        .accessibilityHidden(true)
     }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(title): you \(mine), \(opponent) \(theirs)")
   }
 
   @ViewBuilder private func nextRound(_ view: ScopaRules.PlayerView) -> some View {

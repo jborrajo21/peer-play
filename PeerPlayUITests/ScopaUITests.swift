@@ -38,7 +38,7 @@ final class ScopaUITests: XCTestCase {
     XCTAssertTrue(nextRound.exists)
     // 36 cards are dealt to two hands.
     XCTAssertGreaterThanOrEqual(played, 18)
-    XCTAssertTrue(app.descendants(matching: .any)["round-points"].firstMatch.exists)
+    XCTAssertTrue(app.staticTexts["round-points"].label.hasPrefix("Points: you "))
     keepScreenshot("Scopa result")
 
     nextRound.tap()
