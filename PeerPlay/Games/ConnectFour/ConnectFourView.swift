@@ -25,6 +25,8 @@ struct ConnectFourView: View {
         Text(status(view))
           .font(.headline)
           .multilineTextAlignment(.center)
+          // Otherwise the grid moves under the player's finger when the text changes.
+          .lineLimit(2, reservesSpace: true)
           .accessibilityIdentifier("status")
       }
       .sensoryFeedback(.impact, trigger: view.last)
@@ -54,7 +56,7 @@ struct ConnectFourView: View {
 
   private func status(_ view: ConnectFourRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
-    return view.turn == match.me ? "Your turn" : "\(opponent)’s turn"
+    return isMyTurn(view) ? "Your turn" : "\(opponent)’s turn"
   }
 
   private func describe(_ player: Player) -> String { player == match.me ? "yours" : opponent }

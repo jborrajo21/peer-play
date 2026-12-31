@@ -240,7 +240,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 
 | Area | Decision | Why |
 |---|---|---|
-| Validator | `--games` runs every gate, but only the tests of the games named and of what all games share. It decides whether these stages are done | The owner asked not to test unchanged games again. The full command is still there |
+| Validator | `--games` runs every gate and the shared package tests, but leaves out the other games, and the UI tests of pairing, reconnecting and online play. It decides whether these stages are done | The owner asked not to test unchanged games again. The full command is still there |
 | Order of the new games | Connect Four, Dots and Boxes, Dominoes, 8-ball pool | From the smallest to the largest |
 | Discs | The host is red, the guest yellow | The best known colours |
 | Playing a disc | One tap on the column, without confirming | Fast, and as in most apps. There is no undo in the other games either |

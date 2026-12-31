@@ -8,7 +8,11 @@ final class DesignUITests: XCTestCase {
     "blackjack", "scopa", "airHockey", "pingPong", "tiltMaze", "reactor",
   ]
 
-  override func setUp() async throws { continueAfterFailure = true }
+  override func setUp() async throws {
+    continueAfterFailure = true
+    // All games are listed here, so an empty choice is a wrong name.
+    XCTAssertFalse(Self.games.isEmpty, "There is no such game")
+  }
 
   override func tearDown() async throws {
     await MainActor.run { XCUIDevice.shared.appearance = .light }

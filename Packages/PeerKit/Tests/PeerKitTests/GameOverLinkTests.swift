@@ -202,7 +202,7 @@ func playMatchAndRematch<Rules: GameRules>(
   }
 
   @Test("S17-04: the number of messages does not tell how often the host hits")
-  func silentHits() throws {
+  func blackjackSilentHits() throws {
     var (hits, stands) = (0, 0)
     for _ in 0..<200 {
       var sent = 0

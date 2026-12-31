@@ -4,8 +4,10 @@
 #   scripts/validate.sh          everything (use this to decide whether a stage is done)
 #   scripts/validate.sh --fast   skips the simulator build and the criteria check
 #   scripts/validate.sh --games connectFour,scopa
-#                                every gate, but only the tests of these games and of what all
-#                                games share, and only the current stage's criteria
+#                                every gate and the shared package tests, but of the games' own
+#                                tests only these, and of the shared screens only the home page,
+#                                starting a game and the design (not pairing, reconnecting or
+#                                online play). Checks only the current stage's criteria
 #
 # Exit codes:
 #   0  all checks pass (and, without --fast, the current stage's [auto] criteria are met)
@@ -26,22 +28,35 @@ SPEC=SPEC.md
 FAST=0
 GAMES=   # as in Game.swift, separated by commas; empty for all
 MODULES= # the same as Swift names, separated by |, such as ConnectFour|Scopa
+OTHERS=  # matches the session tests of all other games
+unset TEST_RUNNER_GAMES
+module_of() { printf '%s%s' "$(cut -c1 <<< "$1" | tr '[:lower:]' '[:upper:]')" "$(cut -c2- <<< "$1")"; }
 case "${1:-}" in
   "") ;;
   --fast) FAST=1 ;;
   --games)
-    GAMES=${2:-}
-    for game in $(printf '%s' "$GAMES" | tr ',' ' '); do
-      module=$(printf '%s' "$game" | cut -c1 | tr '[:lower:]' '[:upper:]')$(printf '%s' "$game" | cut -c2-)
-      if [ ! -d "Packages/GameCore/Sources/${module}Rules" ] || [ ! -f "${APP}UITests/${module}UITests.swift" ]; then
-        echo "There are no rules or UI tests for the game '$game'."
+    [ $# -eq 2 ] || { echo "Usage: $0 --games connectFour,scopa"; exit 1; }
+    ALL_GAMES=$(perl -0ne 'print join "\n", $1 =~ /\w+/g if /^  case ([\w,\s]+?)\n\n/m' Packages/GameCore/Sources/GameCore/Game.swift)
+    while IFS= read -r game; do
+      module=$(module_of "$game")
+      if ! grep -qxF -- "$game" <<< "$ALL_GAMES"; then
+        echo "There is no game '$game'. There are: $(paste -sd ' ' - <<< "$ALL_GAMES")"
+        exit 1
+      elif [ ! -d "Packages/GameCore/Tests/${module}RulesTests" ] || [ ! -f "${APP}UITests/${module}UITests.swift" ] \
+        || ! grep -rqE "struct ${module}Tests|func ${game}[A-Z(]" Packages/PeerKit/Tests; then
+        echo "The game '$game' has no tests of its rules, over a link or of its screen."
         exit 1
       fi
+      GAMES=${GAMES:+$GAMES,}$game
       MODULES=${MODULES:+$MODULES|}$module
-    done
-    [ -n "$MODULES" ] || { sed -n '2,16p' "$0"; exit 1; }
+    done < <(printf '%s\n' "$2" | tr ',' '\n')
+    # Tests of the other games, by the names of their suites and functions.
+    while IFS= read -r game; do
+      grep -qxF -- "$game" <<< "$(tr ',' '\n' <<< "$GAMES")" \
+        || OTHERS="${OTHERS:+$OTHERS|}$(module_of "$game")Tests/|[A-Za-z]+Tests/$game[A-Z(]"
+    done <<< "$ALL_GAMES"
     ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  *) sed -n '2,18p' "$0"; exit 1 ;;
 esac
 
 rm -rf "$OUT"
@@ -147,8 +162,7 @@ test_package() {
       filter=(--filter "^(GameCore|($MODULES)Rules)Tests\\.")
       measured="/$dir/Sources/($MODULES)Rules/"
     else
-      # What all games share, and the tests that are named after one of these.
-      filter=(--filter "SessionTests|OnlineTests|/($(printf '%s' "$GAMES" | tr ',' '|'))\\(")
+      filter=(--skip "^PeerKitTests\\.($OTHERS)")
       minimum=0 # Only some of the tests run, so their coverage says nothing.
     fi
   fi
@@ -197,7 +211,9 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
       ONLY+=(-only-testing:"${APP}UITests/DesignUITests/$name")
     done
     for module in $(printf '%s' "$MODULES" | tr '|' ' '); do
-      ONLY+=(-only-testing:"${APP}UITests/${module}UITests")
+      for file in "${APP}UITests/$module"*UITests.swift; do
+        ONLY+=(-only-testing:"${APP}UITests/$(basename "$file" .swift)")
+      done
     done
   fi
   # Newest installed iOS runtime, first iPhone in it.

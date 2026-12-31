@@ -13,6 +13,16 @@ public enum ConnectFourRules: GameRules {
     public init(column: Int, row: Int) {
       (self.column, self.row) = (column, row)
     }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+      column = try container.decode(Int.self, forKey: .column)
+      row = try container.decode(Int.self, forKey: .row)
+      guard (0..<columnCount).contains(column), (0..<rowCount).contains(row) else {
+        throw DecodingError.dataCorruptedError(
+          forKey: .column, in: container, debugDescription: "Not a place in the grid")
+      }
+    }
   }
 
   /// The discs in each column, from the bottom up.

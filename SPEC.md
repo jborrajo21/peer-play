@@ -19,7 +19,7 @@ Each stage has a goal, fixed rules, and acceptance criteria. A criterion is one 
 ```
 scripts/validate.sh          # everything; decides whether the stage is done
 scripts/validate.sh --fast   # gates and package tests only, for quick checks between edits
-scripts/validate.sh --games connectFour   # every gate, but only the tests of this game and of what all games share
+scripts/validate.sh --games connectFour   # every gate, but of the games' own tests only this game's
 ```
 
 | Exit | Meaning | What to do |
@@ -30,7 +30,7 @@ scripts/validate.sh --games connectFour   # every gate, but only the tests of th
 
 It checks: formatting, compiler warnings as errors, forbidden APIs and imports, disabled tests, package tests, coverage (GameCore 90%, PeerKit 80%), simulator build, unit and UI tests, `Info.plist`, and a passing test for every `[auto]` criterion up to the current stage.
 
-With `--games`, the coverage minimum applies to the rules of those games, and the `[auto]` criteria to the current stage. The owner decided not to test unchanged games again, so this is what decides whether a stage that adds a game is done, from Stage 19 on.
+With `--games`, all shared package tests run, and of the shared screens the home page, starting a game and the design, but not pairing, reconnecting and online play. The coverage minimum applies to the rules of those games, and the `[auto]` criteria to the current stage. The owner decided not to test unchanged games again, so this is what decides whether a stage that adds a game is done, from Stage 19 on.
 
 ### Rules for a development loop
 

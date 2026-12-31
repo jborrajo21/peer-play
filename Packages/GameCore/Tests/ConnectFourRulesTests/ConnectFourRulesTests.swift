@@ -123,6 +123,18 @@ func damaged() throws {
     }
   }
 
+  // A view from the other phone, with a place that is not in the grid.
+  let view = String(
+    decoding: try JSONEncoder().encode(Rules.view(of: state, for: .guest)), as: UTF8.self)
+  #expect(try JSONDecoder().decode(Rules.PlayerView.self, from: Data(view.utf8)).last != nil)
+  for column in ["9223372036854775807", "-1", "7"] {
+    let wrong = view.replacing("\"column\":4", with: "\"column\":\(column)")
+    #expect(wrong != view)
+    #expect(throws: DecodingError.self) {
+      try JSONDecoder().decode(Rules.PlayerView.self, from: Data(wrong.utf8))
+    }
+  }
+
   #expect(Rules.isPossible(Rules.initial(seed: 0, firstPlayer: .guest)))
   var wrong = state
   wrong.last = nil
