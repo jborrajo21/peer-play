@@ -184,9 +184,15 @@ private struct Hall {
     let hall = try await Hall { .milliseconds(3) }
     var (shown, compared) = (0, 0)
     var problem: String?
+    let clock = ContinuousClock()
+    var lastStep = clock.now
     try #require(
       await eventually(within: .seconds(60)) {
+        // Messages take real time, also when other tests keep this Mac busy. Without a pause,
+        // the game would run far ahead of them.
+        guard clock.now - lastStep >= .milliseconds(5) else { return false }
         hall.play()
+        lastStep = clock.now
         for (match, other) in zip(hall.matches, hall.matches.reversed()) {
           guard match.roundNumber == other.roundNumber, !match.isPointOver, !other.isPointOver
           else { continue }

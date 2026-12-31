@@ -1,4 +1,5 @@
 import BattleshipsRules
+import BlackjackRules
 import CheckersRules
 import ChessRules
 import CrazyEightsRules
@@ -8,6 +9,7 @@ import LiarsDiceRules
 import Observation
 import PeerKit
 import PokerRules
+import ScopaRules
 import UIKit
 
 @MainActor @Observable
@@ -24,11 +26,6 @@ final class AppModel {
   private(set) var savedSolo: SavedSession?
   /// That game was damaged or from another version.
   private(set) var discardedSolo = false
-  /// The page for playing alone is open. Kept here, so that players return to it after a game.
-  var isChoosingSolo = false
-  var soloDifficulty: Difficulty {
-    didSet { defaults.set(soloDifficulty.rawValue, forKey: Self.difficultyKey) }
-  }
 
   /// The last chess game that was reviewed. It belongs to the app and not to its match, so that
   /// it stays open when the other player starts a new game or leaves.
@@ -37,6 +34,8 @@ final class AppModel {
 
   /// Where online games meet, or nil if this copy of the app has none.
   private(set) var relay: RelayAddress?
+  /// Playing online is hidden for now, as the owner asked. Only its UI tests show it.
+  private(set) var showsOnline = false
 
   let games: [GameDefinition]
   private let identities: IdentityStore
@@ -44,8 +43,6 @@ final class AppModel {
   fileprivate let tallies: TallyStore
   /// Its own place, so that it never replaces a session with another phone.
   private let soloStore: SessionStore
-  private let defaults: UserDefaults
-  private static let difficultyKey = "solo.difficulty"
 
   init(
     games: [GameDefinition] = GameCatalog.definitions,
@@ -53,9 +50,6 @@ final class AppModel {
     defaults: UserDefaults = .standard
   ) {
     self.games = games
-    self.defaults = defaults
-    soloDifficulty =
-      defaults.string(forKey: Self.difficultyKey).flatMap(Difficulty.init) ?? .medium
     soloStore = SessionStore(folder: folder.appending(path: "solo"))
     identities = IdentityStore(defaults: defaults)
     store = SessionStore(folder: folder)
@@ -125,13 +119,13 @@ final class AppModel {
 
   // MARK: Playing alone
 
-  func startSolo(_ game: Game) {
+  func startSolo(_ game: Game, against difficulty: Difficulty) {
     // Two quick taps must not start two games.
     guard session == nil else { return }
     forgetSavedSolo()
     begin(
       SoloGame(
-        game, against: soloDifficulty, me: me, games: games, store: soloStore, tallies: tallies))
+        game, against: difficulty, me: me, games: games, store: soloStore, tallies: tallies))
   }
 
   func resumeSavedSolo() {
@@ -153,8 +147,8 @@ final class AppModel {
     soloStore.delete()
   }
 
-  func soloTally(in game: Game) -> Tally {
-    tallies.tally(against: soloDifficulty.computer.id, in: game)
+  func soloTally(in game: Game, against difficulty: Difficulty) -> Tally {
+    tallies.tally(against: difficulty.computer.id, in: game)
   }
 
   private func begin(_ solo: SoloGame) {
@@ -197,13 +191,16 @@ final class AppModel {
     private(set) var loopback: Loopback?
     private var robin: OnlineRobin?
 
-    func useRelay(_ relay: RelayAddress?) { self.relay = relay }
+    func useRelay(_ relay: RelayAddress?) {
+      self.relay = relay
+      showsOnline = true
+    }
 
     /// Plays online within this app: a relay, and a scripted player who waits there.
     func startLocalRelay() async {
       let robin = OnlineRobin(games: games.filter { Game.online.contains($0.game) })
       self.robin = robin
-      relay = await robin.start()
+      useRelay(await robin.start())
     }
 
     func startLoopback() {
@@ -260,6 +257,8 @@ enum GameCatalog {
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
+    GameDefinition(.blackjack, rules: BlackjackRules.self),
+    GameDefinition(.scopa, rules: ScopaRules.self),
     .airHockey,
     .pingPong,
     .tiltMaze,

@@ -50,28 +50,19 @@ struct MenuView: View {
           if app.discardedSave {
             Text("Your saved match couldn’t be opened, so it was removed.")
           }
+          if app.discardedSolo {
+            Text("Your saved game against the computer couldn’t be opened, so it was removed.")
+          }
           NavigationLink("Connect to a phone") { PairingView(app: app) }
-          NavigationLink("Play online") { OnlineView(app: app) }
-          Button {
-            app.isChoosingSolo = true
-          } label: {
-            // Looks like the row above, but the app decides whether its page is open.
-            LabeledContent {
-              Image(systemName: "chevron.forward")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-            } label: {
-              Text("Play against the computer").foregroundStyle(Color.primary)
-            }
+          if app.showsOnline {
+            NavigationLink("Play online") { OnlineView(app: app) }
           }
         }
         Section("Games") {
-          GameList(games: app.games.map(\.game))
+          ForEach(Game.allCases, id: \.self) { HomeGameRow(app: app, game: $0) }
         }
       }
       .navigationTitle("PeerPlay")
-      .navigationDestination(isPresented: Bindable(app).isChoosingSolo) { SoloView(app: app) }
       .scrollDismissesKeyboard(.interactively)
     }
   }

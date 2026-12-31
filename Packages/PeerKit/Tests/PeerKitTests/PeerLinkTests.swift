@@ -97,11 +97,12 @@ private func frame(_ body: String) -> Data {
 
   @Test func heartbeatsKeepAQuietConnectionOpen() async throws {
     let (left, right) = FakeTransport.pair()
-    let host = PeerLink(transport: left, sessionID: UUID(), heartbeat: .milliseconds(50))
-    let guest = PeerLink(transport: right, sessionID: UUID(), heartbeat: .milliseconds(50))
+    let host = PeerLink(transport: left, sessionID: UUID(), heartbeat: .milliseconds(200))
+    let guest = PeerLink(transport: right, sessionID: UUID(), heartbeat: .milliseconds(200))
     try await host.start()
     try await guest.start()
-    try await Task.sleep(for: .milliseconds(600))
+    // Twelve heartbeats. Shorter ones fail when other tests keep every core busy for a moment.
+    try await Task.sleep(for: .milliseconds(2_400))
     try await host.send(.event)
     await host.close()
     #expect(await allEvents(of: guest).last == .closed(nil))

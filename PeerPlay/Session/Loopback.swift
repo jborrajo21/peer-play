@@ -1,6 +1,7 @@
 #if DEBUG
   import AirHockeyRules
   import BattleshipsRules
+  import BlackjackRules
   import CheckersRules
   import ChessRules
   import CrazyEightsRules
@@ -11,6 +12,7 @@
   import PingPongRules
   import PokerRules
   import ReactorRules
+  import ScopaRules
   import TiltMazeRules
 
   /// Plays against a scripted player inside this app. Used by UI tests: `-loopback`.
@@ -138,6 +140,8 @@
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)
       case let match as Match<PokerRules>: play(match, poker)
+      case let match as Match<BlackjackRules>: play(match, blackjack)
+      case let match as Match<ScopaRules>: play(match, scopa)
       case let match as AirHockeyMatch: airHockey(match)
       case let match as PingPongMatch: pingPong(match)
       case let match as TiltMazeMatch: tiltMaze(match)
@@ -211,6 +215,20 @@
       if view.result != nil { return view.isReady ? nil : .nextHand }
       guard view.turn == me else { return nil }
       return view.toCall > 0 ? .call : .check
+    }
+
+    /// Stands with whatever it gets.
+    private static func blackjack(
+      _ view: BlackjackRules.PlayerView, _ me: Player
+    ) -> BlackjackRules.Move? {
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      return view.round > 0 && !view.isDone ? .stand : nil
+    }
+
+    /// Plays the first card, and takes the first thing it can.
+    private static func scopa(_ view: ScopaRules.PlayerView, _ me: Player) -> ScopaRules.Move? {
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      return view.round > 0 && view.turn == me ? view.plays.first : nil
     }
 
     /// Follows the puck and sends it back, a little slower than a person could.

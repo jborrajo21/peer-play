@@ -11,6 +11,19 @@ final class PairingUITests: XCTestCase {
   }
 
   @MainActor
+  func test_theHostSeesACode() {
+    let app = XCUIApplication()
+    app.launch()
+    let connect = app.buttons["Connect to a phone"]
+    XCTAssertTrue(connect.waitForExistence(timeout: 20))
+    connect.tap()
+    app.buttons["Host a match"].tap()
+    XCTAssertTrue(app.staticTexts["pairing-code"].waitForExistence(timeout: 10))
+    keepScreenshot("Host nearby")
+    app.buttons["Cancel"].tap()
+  }
+
+  @MainActor
   func test_S1_09_deniedPermissionShowsInstructionsAndNoSpinner() {
     let app = openPairing(simulating: "permissionDenied")
     for role in ["Host a match", "Join a match"] {

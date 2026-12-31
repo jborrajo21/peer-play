@@ -41,8 +41,7 @@ import Testing
         id: UUID(), role: .guest, code: "123456",
         opponent: PlayerIdentity(id: UUID(), name: "Ana"), match: nil))
     let app = AppModel(folder: folder, defaults: defaults)
-    app.soloDifficulty = .hard
-    app.startSolo(.checkers)
+    app.startSolo(.checkers, against: .hard)
     for _ in 0..<500 where app.session?.match == nil {
       try await Task.sleep(for: .milliseconds(10))
     }
@@ -53,7 +52,6 @@ import Testing
     let next = AppModel(folder: folder, defaults: defaults)
     #expect(next.saved?.opponent.name == "Ana")
     #expect(next.savedSolo?.match?.game == .checkers)
-    #expect(next.soloDifficulty == .hard)
     next.resumeSavedSolo()
     #expect(next.solo?.difficulty == .hard)
     next.closeSession()
@@ -89,9 +87,9 @@ import Testing
   @Test("S15-05: two quick taps start one game")
   func quickTaps() {
     let app = AppModel(folder: folder)
-    app.startSolo(.checkers)
+    app.startSolo(.checkers, against: .easy)
     let first = app.solo
-    app.startSolo(.chess)
+    app.startSolo(.chess, against: .hard)
     #expect(app.solo === first)
     app.closeSession()
   }

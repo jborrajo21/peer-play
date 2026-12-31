@@ -17,6 +17,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Liar's dice | The loser of a round starts the next one | Common rule |
 | Crazy Eights | 7 cards each; if both players are stuck, the smaller hand wins | The plan did not cover it |
 | Poker | 1,000 chips each, blinds of 10 and 20; odd chip to the non-dealer | The plan did not give amounts |
+| Poker after a fold | The opponent’s cards are turned over then too, not only at a showdown | The owner asked for it at the end of the round. In real poker they stay hidden |
 | Reactor | Level module accepts 3 degrees either side | The plan gave no tolerance |
 | Tallies | Opponents are recognised by a random ID, not by name; co-op games have no tally | A name change keeps the history |
 | Quality | Coverage minimums: GameCore 90%, PeerKit 80% | Rules are easy to cover; networking is harder |
@@ -183,15 +184,15 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 |---|---|---|
 | Games | Eight. Tilt maze and Reactor stay for two people | Decided by the owner |
 | Kind of AI | Written by hand for each game, on the phone | Works offline, is free and quick, and its strength can be measured |
-| Levels | Easy, medium and hard, remembered between launches. Medium at first | One setting that means the same in every game |
+| Levels | Easy, medium and hard, asked for at each start | The owner asked for it, and for no separate page |
 | Results | Separate for each level, never mixed with those against people | Beating "easy" says nothing about "hard" |
 | First move | Random, and then in turn, as with two phones | The same rules everywhere |
 | Pace | The computer takes at least 0.7 seconds for a move | Otherwise its moves are hard to follow |
 | Chess | Easy often misses things, medium looks two half-moves ahead, and hard uses the engine of the game review. Medium and hard know openings | A choice of real strengths, and games that differ |
 | Draw offers in chess | The computer accepts when it is at least a pawn behind, or when nothing has been taken for a long time. It never offers one or resigns | Simple and predictable |
 | Crazy Eights | Hard wins only about 54% against medium | The game is mostly luck. Trying out random endings was much slower and no better |
-| Rematch | "Play again" stays at the same level | To change it, return to the page for playing alone |
-| Games on the home page | Marked "1 or 2 players" and "2 players", instead of "Connect to play" | That is no longer true for eight of them |
+| Rematch | "Play again" stays at the same level | To change it, quit and tap the game again |
+| Games on the home page | "Connect to play" only at Tilt Maze and Reactor, and nothing at the others | The owner asked for it |
 | Validator | App tests run on two simulators at once | The same checks in less time |
 
 ## Stage 16
@@ -208,3 +209,28 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Lost connection | Noticed after about 12 seconds online, 6 nearby | Mobile data often stops for a few seconds |
 | Test of the real relay | A script of its own (`scripts/check-relay.sh`), next to the check that its rules match | The validator needs nothing but Xcode, and the relay needs Node.js |
 | Network framework | Also for the relay (WebSocket) | The rule of no other networking code stays as it is |
+| Hidden for now | The home page does not show "Play online". Everything behind it stays, and `showsOnline` in `AppModel` brings it back | The owner asked for it |
+
+## Stage 17
+
+| Area | Decision | Why |
+|---|---|---|
+| Bank | None. The two hands are compared directly | The owner asked for one against one |
+| Turns | Both play at the same time, and see only the other one's first card | Whoever went second would know more. There is also less waiting |
+| Points | First to 7. One a round, more for doubling and for a blackjack | No chips to count, which poker already has. Doubling keeps its risk |
+| Splitting pairs, insurance | Left out | Insurance needs a bank, and two hands for each player do not fit well on the screen |
+| Levels | Easy and medium make mistakes on purpose. Hard calculates its chances, and wins about 55% against medium | Even perfect play wins only about 52% against someone who stops at 17 |
+| Place in the list | After poker | The card games stay together |
+
+## Stage 18
+
+| Area | Decision | Why |
+|---|---|---|
+| Rules | The common ones: 11 points, an equal card goes before a sum, and taking is compulsory. No variants such as scopa d'assi or napola | Known best, and easy to explain |
+| Three or four kings on the table at the start | Dealt again | Nobody could clear the table. This is the usual rule |
+| Primiera without all four suits | Not possible | The usual rule for two players |
+| Cards | Own drawings of the Italian suits, with the value as a large number | A jack that counts 8 would be hard to add up with the usual cards |
+| Taken cards | Both see how many each player has taken, but not which | As with real cards, remembering them is part of the game |
+| Playing a card | One tap. A question only if there are several ways to take | As in Crazy Eights. Cards that take something have an outline |
+| Levels | Easy often plays anything, medium takes the most, hard also thinks of the answer and of the cards that are gone | Medium wins about 75% against easy, and hard about 68% against medium |
+| Place in the list | After blackjack | The card games stay together |

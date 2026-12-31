@@ -17,8 +17,9 @@ public enum PokerRules: GameRules {
     /// Nil when the pot is split.
     public let winner: Player?
     public let pot: Int
-    /// Both hands after a showdown, and nil after a fold.
+    /// Both hands, also after a fold. Nil only in matches saved by older versions.
     public let hands: [Player: [Card]]?
+    /// Nil after a fold.
     public let values: [Player: HandValue]?
   }
 
@@ -93,7 +94,7 @@ public enum PokerRules: GameRules {
       guard toCall > 0 else { throw MoveError.notAllowed }
       state.lastMove = move
       state.returnUnmatchedChips()
-      state.finish(winner: player.other, showsHands: false)
+      state.finish(winner: player.other)
       return
     case .check:
       guard toCall == 0 else { throw MoveError.notAllowed }
@@ -212,7 +213,7 @@ extension PokerRules.State {
       (bets, acted) = ([.host: 0, .guest: 0], [])
       minimumRaise = 2 * smallBlind
       if board.count >= 5 {
-        finish(winner: nil, showsHands: true)
+        finish(winner: nil)
       } else {
         lastMove = nil
         board += drawCards(board.isEmpty ? 3 : 1)
@@ -236,14 +237,14 @@ extension PokerRules.State {
     }
   }
 
-  /// Pays the pot. Without a winner, the hands decide.
-  fileprivate mutating func finish(winner: Player?, showsHands: Bool) {
+  /// Pays the pot and shows both hands. Without a winner, the hands decide.
+  fileprivate mutating func finish(winner: Player?) {
     pot += bets.values.reduce(0, +)
     bets = [.host: 0, .guest: 0]
     turn = nil
     var winner = winner
     var values: [Player: HandValue]?
-    if showsHands {
+    if winner == nil {
       let host = HandValue(best: cards[.host, default: []] + board)
       let guest = HandValue(best: cards[.guest, default: []] + board)
       values = [.host: host, .guest: guest]
@@ -251,8 +252,7 @@ extension PokerRules.State {
     }
     let shares = winner.map { [$0: pot] } ?? PokerRules.split(pot, button: button)
     for (player, share) in shares { stacks[player, default: 0] += share }
-    result = PokerRules.Result(
-      winner: winner, pot: pot, hands: showsHands ? cards : nil, values: values)
+    result = PokerRules.Result(winner: winner, pot: pot, hands: cards, values: values)
     pot = 0
   }
 

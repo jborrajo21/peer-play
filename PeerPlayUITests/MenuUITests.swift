@@ -19,13 +19,19 @@ final class MenuUITests: XCTestCase {
     app.launchArguments = launchArguments
     app.launch()
     let titles = [
-      "Battleships", "Checkers", "Chess", "Liar’s Dice", "Crazy Eights", "Poker", "Air Hockey",
+      "Battleships", "Checkers", "Chess", "Liar’s Dice", "Crazy Eights", "Poker", "Blackjack",
+      "Scopa",
+      "Air Hockey",
       "Ping Pong", "Tilt Maze", "Reactor",
     ]
     let onlyForTwo = ["Tilt Maze", "Reactor"]
     let rows = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'game-'"))
     XCTAssertTrue(app.textFields["player-name"].waitForExistence(timeout: 20))
+
+    XCTAssertFalse(app.buttons["Play online"].exists)
+    XCTAssertFalse(app.buttons["Play against the computer"].exists)
+    keepScreenshot("Menu")
 
     // The list only loads rows near the screen, so collect them while scrolling.
     var labels: [String] = []
@@ -36,6 +42,7 @@ final class MenuUITests: XCTestCase {
       app.swipeUp(velocity: .slow)
     }
     XCTAssertEqual(
-      labels, titles.map { "\($0), \(onlyForTwo.contains($0) ? "2 players" : "1 or 2 players")" })
+      labels, titles.map { onlyForTwo.contains($0) ? "\($0), Connect to play" : $0 })
+    keepScreenshot("Menu games")
   }
 }
