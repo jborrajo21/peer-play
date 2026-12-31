@@ -226,6 +226,7 @@ extension Game {
     case .battleships: "ferry.fill"
     case .checkers: "circle.grid.2x2.fill"
     case .chess: "crown.fill"
+    case .connectFour: "circle.grid.3x3.fill"
     case .liarsDice: "die.face.5.fill"
     case .crazyEights: "8.circle.fill"
     case .poker: "suit.spade.fill"

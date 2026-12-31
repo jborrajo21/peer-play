@@ -2,20 +2,17 @@ import XCTest
 
 /// Also run on the smallest and the largest iPhone by scripts/validate.sh.
 final class DesignUITests: XCTestCase {
-  /// All of them, or only some, with `TEST_RUNNER_GAMES=scopa,poker` before xcodebuild.
-  private static let games = {
-    let chosen = ProcessInfo.processInfo.environment["GAMES"]?.split(separator: ",").map(
-      String.init)
-    XCTAssertTrue(Set(chosen ?? []).isSubset(of: allGames), "There is no such game")
-    return chosen ?? allGames
-  }()
+  private static let games = chosenGames(from: allGames)
   private static let allGames = [
-    "battleships", "checkers", "chess", "liarsDice", "crazyEights", "poker", "blackjack", "scopa",
-    "airHockey",
-    "pingPong", "tiltMaze", "reactor",
+    "battleships", "checkers", "chess", "connectFour", "liarsDice", "crazyEights", "poker",
+    "blackjack", "scopa", "airHockey", "pingPong", "tiltMaze", "reactor",
   ]
 
-  override func setUp() async throws { continueAfterFailure = true }
+  override func setUp() async throws {
+    continueAfterFailure = true
+    // All games are listed here, so an empty choice is a wrong name.
+    XCTAssertFalse(Self.games.isEmpty, "There is no such game")
+  }
 
   override func tearDown() async throws {
     await MainActor.run { XCUIDevice.shared.appearance = .light }
@@ -86,8 +83,9 @@ final class DesignUITests: XCTestCase {
           "\(button.label) covers \(game)")
       }
 
-      let isBoard = ["battleships", "checkers", "chess", "airHockey", "pingPong", "tiltMaze"]
-        .contains(game)
+      let isBoard = [
+        "battleships", "checkers", "chess", "connectFour", "airHockey", "pingPong", "tiltMaze",
+      ].contains(game)
       if isBoard {
         XCTAssertGreaterThanOrEqual(boardWidth(app, game) / window.width, 0.92, game)
       }
@@ -109,6 +107,7 @@ final class DesignUITests: XCTestCase {
       case "battleships": ("target-0-0", "target-9-0")
       case "airHockey", "pingPong": ("table", "table")
       case "tiltMaze": ("maze", "maze")
+      case "connectFour": ("column-0", "column-6")
       default: ("square-0-0", "square-0-7")
       }
     let elements = app.descendants(matching: .any)

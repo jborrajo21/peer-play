@@ -235,3 +235,14 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | What the other player takes | Their card lies next to it for about a second, before both go | There is no text about it any more, as the owner asked, and it would be easy to miss |
 | Levels | Easy often plays anything, medium takes the most, hard also thinks of the answer and of the cards that are gone | Medium wins about 75% against easy, and hard about 68% against medium |
 | Place in the list | After blackjack | The card games stay together |
+
+## Stage 19
+
+| Area | Decision | Why |
+|---|---|---|
+| Validator | `--games` runs every gate and the shared package tests, but leaves out the other games, and the UI tests of pairing, reconnecting and online play. It decides whether these stages are done | The owner asked not to test unchanged games again. The full command is still there |
+| Order of the new games | Connect Four, Dots and Boxes, Dominoes, 8-ball pool | From the smallest to the largest |
+| Discs | The host is red, the guest yellow | The best known colours |
+| Playing a disc | One tap on the column, without confirming | Fast, and as in most apps. There is no undo in the other games either |
+| Levels | Easy looks 2 moves ahead and sometimes plays anything, medium looks 4 ahead, hard as far as it can in 400,000 positions | Clearly different, and quick enough on a phone |
+| Place in the list | After chess | The board games stay together |

@@ -2,6 +2,7 @@ import BattleshipsRules
 import BlackjackRules
 import CheckersRules
 import ChessRules
+import ConnectFourRules
 import CrazyEightsRules
 import Foundation
 import GameCore
@@ -201,7 +202,7 @@ func playMatchAndRematch<Rules: GameRules>(
   }
 
   @Test("S17-04: the number of messages does not tell how often the host hits")
-  func silentHits() throws {
+  func blackjackSilentHits() throws {
     var (hits, stands) = (0, 0)
     for _ in 0..<200 {
       var sent = 0
@@ -246,6 +247,16 @@ func playMatchAndRematch<Rules: GameRules>(
     ) { view, me, generator in
       if view.result != nil { return view.isReady ? nil : .nextRound }
       return view.round > 0 && view.turn == me ? generator.pick(view.plays) : nil
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S19-05: a match and a rematch finish over a link that breaks")
+  func connectFour() async throws {
+    let outcomes = try await playMatchAndRematch(
+      .connectFour, ConnectFourRules.self, dropAfter: 4
+    ) { view, me, generator in
+      view.turn == me ? generator.pick(view.grid.openColumns).map { .init(column: $0) } : nil
     }
     #expect(outcomes.count == 2)
   }

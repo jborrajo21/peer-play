@@ -2,6 +2,7 @@ import AirHockeyRules
 import BlackjackRules
 import CheckersRules
 import ChessRules
+import ConnectFourRules
 import CrazyEightsRules
 import Foundation
 import GameCore
@@ -23,6 +24,7 @@ import Testing
     GameDefinition(.battleships, rules: BattleshipsRules.self),
     GameDefinition(.checkers, rules: CheckersRules.self),
     GameDefinition(.chess, rules: ChessRules.self),
+    GameDefinition(.connectFour, rules: ConnectFourRules.self),
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
@@ -97,6 +99,14 @@ import Testing
     #expect(await eventually { solo.session.match is Match<ChessRules> })
     (solo.session.match as? Match<ChessRules>)?.play(.chooseTime(.fiveMinutes))
     #expect(await play(ChessRules.self, solo) { ($0.view?.history.count ?? 0) >= 6 })
+    solo.stop()
+  }
+
+  @Test("S19-05: the computer plays a whole game at each level", arguments: Difficulty.allCases)
+  func connectFour(difficulty: Difficulty) async {
+    let solo = newGame(.connectFour, difficulty)
+    solo.start()
+    #expect(await play(ConnectFourRules.self, solo) { $0.outcome != nil })
     solo.stop()
   }
 
