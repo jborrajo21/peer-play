@@ -246,3 +246,13 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Playing a disc | One tap on the column, without confirming | Fast, and as in most apps. There is no undo in the other games either |
 | Levels | Easy looks 2 moves ahead and sometimes plays anything, medium looks 4 ahead, hard as far as it can in 400,000 positions | Clearly different, and quick enough on a phone |
 | Place in the list | After chess | The board games stay together |
+
+## Stage 20
+
+| Area | Decision | Why |
+|---|---|---|
+| Size | 5 by 5 boxes | Large enough for real tactics, and the lines are still easy to hit with a finger. An odd number leaves no draw |
+| End | All lines are drawn, even once the winner is certain | How many boxes each has is part of the fun, and the last ones go quickly |
+| Playing a line | One tap, without confirming | As in Connect Four |
+| Levels | Easy misses about half of the boxes. Medium takes all it can and gives away as little as possible. Hard also leaves two boxes on purpose to win the next row, which is how good players win | Hard beats medium more than 80% of the time |
+| Place in the list | After Connect Four | The board games stay together |
