@@ -512,6 +512,7 @@ The host picks the first player at random for the first match, and the other pla
 - The cards are drawn like those from Naples, with as many coins, cups, swords or clubs as they are worth, and a jack, a knight on a horse and a king.
 - **Scopa:** clearing the table gives a point, except with the last card of a round. What is left at the end goes to whoever took last.
 - **Points after a round:** one each for more cards, more coins, the 7 of coins, and the better primiera (the best card of each suit, where a 7 counts 21, a 6 18, an ace 16, a 5 15, a 4 14, a 3 13, a 2 12 and a picture 10). A tie gives no point. Without a card of every suit there is no primiera.
+- The result of a round shows the cards that count for each primiera, with a gap for a suit that a player has not taken.
 - The first player with 11 points after a round wins. If both have the same number, they play another round.
 - **Hidden:** the other player's hand and the undealt cards. The host supplies a fresh system-random seed for each round.
 - It can also be played against the computer, and online once that is no longer hidden.
@@ -525,6 +526,7 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S18-07 [auto] A match and a rematch finish over a link that breaks
 - [x] S18-08 [auto] UI test: play a whole round in loopback mode, see its points, and start the next one
 - [x] S18-10 [auto] Taps make every allowed move and no other, in any order, and can be taken back
+- [x] S18-11 [auto] The primiera cards are the best one of each suit, and the result of a round shows them for both players
 - [ ] S18-09 [device] Two people finish a match offline
 
 ## Stage 19: Connect Four

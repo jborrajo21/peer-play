@@ -174,6 +174,13 @@ struct ScopaView: View {
         row("Coins", mine.coins, theirs.coins)
         row("7 of Coins", mine.hasSettebello ? 1 : 0, theirs.hasSettebello ? 1 : 0)
         row("Primiera", mine.primiera, theirs.primiera)
+        HStack(alignment: .top, spacing: 16) {
+          primiera(of: match.me, view)
+          primiera(of: match.me.other, view)
+        }
+        // Otherwise the grid gives the cards hardly any height.
+        .fixedSize(horizontal: false, vertical: true)
+        .gridCellColumns(3)
         row("Scopas", mine.scopas, theirs.scopas, winnerOnly: false)
         Divider()
         row(
@@ -184,6 +191,38 @@ struct ScopaView: View {
     }
     .monospacedDigit()
     .panel()
+  }
+
+  /// The cards that count, with a gap for a suit that the player has not taken.
+  private func primiera(of player: Player, _ view: ScopaRules.PlayerView) -> some View {
+    let isMe = player == match.me
+    let best = ScopaRules.primieraCards(in: view.taken[player] ?? [])
+    let suits: [Suit] = [.diamonds, .hearts, .spades, .clubs]
+    let names = suits.compactMap { best[$0] }.scopaNames
+    return VStack(alignment: isMe ? .leading : .trailing, spacing: 4) {
+      Text(isMe ? "You" : opponent)
+        .font(.footnote)
+        .foregroundStyle(.palette(.secondaryText))
+        .lineLimit(1)
+      HStack(spacing: 3) {
+        ForEach(suits, id: \.self) { suit in
+          Group {
+            if let card = best[suit] {
+              ScopaCardView(card: card)
+            } else {
+              RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(.palette(.line), lineWidth: 1)
+                .aspectRatio(1 / ScopaCardView.height, contentMode: .fit)
+            }
+          }
+          .frame(maxWidth: 44)
+        }
+      }
+    }
+    .accessibilityElement()
+    .accessibilityLabel("Primiera cards, \(isMe ? "you" : opponent)")
+    .accessibilityValue(names.isEmpty ? "none" : names)
+    .accessibilityIdentifier(isMe ? "my-primiera" : "opponent-primiera")
   }
 
   /// The higher number, which gets the point, is bold.
