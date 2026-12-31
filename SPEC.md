@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Fifteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Thirteen of them can also be played against the computer. Playing eleven of them over the internet is built, but hidden for now.
+Sixteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **21**
+Current stage: **22**
 
 ## 1. How this spec works
 
@@ -587,3 +587,26 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S21-09 [auto] In 2,000 random rows, neighbours touch, nothing overlaps, and all fits the width
 - [x] S21-10 [auto] UI test: play a whole round in loopback mode, see its result, and start the next one
 - [ ] S21-11 [device] Two people finish a match offline
+
+## Stage 22: 8-ball pool
+
+**Goal:** 8-ball on a table with real movement, between two players or against the computer. Requested by the owner.
+
+- **Table:** twice as long as wide, with six pockets. Balls pass on their speed, slow down on the cloth and bounce off the cushions. There is no spin.
+- **Aiming:** tap to aim at a place, or drag anywhere to turn the aim. A line shows the first ball that will be hit and where it goes. Pull the bar next to the table down and let go to shoot. Going back up cancels.
+- **Break:** from behind the line. The cue ball can be moved there with a finger. Pocketing a ball on the break gives another shot, but no group. If the 8 goes in, it comes back.
+- **Groups:** the first ball pocketed after the break, without a foul, gives its player the solids (1 to 7) or the stripes (9 to 15). Pocketing an own ball gives another shot.
+- **Fouls:** the cue ball goes in, nothing is hit, the wrong ball is hit first (the 8 only once all own balls are gone), or nothing goes in and no ball reaches a cushion after the hit. The other player may then put the cue ball anywhere.
+- **The 8:** pocketing it after all own balls wins. Too early, or with a foul, it loses.
+- The host works out every shot. Both phones show the same one, and the next shot or the result comes only when the balls lie still.
+
+- [x] S22-01 [auto] Balls pass on their speed, bounce off cushions and fall into every pocket, and the aiming line is right
+- [x] S22-02 [auto] In 3,000 random shots, no ball gets lost, leaves the table or lies in another one
+- [x] S22-03 [auto] The rack is right, and the first ball pocketed after the break decides the groups
+- [x] S22-04 [auto] Each foul is noticed and gives the other player the cue ball, and moves that are not allowed are refused
+- [x] S22-05 [auto] The 8 wins or loses the match when it should, and comes back after the break
+- [x] S22-06 [auto] 1,000 random seeded matches finish, always in a possible position, and damaged saved games are not opened
+- [x] S22-07 [auto] The computer only makes allowed moves, decides quickly, and wins more at harder levels
+- [x] S22-08 [auto] A match and a rematch finish over a link that breaks, and the computer answers at each level
+- [x] S22-09 [auto] UI test: aim, place the cue ball, cancel a shot, shoot, and go on after the other player in loopback mode
+- [ ] S22-10 [device] Two people finish a match offline

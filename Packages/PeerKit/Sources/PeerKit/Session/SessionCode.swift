@@ -32,7 +32,7 @@ extension Game {
   /// The games with turns. In the others, a delay of a tenth of a second can be felt, or people
   /// have to hear each other.
   public static let online: [Game] = [
-    .battleships, .checkers, .chess, .connectFour, .dotsAndBoxes, .liarsDice, .dominoes,
+    .battleships, .checkers, .chess, .connectFour, .dotsAndBoxes, .liarsDice, .dominoes, .pool,
     .crazyEights, .poker, .blackjack, .scopa,
   ]
 }

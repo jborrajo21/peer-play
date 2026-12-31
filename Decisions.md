@@ -268,3 +268,19 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Drawing | A button that only appears when nothing fits. The computer draws three times as fast as it plays | Nothing else is possible then, and it may have to draw many times |
 | Levels | Easy plays anything that fits, medium the heaviest, hard tries out 40 ways in which the hidden dominoes could lie | Medium wins about 70% against easy, hard about 78% against medium |
 | Place in the list | After Liar's Dice | Both are played with pips, before the card games |
+
+## Stage 22
+
+| Area | Decision | Why |
+|---|---|---|
+| Spin | None | It needs one more control, and the game works well without. It can come later |
+| Pockets | Not called before the shot | Simpler. Lucky shots count, as in most pubs |
+| After a foul | The cue ball goes anywhere, also after the break | One rule for all fouls |
+| 8 on the break | Comes back to its spot, and the match goes on | The usual rule |
+| Balls and pockets | A little larger than on a real table | Easier to see and to hit on a phone |
+| Who works out a shot | The host. The other phone repeats it only to show it, and then takes the host's positions | Tiny differences between phones can then never add up |
+| While balls roll | Nobody can play, and the result waits | Otherwise the result would be known before the balls stop |
+| Aiming line | Always shown, with a cross if the wrong ball would be hit first | Hard to judge on a small screen without it |
+| The other player's aim | Not shown, only the shot | It would need many more messages |
+| Levels | All aim for real shots, with less error at harder levels. Hard also plans the next shot | Medium wins more than 90% against easy, and so does hard against medium |
+| Place in the list | After Dominoes, before the card games | Between the board games and the cards |

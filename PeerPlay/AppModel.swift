@@ -12,6 +12,7 @@ import LiarsDiceRules
 import Observation
 import PeerKit
 import PokerRules
+import PoolRules
 import ScopaRules
 import UIKit
 
@@ -261,6 +262,7 @@ enum GameCatalog {
     GameDefinition(.dotsAndBoxes, rules: DotsAndBoxesRules.self),
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.dominoes, rules: DominoesRules.self),
+    GameDefinition(.pool, rules: PoolRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
     GameDefinition(.blackjack, rules: BlackjackRules.self),

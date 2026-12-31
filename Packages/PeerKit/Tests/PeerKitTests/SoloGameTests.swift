@@ -11,6 +11,7 @@ import GameCore
 import LiarsDiceRules
 import PingPongRules
 import PokerRules
+import PoolRules
 import ScopaRules
 import Testing
 
@@ -30,6 +31,7 @@ import Testing
     GameDefinition(.dotsAndBoxes, rules: DotsAndBoxesRules.self),
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.dominoes, rules: DominoesRules.self),
+    GameDefinition(.pool, rules: PoolRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
     GameDefinition(.blackjack, rules: BlackjackRules.self),
@@ -127,6 +129,18 @@ import Testing
     let solo = newGame(.dominoes, difficulty)
     solo.start()
     #expect(await play(DominoesRules.self, solo) { $0.outcome != nil || $0.view?.round == 3 })
+    solo.stop()
+  }
+
+  @Test(
+    "S22-08: the computer breaks, waits for the balls and answers", arguments: Difficulty.allCases)
+  func pool(difficulty: Difficulty) async {
+    let solo = newGame(.pool, difficulty)
+    solo.start()
+    #expect(
+      await play(PoolRules.self, solo) {
+        $0.outcome != nil || ($0.view?.last?.number ?? 0) > 2 && $0.view?.last?.player == .guest
+      })
     solo.stop()
   }
 
