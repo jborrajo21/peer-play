@@ -2,6 +2,43 @@ import XCTest
 
 final class PoolUITests: XCTestCase {
   @MainActor
+  func test_S23_03_spin() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-loopback", "-seed", "5"]
+    app.launch()
+    app.openGame("pool")
+    let table = app.descendants(matching: .any)["table"].firstMatch
+    let power = app.descendants(matching: .any)["power"].firstMatch
+    let spin = app.buttons["spin"]
+    let picker = app.descendants(matching: .any)["spin-picker"].firstMatch
+    XCTAssertTrue(spin.waitForExistence(timeout: 20))
+    expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: spin)
+    waitForExpectations(timeout: 10)
+    XCTAssertEqual(spin.value as? String, "hits the middle")
+
+    spin.tap()
+    XCTAssertTrue(picker.waitForExistence(timeout: 5))
+    func point(_ x: Double, _ y: Double) -> XCUICoordinate {
+      picker.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+    }
+    point(0.5, 0.5).press(forDuration: 0.1, thenDragTo: point(0.6, 0.59))
+    XCTAssertEqual(picker.value as? String, "below and right of the middle")
+    keepScreenshot("Pool spin")
+    // The aim stays as it was, as the table is covered.
+    XCTAssertTrue((table.value as? String ?? "").hasPrefix("aiming at"))
+    point(0.5, 0.95).tap()
+    XCTAssertTrue(picker.waitForNonExistence(timeout: 5))
+    XCTAssertEqual(spin.value as? String, "hits below and right of the middle")
+    keepScreenshot("Pool spin chosen")
+
+    power.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(
+      forDuration: 0.05,
+      thenDragTo: power.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
+    expectation(for: NSPredicate(format: "value == 'hits the middle'"), evaluatedWith: spin)
+    waitForExpectations(timeout: 10)
+  }
+
+  @MainActor
   func test_S22_09_aimingShootingAndTheOtherPlayersShot() {
     let app = XCUIApplication()
     app.launchArguments = ["-loopback", "-seed", "5"]

@@ -2,7 +2,7 @@
 
 Sixteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **22**
+Current stage: **23**
 
 ## 1. How this spec works
 
@@ -592,7 +592,7 @@ The host picks the first player at random for the first match, and the other pla
 
 **Goal:** 8-ball on a table with real movement, between two players or against the computer. Requested by the owner.
 
-- **Table:** twice as long as wide, with six pockets. Balls pass on their speed, slow down on the cloth and bounce off the cushions. There is no spin.
+- **Table:** twice as long as wide, with six pockets. Balls pass on their speed, slow down on the cloth and bounce off the cushions. There was no spin until Stage 23.
 - **Aiming:** tap to aim at a place, or drag anywhere to turn the aim. A line shows the first ball that will be hit and where it goes. Pull the bar next to the table down and let go to shoot. Going back up cancels.
 - **Break:** from behind the line. The cue ball can be moved there with a finger. Pocketing a ball on the break gives another shot, but no group. If the 8 goes in, it comes back.
 - **Groups:** the first ball pocketed after the break, without a foul, gives its player the solids (1 to 7) or the stripes (9 to 15). Pocketing an own ball gives another shot.
@@ -610,3 +610,18 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S22-08 [auto] A match and a rematch finish over a link that breaks, and the computer answers at each level
 - [x] S22-09 [auto] UI test: aim, place the cue ball, cancel a shot, shoot, and go on after the other player in loopback mode
 - [ ] S22-10 [device] Two people finish a match offline
+
+## Stage 23: Spin in pool
+
+**Goal:** the player chooses where the cue hits the ball. Requested by the owner.
+
+- A small cue ball next to the table shows the point. Tapping it opens a large one over the table, on which the point can be dragged. A touch next to it closes it. After each shot, the point is back in the middle.
+- **Above the middle:** the cue ball rolls on after it hits a ball. **Below:** it comes back. The harder the shot and the shorter the way, the more.
+- **Left or right:** the cue ball leaves a cushion further to that side.
+- In the middle, everything is as before. Spin never changes where the ball that is hit goes, so the aiming line stays right.
+- The computer uses it at the hard level.
+
+- [x] S23-01 [auto] Top spin sends the cue ball on, back spin brings it back, side spin turns its way off a cushion, and the ball that is hit goes the same way
+- [x] S23-02 [auto] In 3,000 random shots with spin, no ball gets lost, spin from outside the ball is refused, and shots saved without spin still open
+- [x] S23-03 [auto] UI test: open the large ball, move the point, close it, shoot, and find the point in the middle again
+- [ ] S23-04 [device] The owner accepts how spin feels

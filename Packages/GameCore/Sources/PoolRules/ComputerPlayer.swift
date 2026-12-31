@@ -39,10 +39,12 @@ extension PoolRules: ComputerPlayable {
     else { return nil }
     let skill = skill(difficulty)
     let canPlace = view.placing != .none
-    func shoot(_ angle: Double, _ power: Double, from place: Vector) -> Move {
+    func shoot(
+      _ angle: Double, _ power: Double, _ spin: Vector = .zero, from place: Vector
+    ) -> Move {
       let shot = PoolTable.Shot(
         angle: angle + generator.error(skill.error),
-        power: min(1, max(0, power + generator.error(skill.error * 3))))
+        power: min(1, max(0, power + generator.error(skill.error * 3))), spin: spin)
       return .shoot(shot, cueBall: canPlace ? place : nil)
     }
 
@@ -52,10 +54,11 @@ extension PoolRules: ComputerPlayable {
       return shoot(atan2(way.y, way.x), 1, from: place)
     }
 
-    var best: (value: Double, angle: Double, power: Double, place: Vector)?
-    func consider(_ angle: Double, _ power: Double, from place: Vector) {
-      let value = value(of: .init(angle: angle, power: power), from: place, in: view, skill)
-      if value > best?.value ?? -.infinity { best = (value, angle, power, place) }
+    var best: (value: Double, angle: Double, power: Double, spin: Vector, place: Vector)?
+    func consider(_ angle: Double, _ power: Double, _ spin: Vector = .zero, from place: Vector) {
+      let value = value(
+        of: .init(angle: angle, power: power, spin: spin), from: place, in: view, skill)
+      if value > best?.value ?? -.infinity { best = (value, angle, power, spin, place) }
     }
     let ideas = ideas(in: view, from: cueBall).sorted { $0.ease > $1.ease }.prefix(skill.ideas)
     for idea in ideas {
@@ -64,13 +67,22 @@ extension PoolRules: ComputerPlayable {
         consider(idea.angle, power, from: idea.cueBall)
       }
     }
+    if skill.plans {
+      // Perhaps the cue ball lies better afterwards if it rolls on or comes back.
+      for idea in ideas.prefix(4) {
+        for height in [-0.7, 0.7] {
+          let power = min(1, 0.2 + 0.25 * idea.effort)
+          consider(idea.angle, power, Vector(0, height), from: idea.cueBall)
+        }
+      }
+    }
     // Without a way to pocket something, at least hit the right ball. A foul costs more.
     if (best?.value ?? 0) <= 0 {
       for _ in 0..<(skill.ideas * 8) {
         consider(generator.fraction() * 2 * .pi, 0.3 + 0.5 * generator.fraction(), from: cueBall)
       }
     }
-    return best.map { shoot($0.angle, $0.power, from: $0.place) }
+    return best.map { shoot($0.angle, $0.power, $0.spin, from: $0.place) }
   }
 
   /// All direct ways to pocket one of the player's balls.
@@ -135,7 +147,7 @@ extension PoolRules: ComputerPlayable {
         balls: view.balls, turn: view.turn, isBreak: false, placing: view.placing,
         solids: view.solids)
       state.balls[0] = place
-      state.shoot(.init(angle: angle, power: shot.power), from: state.balls)
+      state.shoot(.init(angle: angle, power: shot.power, spin: shot.spin), from: state.balls)
       if let winner = state.winner { return winner == view.turn ? 20 : -20 }
       if state.last?.foul != nil { return -3 }
       let own = state.last?.pocketed.count { view.targets.contains($0) } ?? 0

@@ -109,7 +109,7 @@ struct PoolDrawing {
 
   /// Where the shot goes: to the first ball or cushion, and then a little further.
   func drawAim(
-    from cueBall: Vector, angle: Double, power: Double, on balls: PoolTable.Balls,
+    from cueBall: Vector, angle: Double, power: Double, spin: Vector, on balls: PoolTable.Balls,
     targets: [Int], in context: GraphicsContext
   ) {
     let way = Vector(cos(angle), sin(angle))
@@ -130,9 +130,9 @@ struct PoolDrawing {
       context.stroke(
         line(ball, ball + direction * (PoolTable.radius + 0.25 * push)), with: shading,
         lineWidth: 1.5)
-      // What is left for the cue ball goes across.
+      // What is left for the cue ball goes across, and spin takes it on or back.
       context.stroke(
-        line(contact.place, contact.place + (way - direction * push) * 0.2),
+        line(contact.place, contact.place + (way - direction * push) * 0.2 + way * (0.15 * spin.y)),
         with: .color(.white.opacity(0.6)), lineWidth: 1)
     }
     let tip = cueBall - way * (PoolTable.radius + 0.015 + 0.16 * power)

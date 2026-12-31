@@ -273,7 +273,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 
 | Area | Decision | Why |
 |---|---|---|
-| Spin | None | It needs one more control, and the game works well without. It can come later |
+| Spin | None at first. Stage 23 added it | It needs one more control |
 | Pockets | Not called before the shot | Simpler. Lucky shots count, as in most pubs |
 | After a foul | The cue ball goes anywhere, also after the break | One rule for all fouls |
 | 8 on the break | Comes back to its spot, and the match goes on | The usual rule |
@@ -285,3 +285,13 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | The other player's aim | Not shown, only the shot | It would need many more messages |
 | Levels | All aim for real shots, with less error at harder levels. Hard also plans the next shot | Medium wins more than 90% against easy, and so does hard against medium |
 | Place in the list | After Dominoes, before the card games | Between the board games and the cards |
+
+## Stage 23
+
+| Area | Decision | Why |
+|---|---|---|
+| Control | A small ball above the power bar opens a large one over the table | A point on a ball as small as the one on the table cannot be set with a finger |
+| Strength | A little more than on a real table | Otherwise it would hardly be seen on a phone |
+| Left out | Side spin does not bend the way before a hit, or push the ball that is hit aside | Both are small on a real table, and the aiming line would no longer be right |
+| Aiming line | Shows that the cue ball rolls on or comes back, but not where it stops | The rest is for the player to learn |
+| Computer | Only hard uses top and back spin | Easy and medium stay as strong as they were |
