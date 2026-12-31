@@ -132,17 +132,35 @@ func topAndBackSpin() throws {
 func sideSpin() throws {
   /// How far to the right of the player the ball is after it came back from a cushion.
   func aside(_ side: Double, angle: Double) throws -> Double {
-    let start = Vector(0.5, 1)
+    // Sideways, not in line with the middle pockets.
+    let start = Vector(0.5, abs(sin(angle)) > 0.5 ? 1 : 1.3)
     let run = PoolTable.run(
       .init(angle: angle, power: 0.35, spin: Vector(side, 0)), on: balls([0: start]))
     let way = try #require(run.balls[0]) - start
     return (way * Vector(-sin(angle), cos(angle))).sum()
   }
-  for angle in [up, -up, 0.0, .pi] where abs(sin(angle)) > 0.5 {
+  for angle in [up, -up, 0.0, .pi] {
     #expect(abs(try aside(0, angle: angle)) < 0.001)
     #expect(try aside(0.5, angle: angle) > 0.05)
     #expect(try aside(1, angle: angle) > aside(0.5, angle: angle))
     #expect(try aside(-1, angle: angle) < -0.05)
+  }
+}
+
+@Test("S23-01: a cushion that is only grazed hardly changes the way, with any side spin")
+func grazedCushion() {
+  for side in [-1.0, 0, 1] {
+    var places: [Vector] = []
+    _ = PoolTable.run(
+      .init(angle: up + 0.02, power: 0.5, spin: Vector(side, 0)),
+      on: balls([0: Vector(1 - PoolTable.radius - 0.005, 1.7)])
+    ) { if let place = $0[0] { places.append(place) } }
+    let steps = zip(places, places.dropFirst()).map { ($1 - $0).size }
+    #expect(steps.count > 30)
+    // It never gets faster by itself.
+    for (before, after) in zip(steps, steps.dropFirst()) {
+      #expect(after <= before * 1.1 + 0.000_5, "\(side)")
+    }
   }
 }
 

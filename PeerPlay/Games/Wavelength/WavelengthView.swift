@@ -7,6 +7,8 @@ struct WavelengthView: View {
   let opponent: String
   /// Where this player has the needle, until the guess is made.
   @State private var needle = Place(50)
+  /// The part of the match whose buttons have been there for a moment.
+  @State private var settledPhase: String?
 
   var body: some View {
     if let view = match.view {
@@ -24,12 +26,19 @@ struct WavelengthView: View {
           .multilineTextAlignment(.center)
           // Otherwise the dial moves when the text changes.
           .lineLimit(2, reservesSpace: true)
+          .minimumScaleFactor(0.5)
           .padding(.horizontal, Spacing.text)
           .accessibilityIdentifier("status")
         VStack(spacing: 16) {
           dial(view)
           ends(view.scale)
           controls(view)
+            // One button takes the place of another, and a second tap must not reach it.
+            .allowsHitTesting(settledPhase == phase(view))
+            .task(id: phase(view)) {
+              try? await Task.sleep(for: .milliseconds(400))
+              if !Task.isCancelled { settledPhase = phase(view) }
+            }
         }
         .padding(.horizontal, Spacing.text)
         .playArea()
@@ -83,17 +92,16 @@ struct WavelengthView: View {
 
   private func controls(_ view: WavelengthRules.PlayerView) -> some View {
     ZStack(alignment: .top) {
-      // Keeps the space of two buttons, so that the dial stays where it is.
+      // Keeps the space of the two largest buttons, so that the dial stays where it is.
       VStack(spacing: 10) {
-        Button(" ") {}
-        Button(" ") {}
+        ForEach(0..<2, id: \.self) { _ in Button(name(.longest)) {} }
       }
       .buttonStyle(.game)
       .hidden()
       if !view.choices.isEmpty {
         VStack(spacing: 10) {
           ForEach(Array(view.choices.enumerated()), id: \.element) { index, scale in
-            Button("\(scale.left) – \(scale.right)") { match.play(.choose(scale)) }
+            Button(name(scale)) { match.play(.choose(scale)) }
               .buttonStyle(.game)
               .accessibilityLabel(describe(scale))
               .accessibilityIdentifier("choice-\(index)")
@@ -132,6 +140,12 @@ struct WavelengthView: View {
     guard view.scale != nil else { return isGuide ? "Choose a scale" : "\(opponent) chooses" }
     return isGuide ? "Say a clue" : "Where is \(opponent)’s clue?"
   }
+
+  private func phase(_ view: WavelengthRules.PlayerView) -> String {
+    "\(view.round), \(view.scale != nil), \(view.guess != nil)"
+  }
+
+  private func name(_ scale: Scale) -> String { "\(scale.left) – \(scale.right)" }
 
   private func describe(_ scale: Scale) -> String { "\(scale.left) to \(scale.right)" }
 

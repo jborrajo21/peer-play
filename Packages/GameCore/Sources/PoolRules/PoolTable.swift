@@ -27,6 +27,8 @@ public enum PoolTable {
   private static let step = 1.0 / 800
   /// How fast the cloth changes the speed of a ball that turns too fast or too slowly.
   private static let grip = 0.8
+  /// How much of the force of a cushion side spin can turn aside.
+  private static let cushionGrip = 0.25
   /// Pairs of balls are followed when there is less than this between them.
   private static let reach = 0.1
 
@@ -236,8 +238,11 @@ public enum PoolTable {
         if ball == 0, side != 0, change != .zero {
           // To the right of the way into the cushion.
           let inwards = change / -change.size
-          velocities[0] += Vector(-inwards.y, inwards.x) * (0.4 * side)
-          side *= 0.6
+          // As with any rub, no more than the force of the touch allows.
+          let limit = cushionGrip * change.size
+          let push = min(max(0.4 * side, -limit), limit)
+          velocities[0] += Vector(-inwards.y, inwards.x) * push
+          side -= push
         }
       }
       steps += 1

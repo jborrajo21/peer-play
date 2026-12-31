@@ -617,8 +617,8 @@ The host picks the first player at random for the first match, and the other pla
 
 - A small cue ball next to the table shows the point. Tapping it opens a large one over the table, on which the point can be dragged. A touch next to it closes it. After each shot, the point is back in the middle.
 - **Above the middle:** the cue ball rolls on after it hits a ball. **Below:** it comes back. The harder the shot and the shorter the way, the more.
-- **Left or right:** the cue ball leaves a cushion further to that side.
-- In the middle, everything is as before. Spin never changes where the ball that is hit goes, so the aiming line stays right.
+- **Left or right:** the cue ball leaves a cushion further to that side. The harder it meets the cushion, the more.
+- In the middle, everything is as before. Spin never changes the direction of the shot or of the ball that is hit, so the aiming line points the right way. It does change how far the cue ball rolls: a soft shot with back spin can stop before it reaches a ball, as on a real table.
 - The computer uses it at the hard level.
 
 - [x] S23-01 [auto] Top spin sends the cue ball on, back spin brings it back, side spin turns its way off a cushion, and the ball that is hit goes the same way

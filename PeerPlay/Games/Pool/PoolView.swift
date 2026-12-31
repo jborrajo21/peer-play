@@ -205,11 +205,7 @@ struct PoolView: View {
     .accessibilityIdentifier("spin")
     .accessibilityActions {
       if isMyTurn(view) {
-        Button("Hit higher") { spin = SpinPicker.limited(spin + Vector(0, 0.5)) }
-        Button("Hit lower") { spin = SpinPicker.limited(spin - Vector(0, 0.5)) }
-        Button("Hit further left") { spin = SpinPicker.limited(spin - Vector(0.5, 0)) }
-        Button("Hit further right") { spin = SpinPicker.limited(spin + Vector(0.5, 0)) }
-        Button("Hit the middle") { spin = .zero }
+        SpinPicker.actions($spin)
       }
     }
   }

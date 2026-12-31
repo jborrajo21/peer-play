@@ -56,7 +56,19 @@ struct SpinPicker: View {
     .accessibilityLabel("Where to hit the cue ball")
     .accessibilityValue(Self.describe(spin))
     .accessibilityIdentifier("spin-picker")
+    // Instead of a touch in the middle, which would move the point there.
+    .accessibilityAction(.default, onClose)
     .accessibilityAction(.escape, onClose)
+    .accessibilityActions { Self.actions($spin) }
+  }
+
+  /// For VoiceOver, also on the small ball.
+  @ViewBuilder static func actions(_ spin: Binding<Vector>) -> some View {
+    Button("Hit higher") { spin.wrappedValue = limited(spin.wrappedValue + Vector(0, 0.5)) }
+    Button("Hit lower") { spin.wrappedValue = limited(spin.wrappedValue - Vector(0, 0.5)) }
+    Button("Hit further left") { spin.wrappedValue = limited(spin.wrappedValue - Vector(0.5, 0)) }
+    Button("Hit further right") { spin.wrappedValue = limited(spin.wrappedValue + Vector(0.5, 0)) }
+    Button("Hit the middle") { spin.wrappedValue = .zero }
   }
 
   /// Not outside the ball, and exactly in the middle if it is close.

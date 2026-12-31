@@ -14,6 +14,14 @@ final class WavelengthUITests: XCTestCase {
     let choice = app.buttons["choice-1"]
     func value() -> String { dial.value as? String ?? "" }
 
+    /// Buttons that have just appeared do not react yet.
+    func tap(_ button: XCUIElement) {
+      Thread.sleep(forTimeInterval: 0.6)
+      button.tap()
+    }
+
+    XCTAssertTrue(choice.waitForExistence(timeout: 20))
+    let height = dial.frame.minY
     for round in 1...8 {
       if !round.isMultiple(of: 2) {
         // This player knows the target.
@@ -21,7 +29,7 @@ final class WavelengthUITests: XCTestCase {
         XCTAssertEqual(value(), "empty")
         if round == 1 { keepScreenshot("Wavelength choice") }
         let scale = choice.label
-        choice.tap()
+        tap(choice)
         expectation(
           for: NSPredicate(format: "value BEGINSWITH 'target at'"), evaluatedWith: dial)
         waitForExpectations(timeout: 5)
@@ -40,17 +48,18 @@ final class WavelengthUITests: XCTestCase {
         let place = Int(value().split(separator: " ")[2].dropLast()) ?? 0
         XCTAssertTrue((65...90).contains(place), value())
         if round == 2 { keepScreenshot("Wavelength guess") }
-        lock.tap()
+        tap(lock)
         expectation(
           for: NSPredicate(format: "value BEGINSWITH 'needle at \(place), target at'"),
           evaluatedWith: dial)
         waitForExpectations(timeout: 5)
       }
       guard round < 8 else { break }
+      XCTAssertEqual(dial.frame.minY, height, accuracy: 1, "The dial moved")
       XCTAssertTrue(next.waitForExistence(timeout: 10))
       XCTAssertTrue(status.label.hasSuffix("points"), status.label)
       if round <= 2 { keepScreenshot("Wavelength result \(round)") }
-      next.tap()
+      tap(next)
     }
     let result = app.staticTexts["result"]
     XCTAssertTrue(result.waitForExistence(timeout: 10))

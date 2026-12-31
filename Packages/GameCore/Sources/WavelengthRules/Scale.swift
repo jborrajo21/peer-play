@@ -21,6 +21,11 @@ public struct Scale: Codable, Hashable, Sendable {
     try container.encode(index)
   }
 
+  /// The one that needs the most space.
+  public static let longest = all.max {
+    $0.left.count + $0.right.count < $1.left.count + $1.right.count
+  }!
+
   static let all = ends.indices.map(Scale.init)
 
   /// New ones go to the end, so that saved games keep theirs.
