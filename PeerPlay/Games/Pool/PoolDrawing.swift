@@ -53,20 +53,25 @@ struct PoolDrawing {
       lineWidth: 1)
     context.fill(circle(PoolTable.footSpot, 0.008), with: faint)
     for pocket in PoolTable.pockets {
-      context.fill(circle(pocket.centre, pocket.radius), with: .color(.black))
+      let circle = circle(pocket.centre, pocket.radius)
+      context.fill(circle, with: .color(.black))
+      context.stroke(circle, with: .color(Color(.onTableTop)), lineWidth: 1)
     }
   }
 
   func draw(_ balls: PoolTable.Balls, in context: GraphicsContext) {
     for number in balls.numbers {
       if let place = balls[number] {
-        Self.drawBall(number, at: point(place), radius: PoolTable.radius * scale, in: context)
+        Self.drawBall(
+          number, at: point(place), radius: PoolTable.radius * scale,
+          outline: Color(.onTableTop), in: context)
       }
     }
   }
 
+  /// Dark balls need the outline, as they hardly differ from the cloth.
   static func drawBall(
-    _ number: Int, at centre: CGPoint, radius: CGFloat, in context: GraphicsContext
+    _ number: Int, at centre: CGPoint, radius: CGFloat, outline: Color, in context: GraphicsContext
   ) {
     func circle(_ radius: CGFloat) -> Path {
       Path(
@@ -85,7 +90,7 @@ struct PoolDrawing {
             x: centre.x - radius, y: centre.y - radius * 0.62, width: 2 * radius,
             height: 1.24 * radius)), with: .color(colour))
     }
-    context.stroke(circle(radius - 0.25), with: .color(.black.opacity(0.45)), lineWidth: 0.5)
+    context.stroke(circle(radius - 0.5), with: .color(outline), lineWidth: 1)
     guard number > 0 else { return }
     context.fill(circle(radius * 0.56), with: .color(.white))
     context.draw(

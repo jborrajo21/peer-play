@@ -13,9 +13,16 @@ struct PoolView: View {
   @State private var film: Film?
   @State private var touch: Touch?
 
-  private enum Touch {
-    case placing
-    case aiming(last: Double)
+  /// The ball that VoiceOver aimed at last.
+  @State private var target: Int?
+
+  private struct Touch {
+    let start: CGPoint
+    let time: Date
+    let isPlacing: Bool
+    /// Where the finger was last, seen from the cue ball.
+    var angle: Double
+    var isTap = true
   }
 
   /// The last shot, worked out again to show it.
@@ -49,7 +56,8 @@ struct PoolView: View {
         Text(status(view))
           .font(.headline)
           .multilineTextAlignment(.center)
-          .lineLimit(2)
+          // Otherwise the table moves when the text changes.
+          .lineLimit(2, reservesSpace: true)
           .minimumScaleFactor(0.5)
           .padding(.horizontal, Spacing.text)
           .accessibilityIdentifier("status")
@@ -63,8 +71,12 @@ struct PoolView: View {
       }
       .padding(.vertical, 8)
       .sensoryFeedback(.impact, trigger: view.last?.number)
+      .onAppear {
+        // Also when a match is opened again during a shot.
+        if view.isRolling { film = view.last.map(Film.init) } else { aimAtNearest(view) }
+      }
       .onChange(of: view.last?.number) {
-        (cueBall, power) = (nil, 0)
+        (cueBall, power, target) = (nil, 0, nil)
         // Not when a match is opened again, long after the shot.
         if let last = view.last, view.isRolling { film = Film(last) }
       }
@@ -95,7 +107,7 @@ struct PoolView: View {
           Canvas { context, size in
             PoolDrawing.drawBall(
               number, at: CGPoint(x: size.width / 2, y: size.height / 2), radius: size.width / 2,
-              in: context)
+              outline: Color(.secondaryText), in: context)
           }
           .frame(width: 18, height: 18)
         }
@@ -154,6 +166,12 @@ struct PoolView: View {
         Button("Aim at the next ball") { aimAtNext(view) }
         Button("Shoot softly") { shoot(view, power: 0.3) }
         Button("Shoot hard") { shoot(view, power: 0.75) }
+        if view.placing != .none {
+          Button("Move the cue ball left") { moveCueBall(Vector(-1, 0), view) }
+          Button("Move the cue ball right") { moveCueBall(Vector(1, 0), view) }
+          Button("Move the cue ball up") { moveCueBall(Vector(0, -1), view) }
+          Button("Move the cue ball down") { moveCueBall(Vector(0, 1), view) }
+        }
       }
     }
   }
@@ -183,28 +201,39 @@ struct PoolView: View {
     func way(_ point: CGPoint) -> Vector { drawing.place(point) - centre }
     let now = way(value.location)
     let turn = atan2(now.y, now.x)
-    switch touch {
-    case nil:
+    // The system can end a touch without telling, so an old one may still be here.
+    guard var touch, touch.start == value.startLocation else {
       let start = way(value.startLocation)
       let isOnBall = (start * start).sum() < 0.01
-      touch = view.placing != .none && isOnBall ? .placing : .aiming(last: turn)
-    case .placing:
+      touch = Touch(
+        start: value.startLocation, time: value.time,
+        isPlacing: view.placing != .none && isOnBall, angle: turn)
+      return
+    }
+    if hypot(value.translation.width, value.translation.height) >= 4
+      || value.time.timeIntervalSince(touch.time) > 0.3
+    {
+      touch.isTap = false
+    }
+    if touch.isPlacing {
       let place = drawing.place(value.location)
       if view.canPlace(at: place) { cueBall = place }
-    case .aiming(let last):
-      angle += (turn - last).remainder(dividingBy: 2 * .pi)
+    } else {
+      angle += (turn - touch.angle).remainder(dividingBy: 2 * .pi)
       angle = angle.remainder(dividingBy: 2 * .pi)
-      touch = .aiming(last: turn)
+      touch.angle = turn
     }
+    self.touch = touch
   }
 
   /// A tap aims right there.
   private func endTouch(
     _ value: DragGesture.Value, _ drawing: PoolDrawing, _ view: PoolRules.PlayerView
   ) {
+    let isTap =
+      touch.map { $0.isTap && value.time.timeIntervalSince($0.time) <= 0.3 } ?? false
     touch = nil
-    guard isMyTurn(view), hypot(value.translation.width, value.translation.height) < 4,
-      let centre = shownBalls(view, at: .now)[0]
+    guard isMyTurn(view), isTap, let centre = shownBalls(view, at: .now)[0]
     else { return }
     let way = drawing.place(value.location) - centre
     guard (way * way).sum() > PoolTable.radius * PoolTable.radius else { return }
@@ -234,11 +263,20 @@ struct PoolView: View {
   private func aimAtNext(_ view: PoolRules.PlayerView) {
     let balls = shownBalls(view, at: .now)
     guard let start = balls[0], !view.targets.isEmpty else { return }
-    let current = PoolTable.firstContact(from: start, angle: angle, on: balls).ball
-    let index = current.flatMap(view.targets.firstIndex).map { $0 + 1 } ?? 0
-    guard let ball = balls[view.targets[index % view.targets.count]] else { return }
+    let index = target.flatMap(view.targets.firstIndex).map { $0 + 1 } ?? 0
+    let next = view.targets[index % view.targets.count]
+    guard let ball = balls[next] else { return }
+    target = next
     angle = atan2(ball.y - start.y, ball.x - start.x)
     AccessibilityNotification.Announcement(describeTable(view)).post()
+  }
+
+  /// For VoiceOver. A tenth of the table's width at a time.
+  private func moveCueBall(_ way: Vector, _ view: PoolRules.PlayerView) {
+    guard let start = shownBalls(view, at: .now)[0], view.canPlace(at: start + way * 0.1) else {
+      return
+    }
+    cueBall = start + way * 0.1
   }
 
   // MARK: Texts
@@ -267,7 +305,9 @@ struct PoolView: View {
   }
 
   private func describeTable(_ view: PoolRules.PlayerView) -> String {
-    let count = "\(view.balls.numbers.count) balls, \(view.last?.number ?? 0) shots"
+    let shots = "\(view.last?.number ?? 0) shots"
+    if view.isRolling { return "the balls roll, \(shots)" }
+    let count = "\(view.balls.numbers.count) balls, \(shots)"
     guard isMyTurn(view) else { return count }
     let balls = shownBalls(view, at: .now)
     guard let start = balls[0] else { return count }
@@ -281,6 +321,10 @@ private struct PowerControl: View {
   @Binding var power: Double
   let isEnabled: Bool
   let onShoot: (Double) -> Void
+  @State private var hasBegun = false
+  /// Not if the pull began before the player's turn.
+  @State private var mayShoot = false
+  @GestureState private var isPulling = false
 
   var body: some View {
     GeometryReader { proxy in
@@ -306,15 +350,20 @@ private struct PowerControl: View {
       .contentShape(.rect)
       .gesture(
         DragGesture(minimumDistance: 2)
+          .updating($isPulling) { _, isPulling, _ in isPulling = true }
           .onChanged { value in
-            guard isEnabled else { return }
+            if !hasBegun { (mayShoot, hasBegun) = (isEnabled, true) }
+            guard isEnabled, mayShoot else { return }
             power = min(1, max(0, value.translation.height / (height * 0.7)))
           }
           .onEnded { _ in
-            let chosen = power
-            power = 0
-            if isEnabled, chosen > 0.03 { onShoot(chosen) }
-          })
+            if isEnabled, mayShoot, power > 0.03 { onShoot(power) }
+          }
+      )
+      // Also when the system ends a pull without telling.
+      .onChange(of: isPulling) { _, isPulling in
+        if !isPulling { (power, mayShoot, hasBegun) = (0, false, false) }
+      }
     }
     .frame(width: 44)
     .accessibilityElement()

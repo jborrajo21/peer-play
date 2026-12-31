@@ -91,17 +91,19 @@ public enum PoolRules: GameRules {
   }
 
   static func targets(of player: Player, _ balls: PoolTable.Balls, solids: Player?) -> [Int] {
-    guard let solids else { return balls.numbers.filter { $0 != 0 && $0 != 8 } }
-    let own = (solids == player ? Group.solids : .stripes).numbers.filter { balls[$0] != nil }
+    let numbers =
+      solids.map { Array(($0 == player ? Group.solids : .stripes).numbers) }
+      ?? balls.numbers.filter { $0 != 0 && $0 != 8 }
+    let own = numbers.filter { balls[$0] != nil }
     return own.isEmpty ? [8] : own
   }
 
   static func canPlace(at place: Vector, _ placing: Placing, _ balls: PoolTable.Balls) -> Bool {
-    switch placing {
-    case .none: false
-    case .behindLine: place.y >= PoolTable.headLine && balls.isFree(place)
-    case .anywhere: balls.isFree(place)
-    }
+    guard placing != .none else { return false }
+    // It may stay where it is, also right next to a pocket.
+    if place == balls[0] { return true }
+    return (placing == .anywhere || place.y >= PoolTable.headLine) && balls.isFree(place)
+      && !PoolTable.isAtPocket(place)
   }
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {

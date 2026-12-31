@@ -107,6 +107,8 @@ func fouls() throws {
     // The other player may put the cue ball anywhere, but not on another ball.
     let shot = PoolTable.Shot(angle: 0, power: 0.2)
     for place in [
+      // In or at a pocket.
+      Vector(0.04, 0.04), Vector(0.97, 1.97), Vector(PoolTable.radius, 1),
       away[2]!, Vector(0.9 + PoolTable.radius, 1.7), Vector(0, 1), Vector(.nan, 1), Vector(0.5, 3),
     ] {
       expectRefused(.shoot(shot, cueBall: place), by: .guest, in: state)
@@ -139,6 +141,23 @@ func refused() throws {
   #expect(!Rules.advance(&state, by: .seconds(30)) { 0 })
   let normal = position(away.merging([0: Vector(0.5, 0.5)]) { $1 })
   expectRefused(.shoot(shot, cueBall: Vector(0.4, 0.4)), by: .host, in: normal)
+}
+
+@Test("S22-04: a cue ball next to a pocket may stay there, and somebody can always play")
+func odd() throws {
+  let place = Vector(0.055, 0.035)
+  var state = position([0: place, 2: Vector(0.5, 0.5), 8: Vector(0.5, 1.5)], placing: .anywhere)
+  #expect(PoolTable.isAtPocket(place))
+  try shoot(&state, at: Vector(0.5, 0.5), cueBall: place)
+  #expect(state.last?.balls[0] == place)
+
+  // Everything but the 8 went in on the break and with fouls.
+  let empty = position([0: Vector(0.5, 1.5), 8: Vector(0.5, 0.5)], solids: nil)
+  let view = Rules.view(of: empty, for: .host)
+  #expect(view.targets == [8])
+  var generator = SplitMix64(seed: 1)
+  #expect(
+    Rules.computerMove(in: view, for: .host, difficulty: .easy, using: &generator) != nil)
 }
 
 @Test("S22-05: the 8 wins after all others, and loses too early or with a foul")

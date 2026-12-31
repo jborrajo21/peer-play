@@ -41,7 +41,7 @@ func collisions() throws {
   #expect(distances == distances.sorted() && distances[0] > 0.01 && distances[3] < 1.8)
 }
 
-@Test("S22-01: balls bounce off the cushions, slower and at the same angle")
+@Test("S22-01: balls bounce off the cushions, slower and nearly at the same angle")
 func cushions() throws {
   let run = PoolTable.run(
     .init(angle: -3 * .pi / 4, power: 0.45), on: balls([0: Vector(0.3, 0.7)]))
@@ -50,6 +50,21 @@ func cushions() throws {
   #expect(!run.hasTouchedCushion)
   let end = try #require(run.balls[0])
   #expect(end.x > PoolTable.radius)
+
+  // Just before and after the first bounce, off each side of the table.
+  for (angle, isSide) in [(0.6, true), (.pi - 0.6, true), (1.2, false), (-1.2, false)] {
+    var places: [Vector] = []
+    _ = PoolTable.run(.init(angle: angle, power: 0.6), on: balls([0: Vector(0.5, 0.6)])) {
+      if let place = $0[0] { places.append(place) }
+    }
+    func along(_ speed: Vector) -> Double { isSide ? speed.x : speed.y }
+    func aside(_ speed: Vector) -> Double { isSide ? speed.y : speed.x }
+    let speeds = zip(places.dropFirst(), places).map { $0 - $1 }
+    let bounce = try #require(speeds.indices.first { along(speeds[$0]) * along(speeds[0]) < 0 })
+    let (before, after) = (speeds[bounce - 2], speeds[bounce + 1])
+    #expect((0.7...0.8).contains(-along(after) / along(before)), "\(angle)")
+    #expect((0.93...1).contains(aside(after) / aside(before)), "\(angle)")
+  }
 
   let hit = PoolTable.run(
     .init(angle: up, power: 0.5), on: balls([0: Vector(0.5, 0.5), 2: Vector(0.5, 0.3)]))
@@ -122,6 +137,22 @@ func aiming() throws {
   #expect(abs((contact.place - (try #require(table[3]))).size - 2 * PoolTable.radius) < 0.000_1)
   let wall = PoolTable.firstContact(from: Vector(0.5, 1.5), angle: 0, on: table)
   #expect(wall.ball == nil && abs(wall.place.x - (1 - PoolTable.radius)) < 0.000_1)
+
+  // The ball that is hit goes where the line shows, also after a hard shot.
+  for power in [0.2, 0.6, 1] {
+    for offset in stride(from: -0.045, through: 0.045, by: 0.005) {
+      let (start, ball) = (Vector(0.5, 1.6), Vector(0.5 + offset, 1.2))
+      let table = balls([0: start, 5: ball])
+      let place = PoolTable.firstContact(from: start, angle: up, on: table).place
+      var moved: Vector?
+      _ = PoolTable.run(.init(angle: up, power: power), on: table) {
+        if moved == nil, let now = $0[5], (now - ball).size > 0.01 { moved = now - ball }
+      }
+      let (shown, real) = (ball - place, try #require(moved))
+      let turn = atan2(real.y, real.x) - atan2(shown.y, shown.x)
+      #expect(abs(turn) < 0.005, "power \(power), offset \(offset): \(turn)")
+    }
+  }
 
   // The line and the shot agree.
   var generator = SplitMix64(seed: 3)

@@ -281,6 +281,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Who works out a shot | The host. The other phone repeats it only to show it, and then takes the host's positions | Tiny differences between phones can then never add up |
 | While balls roll | Nobody can play, and the result waits | Otherwise the result would be known before the balls stop |
 | Aiming line | Always shown, with a cross if the wrong ball would be hit first | Hard to judge on a small screen without it |
+| With VoiceOver | Actions aim at one ball after the other, move the cue ball in steps and shoot softly or hard | Dragging needs eyes |
 | The other player's aim | Not shown, only the shot | It would need many more messages |
 | Levels | All aim for real shots, with less error at harder levels. Hard also plans the next shot | Medium wins more than 90% against easy, and so does hard against medium |
 | Place in the list | After Dominoes, before the card games | Between the board games and the cards |

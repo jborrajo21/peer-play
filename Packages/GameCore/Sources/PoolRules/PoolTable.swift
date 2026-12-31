@@ -192,7 +192,7 @@ public enum PoolTable {
         let distance = (positions[second] - positions[first]).size
         guard collide(first, second, &positions, &velocities) else { continue }
         // Pushing them apart moves them too.
-        free -= 2 * radius - distance
+        free -= 2 * radius - distance + 2 * fastest * step
         if first == 0, run.firstHit == nil { run.firstHit = second }
       }
       // Also those at rest, as others may have pushed them.
@@ -230,19 +230,45 @@ public enum PoolTable {
     let between = positions[second] - positions[first]
     let squared = (between * between).sum()
     guard squared < 4 * radius * radius, squared > 0 else { return false }
-    let distance = squared.squareRoot()
-    let normal = between / distance
+    let relative = velocities[second] - velocities[first]
+    let approach = -(between * relative).sum()
+    if approach > 0 {
+      // Back to the moment when they touched, as the direction has to be exact.
+      let speed = (relative * relative).sum()
+      let root = (approach * approach + speed * (4 * radius * radius - squared)).squareRoot()
+      let time = (root - approach) / speed
+      if time <= step {
+        positions[first] -= velocities[first] * time
+        positions[second] -= velocities[second] * time
+        push(first, second, positions, &velocities)
+        positions[first] += velocities[first] * time
+        positions[second] += velocities[second] * time
+        return true
+      }
+      push(first, second, positions, &velocities)
+    }
     // Neither may stay inside the other one.
-    let overlap = normal * (radius - distance / 2)
+    let distance = squared.squareRoot()
+    let overlap = between / distance * (radius - distance / 2)
     positions[first] -= overlap
     positions[second] += overlap
-    let approach = ((velocities[first] - velocities[second]) * normal).sum()
-    guard approach > 0 else { return false }
-    // Balls have the same weight, and lose a little speed.
-    let push = normal * (approach * 0.98)
+    return approach > 0
+  }
+
+  /// Balls have the same weight, and lose a little speed.
+  private static func push(
+    _ first: Int, _ second: Int, _ positions: [Vector], _ velocities: inout [Vector]
+  ) {
+    let between = positions[second] - positions[first]
+    let normal = between / between.size
+    let push = normal * (((velocities[first] - velocities[second]) * normal).sum() * 0.98)
     velocities[first] -= push
     velocities[second] += push
-    return true
+  }
+
+  /// Whether a ball here would fall in, or almost.
+  static func isAtPocket(_ position: Vector) -> Bool {
+    pockets.contains { (position - $0.centre).size < $0.radius + 0.01 }
   }
 
   private static func isPocketed(_ position: Vector) -> Bool {
