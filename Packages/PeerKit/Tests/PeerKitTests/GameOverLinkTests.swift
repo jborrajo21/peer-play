@@ -4,6 +4,7 @@ import CheckersRules
 import ChessRules
 import ConnectFourRules
 import CrazyEightsRules
+import DominoesRules
 import DotsAndBoxesRules
 import Foundation
 import GameCore
@@ -269,6 +270,18 @@ func playMatchAndRematch<Rules: GameRules>(
     ) { view, me, generator in
       let free = DotsAndBoxesRules.Line.all.filter { !view.lines.contains($0) }
       return view.turn == me ? generator.pick(free).map { .init(line: $0) } : nil
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S21-07: a match and a rematch finish over a link that breaks")
+  func dominoes() async throws {
+    let outcomes = try await playMatchAndRematch(
+      .dominoes, DominoesRules.self, dropAfter: 9
+    ) { view, me, generator in
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      guard view.round > 0, view.turn == me else { return nil }
+      return generator.pick(view.plays) ?? (view.pileCount > 0 ? .draw : .pass)
     }
     #expect(outcomes.count == 2)
   }

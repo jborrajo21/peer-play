@@ -4,6 +4,7 @@ import CheckersRules
 import ChessRules
 import ConnectFourRules
 import CrazyEightsRules
+import DominoesRules
 import DotsAndBoxesRules
 import Foundation
 import GameCore
@@ -28,6 +29,7 @@ import Testing
     GameDefinition(.connectFour, rules: ConnectFourRules.self),
     GameDefinition(.dotsAndBoxes, rules: DotsAndBoxesRules.self),
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
+    GameDefinition(.dominoes, rules: DominoesRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
     GameDefinition(.blackjack, rules: BlackjackRules.self),
@@ -117,6 +119,14 @@ import Testing
     let solo = newGame(.dotsAndBoxes, difficulty)
     solo.start()
     #expect(await play(DotsAndBoxesRules.self, solo) { $0.outcome != nil })
+    solo.stop()
+  }
+
+  @Test("S21-07: the computer plays whole rounds at each level", arguments: Difficulty.allCases)
+  func dominoes(difficulty: Difficulty) async {
+    let solo = newGame(.dominoes, difficulty)
+    solo.start()
+    #expect(await play(DominoesRules.self, solo) { $0.outcome != nil || $0.view?.round == 3 })
     solo.stop()
   }
 

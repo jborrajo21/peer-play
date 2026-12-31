@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Fourteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Twelve of them can also be played against the computer. Playing ten of them over the internet is built, but hidden for now.
+Fifteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Thirteen of them can also be played against the computer. Playing eleven of them over the internet is built, but hidden for now.
 
-Current stage: **20**
+Current stage: **21**
 
 ## 1. How this spec works
 
@@ -563,3 +563,27 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S20-05 [auto] A match and a rematch finish over a link that breaks, and against the computer at each level
 - [x] S20-06 [auto] UI test: draw lines, take a box and go again; play a whole game in loopback mode
 - [ ] S20-07 [device] Two people finish a match offline
+
+## Stage 21: Dominoes
+
+**Goal:** the draw game with a double-six set, between two players or against the computer. Requested by the owner.
+
+- 28 dominoes from 0-0 to 6-6. Both players get seven, and the others are the pile.
+- Players take turns adding a domino to an end of the row that shows the same number. If none fits, they draw until one does. With an empty pile, they pass.
+- A round ends when a hand is empty or nobody can go on. Whoever has fewer pips left gets the difference in points. With equal pips nobody does.
+- The first player with 50 points after a round wins. Players take turns starting a round, with any domino.
+- **Playing:** tap a domino to play it. If it fits at both ends, it moves up and waits for a tap near the end where it should go. Taps that lead to no allowed move do nothing, and there are no hints.
+- The row starts in the middle and winds to fit the screen. Doubles lie across.
+- **Hidden:** the other hand and the pile. The host supplies a fresh system-random seed for each round.
+
+- [x] S21-01 [auto] The set and the deal are right, dominoes only fit where numbers match, and damaged saved games are not opened
+- [x] S21-02 [auto] Drawing and passing are possible only when nothing fits
+- [x] S21-03 [auto] An empty hand or a blocked row ends the round, with the right points, and a match ends at 50
+- [x] S21-04 [auto] 10,000 random seeded matches finish, always with all 28 dominoes accounted for
+- [x] S21-05 [auto] Leak test: the other hand, the pile and the seed never affect a player's view
+- [x] S21-06 [auto] The computer only makes allowed moves, remembers what the other player could not play, and wins more at harder levels
+- [x] S21-07 [auto] A match and a rematch finish over a link that breaks, and the computer plays at each level
+- [x] S21-08 [auto] Taps make every allowed move and no other, and can be taken back
+- [x] S21-09 [auto] In 2,000 random rows, neighbours touch, nothing overlaps, and all fits the width
+- [x] S21-10 [auto] UI test: play a whole round in loopback mode, see its result, and start the next one
+- [ ] S21-11 [device] Two people finish a match offline

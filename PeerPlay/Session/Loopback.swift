@@ -6,6 +6,7 @@
   import ChessRules
   import ConnectFourRules
   import CrazyEightsRules
+  import DominoesRules
   import DotsAndBoxesRules
   import Foundation
   import GameCore
@@ -150,6 +151,7 @@
             : nil
         }
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
+      case let match as Match<DominoesRules>: play(match, dominoes)
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)
       case let match as Match<PokerRules>: play(match, poker)
       case let match as Match<BlackjackRules>: play(match, blackjack)
@@ -169,6 +171,14 @@
         let move = choose(view, match.me)
       else { return }
       match.play(move)
+    }
+
+    private static func dominoes(
+      _ view: DominoesRules.PlayerView, _ me: Player
+    ) -> DominoesRules.Move? {
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      guard view.round > 0, view.turn == me else { return nil }
+      return view.plays.first ?? (view.pileCount > 0 ? .draw : .pass)
     }
 
     /// With `-thinkingTime <seconds>`, the scripted player waits that long before a chess move.

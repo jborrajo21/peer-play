@@ -1,6 +1,7 @@
 /// The games in the app, in menu order. Raw values are sent between phones and saved to disk.
 public enum Game: String, CaseIterable, Codable, Sendable {
-  case battleships, checkers, chess, connectFour, dotsAndBoxes, liarsDice, crazyEights, poker,
+  case battleships, checkers, chess, connectFour, dotsAndBoxes, liarsDice, dominoes, crazyEights,
+    poker,
     blackjack, scopa,
     airHockey, pingPong, tiltMaze, reactor
 
@@ -12,6 +13,7 @@ public enum Game: String, CaseIterable, Codable, Sendable {
     case .connectFour: "Connect Four"
     case .dotsAndBoxes: "Dots and Boxes"
     case .liarsDice: "Liar’s Dice"
+    case .dominoes: "Dominoes"
     case .crazyEights: "Crazy Eights"
     case .poker: "Poker"
     case .blackjack: "Blackjack"
