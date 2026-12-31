@@ -20,7 +20,7 @@ final class MenuUITests: XCTestCase {
     app.launch()
     let titles = [
       "Battleships", "Checkers", "Chess", "Connect Four", "Dots and Boxes", "Liar’s Dice",
-      "Dominoes",
+      "Dominoes", "8-Ball Pool",
       "Crazy Eights", "Poker",
       "Blackjack",
       "Scopa",

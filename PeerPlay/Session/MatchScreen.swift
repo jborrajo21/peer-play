@@ -10,6 +10,7 @@ import GameCore
 import LiarsDiceRules
 import PeerKit
 import PokerRules
+import PoolRules
 import ScopaRules
 import SwiftUI
 
@@ -164,6 +165,8 @@ struct MatchView: View {
         LiarsDiceView(match: match, opponent: session.opponentName)
       case let match as Match<DominoesRules>:
         DominoesView(match: match, opponent: session.opponentName)
+      case let match as Match<PoolRules>:
+        PoolView(match: match, opponent: session.opponentName)
       case let match as Match<CrazyEightsRules>:
         CrazyEightsView(match: match, opponent: session.opponentName)
       case let match as Match<PokerRules>:

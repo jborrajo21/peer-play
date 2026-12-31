@@ -14,6 +14,7 @@
   import PeerKit
   import PingPongRules
   import PokerRules
+  import PoolRules
   import ReactorRules
   import ScopaRules
   import TiltMazeRules
@@ -152,6 +153,7 @@
         }
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
       case let match as Match<DominoesRules>: play(match, dominoes)
+      case let match as Match<PoolRules>: play(match, pool)
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)
       case let match as Match<PokerRules>: play(match, poker)
       case let match as Match<BlackjackRules>: play(match, blackjack)
@@ -179,6 +181,12 @@
       if view.result != nil { return view.isReady ? nil : .nextRound }
       guard view.round > 0, view.turn == me else { return nil }
       return view.plays.first ?? (view.pileCount > 0 ? .draw : .pass)
+    }
+
+    private static var poolGenerator = SplitMix64(seed: 1)
+
+    private static func pool(_ view: PoolRules.PlayerView, _ me: Player) -> PoolRules.Move? {
+      PoolRules.computerMove(in: view, for: me, difficulty: .easy, using: &poolGenerator)
     }
 
     /// With `-thinkingTime <seconds>`, the scripted player waits that long before a chess move.

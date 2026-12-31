@@ -5,6 +5,7 @@ final class DesignUITests: XCTestCase {
   private static let games = chosenGames(from: allGames)
   private static let allGames = [
     "battleships", "checkers", "chess", "connectFour", "dotsAndBoxes", "liarsDice", "dominoes",
+    "pool",
     "crazyEights",
     "poker",
     "blackjack", "scopa", "airHockey", "pingPong", "tiltMaze", "reactor",

@@ -10,6 +10,7 @@ import Foundation
 import GameCore
 import LiarsDiceRules
 import PokerRules
+import PoolRules
 import ScopaRules
 import Testing
 
@@ -282,6 +283,23 @@ func playMatchAndRematch<Rules: GameRules>(
       if view.result != nil { return view.isReady ? nil : .nextRound }
       guard view.round > 0, view.turn == me else { return nil }
       return generator.pick(view.plays) ?? (view.pileCount > 0 ? .draw : .pass)
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  /// Real time has to pass during each shot, so both try to lose quickly by pocketing the 8.
+  @Test("S22-08: a match and a rematch finish over a link that breaks", .timeLimit(.minutes(3)))
+  func pool() async throws {
+    let outcomes = try await playMatchAndRematch(.pool, PoolRules.self, dropAfter: 2) {
+      view, me, generator in
+      guard view.turn == me, !view.isRolling else { return nil }
+      if view.isBreak { return .shoot(.init(angle: -.pi / 2, power: 0.6), cueBall: nil) }
+      var shots: [PoolTable.Shot] = []
+      for _ in 0..<300 {
+        shots.append(.init(angle: generator.fraction() * 6.28, power: generator.fraction()))
+      }
+      let quick = shots.first { PoolTable.run($0, on: view.balls).pocketed.contains(8) }
+      return .shoot(quick ?? .init(angle: 0, power: 0), cueBall: nil)
     }
     #expect(outcomes.count == 2)
   }

@@ -230,6 +230,7 @@ extension Game {
     case .dotsAndBoxes: "square.grid.3x3"
     case .liarsDice: "die.face.5.fill"
     case .dominoes: "rectangle.split.1x2.fill"
+    case .pool: "8.circle"
     case .crazyEights: "8.circle.fill"
     case .poker: "suit.spade.fill"
     case .blackjack: "21.circle.fill"

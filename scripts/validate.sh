@@ -268,11 +268,21 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     [ -n "$phone" ] || phone=$(xcrun simctl create "$name" "$type" "$runtime" 2> "$log")
     if [ -z "$phone" ]; then
       fail "layout: cannot create a simulator of $1" "$(cat "$log")"
-    elif limited xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
-      -destination "id=$phone" -derivedDataPath .build/derived -parallel-testing-enabled NO \
-      -resultBundlePath "$OUT/layout-${1##*-}.xcresult" \
-      -only-testing:"${APP}UITests/DesignUITests/test_S12_01_S12_02_S12_04_layout" > "$log" 2>&1 \
-      && grep -qE "^Test Case .* passed" "$log"; then
+      return
+    fi
+    run_layout() {
+      rm -rf "$OUT/layout-${1##*-}.xcresult"
+      # Right after its start, a simulator is too busy to open the tests.
+      limited xcrun simctl bootstatus "$phone" -b > /dev/null 2>&1
+      limited xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
+        -destination "id=$phone" -derivedDataPath .build/derived -parallel-testing-enabled NO \
+        -resultBundlePath "$OUT/layout-${1##*-}.xcresult" \
+        -only-testing:"${APP}UITests/DesignUITests/test_S12_01_S12_02_S12_04_layout" > "$log" 2>&1 \
+        && grep -qE "^Test Case .* passed" "$log"
+    }
+    # Once more, but only if no test has even started.
+    if run_layout "$1" || { ! grep -qE "^Test Case .* started" "$log" \
+      && grep -q "failed to launch" "$log" && run_layout "$1"; }; then
       pass "layout is right on $1"
     else
       fail "layout on $1 (log: $log)" "$(errors_in "$log")"
