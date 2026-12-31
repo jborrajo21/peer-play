@@ -187,7 +187,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Levels | Easy, medium and hard, asked for at each start | The owner asked for it, and for no separate page |
 | Results | Separate for each level, never mixed with those against people | Beating "easy" says nothing about "hard" |
 | First move | Random, and then in turn, as with two phones | The same rules everywhere |
-| Pace | The computer takes at least 0.7 seconds for a move | Otherwise its moves are hard to follow |
+| Pace | The computer takes at least 0.7 seconds for a move, but a third of that in Scopa and to draw a domino | Otherwise its moves are hard to follow. The owner found Scopa too slow |
 | Chess | Easy often misses things, medium looks two half-moves ahead, and hard uses the engine of the game review. Medium and hard know openings | A choice of real strengths, and games that differ |
 | Draw offers in chess | The computer accepts when it is at least a pawn behind, or when nothing has been taken for a long time. It never offers one or resigns | Simple and predictable |
 | Crazy Eights | Hard wins only about 54% against medium | The game is mostly luck. Trying out random endings was much slower and no better |
@@ -232,7 +232,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Cards | Own drawings in the manner of the cards from Naples, with a small number in the corner | The owner asked for cards closer to the real ones. No picture of a real deck is copied |
 | Taken cards | Both see how many each player has taken, but not which | As with real cards, remembering them is part of the game |
 | Playing a card | Tap it and what it takes. No questions, outlines or hints, and other taps do nothing | The owner asked for it |
-| What the other player takes | Their card lies next to it for about a second, before both go | There is no text about it any more, as the owner asked, and it would be easy to miss |
+| What the other player takes | Their card lies next to it for 0.6 seconds, before both go. It was 1.2 seconds until the owner found that too slow | There is no text about it any more, as the owner asked, and it would be easy to miss |
 | Levels | Easy often plays anything, medium takes the most, hard also thinks of the answer and of the cards that are gone | Medium wins about 75% against easy, and hard about 68% against medium |
 | Place in the list | After blackjack | The card games stay together |
 
