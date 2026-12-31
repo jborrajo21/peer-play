@@ -510,12 +510,12 @@ The host picks the first player at random for the first match, and the other pla
 - **Hidden:** the other player's hand and the undealt cards. The host supplies a fresh system-random seed for each round.
 - It can also be played against the computer, and online once that is no longer hidden.
 
-- [ ] S18-01 [auto] The deck is right, and a card takes exactly what the rules allow
-- [ ] S18-02 [auto] Taking is compulsory, scopas count except with the last card, hands are dealt again, and other moves are refused
-- [ ] S18-03 [auto] Cards, coins, the 7 of coins, the primiera and scopas give the right points, and a match ends at 11 unless it is a tie
-- [ ] S18-04 [auto] 10,000 random seeded matches finish, always with all 40 cards accounted for
-- [ ] S18-05 [auto] Leak test: the other player's hand, undealt cards and the seed never affect a player's view
-- [ ] S18-06 [auto] The computer only makes allowed moves, and wins more at harder levels
-- [ ] S18-07 [auto] A match and a rematch finish over a link that breaks
-- [ ] S18-08 [auto] UI test: play a whole round in loopback mode, see its points, and start the next one
+- [x] S18-01 [auto] The deck is right, and a card takes exactly what the rules allow
+- [x] S18-02 [auto] Taking is compulsory, scopas count except with the last card, hands are dealt again, and other moves are refused
+- [x] S18-03 [auto] Cards, coins, the 7 of coins, the primiera and scopas give the right points, and a match ends at 11 unless it is a tie
+- [x] S18-04 [auto] 10,000 random seeded matches finish, always with all 40 cards accounted for
+- [x] S18-05 [auto] Leak test: the other player's hand, undealt cards and the seed never affect a player's view
+- [x] S18-06 [auto] The computer only makes allowed moves, and wins more at harder levels
+- [x] S18-07 [auto] A match and a rematch finish over a link that breaks
+- [x] S18-08 [auto] UI test: play a whole round in loopback mode, see its points, and start the next one
 - [ ] S18-09 [device] Two people finish a match offline
