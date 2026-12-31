@@ -2,7 +2,14 @@ import XCTest
 
 /// Also run on the smallest and the largest iPhone by scripts/validate.sh.
 final class DesignUITests: XCTestCase {
-  private static let games = [
+  /// All of them, or only some, with `TEST_RUNNER_GAMES=scopa,poker` before xcodebuild.
+  private static let games = {
+    let chosen = ProcessInfo.processInfo.environment["GAMES"]?.split(separator: ",").map(
+      String.init)
+    XCTAssertTrue(Set(chosen ?? []).isSubset(of: allGames), "There is no such game")
+    return chosen ?? allGames
+  }()
+  private static let allGames = [
     "battleships", "checkers", "chess", "liarsDice", "crazyEights", "poker", "blackjack", "scopa",
     "airHockey",
     "pingPong", "tiltMaze", "reactor",
