@@ -36,6 +36,11 @@ private func play(_ first: Difficulty, _ second: Difficulty, seed: UInt64) -> Do
         Issue.record("\(level) played \(move), which is not allowed: \(error)")
         return 0
       }
+      // Medium and hard give nothing away while there is another way.
+      let position = DotsPosition(drawn: view.lines.map(\.index))
+      if level != .easy, position.taking == nil, position.free.contains(where: position.isSafe) {
+        #expect(position.isSafe(move.line.index), "\(level) gave a box away")
+      }
       hasMoved = true
     }
     guard hasMoved else {
@@ -81,6 +86,15 @@ func refusing() {
     free.removeAll { $0 == expected }
     state = position(free: free)
   }
+}
+
+@Test("S20-04: single boxes are taken before those in a row")
+func order() {
+  // Three boxes in a row at the top left, open only to each other, and a single one further down.
+  let row = [DotsAndBoxesRules.Line.vertical(row: 0, column: 1), .vertical(row: 0, column: 2)]
+  let single = DotsAndBoxesRules.Line.vertical(row: 4, column: 0)
+  #expect(position(free: row + [single]).taking == single.index)
+  #expect(position(free: row).taking == row[0].index)
 }
 
 @Test("S20-04: medium and hard give nothing away while there is another way")

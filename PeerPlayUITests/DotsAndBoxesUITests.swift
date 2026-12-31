@@ -24,7 +24,12 @@ final class DotsAndBoxesUITests: XCTestCase {
     for (count, side) in sides.enumerated() {
       waitForMyTurn()
       XCTAssertFalse(isDrawn(side))
-      line(side).tap()
+      if side == 29 {
+        // Just outside a dot at the edge.
+        line(side).coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.95)).tap()
+      } else {
+        line(side).tap()
+      }
       expectation(for: NSPredicate { _, _ in isDrawn(side) && isDrawn(count) }, evaluatedWith: nil)
       waitForExpectations(timeout: 10)
     }

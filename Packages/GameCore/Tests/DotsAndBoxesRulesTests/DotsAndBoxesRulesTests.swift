@@ -111,6 +111,13 @@ func damaged() throws {
   wrong = state
   wrong.owners[8] = .host
   #expect(!Rules.isPossible(wrong))
+  // The other player's turn, or box.
+  wrong = state
+  wrong.turn = wrong.turn.other
+  #expect(!Rules.isPossible(wrong))
+  wrong = state
+  wrong.owners[7] = wrong.owners[7]?.other
+  #expect(!Rules.isPossible(wrong))
   wrong = state
   wrong.owners.players.removeLast()
   let short = try JSONEncoder().encode(Rules.view(of: wrong, for: .host))

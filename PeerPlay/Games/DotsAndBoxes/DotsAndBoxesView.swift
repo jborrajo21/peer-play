@@ -129,7 +129,7 @@ private struct DotsBoard: View {
       let corner = point(box / DotsAndBoxesRules.size, box % DotsAndBoxesRules.size, unit)
       let colour = Color(owner == me ? .accent : .opponent)
       Rectangle()
-        .fill(colour.opacity(0.22))
+        .fill(colour.opacity(Palette.takenOpacity))
         .overlay {
           // So that colour is not the only difference.
           if owner == me {
@@ -153,7 +153,7 @@ private struct DotsBoard: View {
     let isLast = view.lines.last == line
     let width = unit * (isDrawn ? 0.1 : 0.03)
     return Capsule()
-      .fill(.palette(isLast ? .highlight : isDrawn ? .text : .line))
+      .fill(.palette(isLast ? .gate : isDrawn ? .text : .line))
       .frame(
         width: line.isHorizontal ? unit * 0.9 : width,
         height: line.isHorizontal ? width : unit * 0.9
@@ -162,23 +162,42 @@ private struct DotsBoard: View {
       .accessibilityHidden(true)
   }
 
-  /// A square on its corner around the line, without what lies outside the board. Together they
-  /// cover the whole board, so a tap always belongs to the nearest line.
+  /// The part of the board that is nearer to this line than to any other: a square on its corner,
+  /// and next to the edge also what lies outside the dots.
+  private func corners(of line: DotsAndBoxesRules.Line, _ unit: CGFloat) -> [CGPoint] {
+    let size = DotsAndBoxesRules.size
+    let middle = middle(of: line, unit)
+    let (across, along) = line.isHorizontal ? (line.row, line.column) : (line.column, line.row)
+    /// Lengths of a line from the middle, along the line and across it.
+    func corner(_ along: CGFloat, _ across: CGFloat) -> CGPoint {
+      let (x, y) = line.isHorizontal ? (along, across) : (across, along)
+      return CGPoint(x: middle.x + x * unit, y: middle.y + y * unit)
+    }
+    func side(_ direction: CGFloat, isEdge: Bool) -> [CGPoint] {
+      guard isEdge else { return [corner(0, direction / 2)] }
+      // Lines that meet in a corner of the board share the square there.
+      return [
+        corner(along == 0 ? -0.5 - Self.margin : -0.5, direction * Self.margin),
+        corner(along == size - 1 ? 0.5 + Self.margin : 0.5, direction * Self.margin),
+      ]
+    }
+    return [corner(-0.5, 0)] + side(-1, isEdge: across == 0) + [corner(0.5, 0)]
+      + side(1, isEdge: across == size).reversed()
+  }
+
+  /// Together these cover the whole board, so a tap always belongs to the nearest line.
   private func target(_ line: DotsAndBoxesRules.Line, _ unit: CGFloat) -> some View {
     let isDrawn = view.lines.contains(line)
-    let middle = middle(of: line, unit)
-    let whole = CGRect(x: middle.x - unit / 2, y: middle.y - unit / 2, width: unit, height: unit)
-    let frame = whole.intersection(
-      CGRect(x: 0, y: 0, width: Self.length * unit, height: Self.length * unit))
-    let shape = Diamond(
-      centre: CGPoint(x: middle.x - frame.minX, y: middle.y - frame.minY), size: unit)
+    let corners = corners(of: line, unit)
+    let area = Path { $0.addLines(corners) }.boundingRect
+    let shape = Polygon(corners: corners.map { CGPoint(x: $0.x - area.minX, y: $0.y - area.minY) })
     return Button {
       onTap(line)
     } label: {
       Color.clear.contentShape(shape)
     }
     .buttonStyle(.plain)
-    .frame(width: frame.width, height: frame.height)
+    .frame(width: area.width, height: area.height)
     .contentShape(shape)
     .accessibilityElement()
     .accessibilityAddTraits(.isButton)
@@ -186,7 +205,7 @@ private struct DotsBoard: View {
     .accessibilityLabel(line.name)
     .accessibilityValue(isDrawn ? "drawn" : describeSides(of: line))
     .accessibilityIdentifier("line-\(line.index)")
-    .position(x: frame.midX, y: frame.midY)
+    .position(x: area.midX, y: area.midY)
   }
 
   /// What a player sees at a glance: how many sides the boxes next to it have.
@@ -200,21 +219,14 @@ private struct DotsBoard: View {
   }
 }
 
-private struct Diamond: Shape {
-  let centre: CGPoint
-  let size: CGFloat
+private struct Polygon: Shape {
+  let corners: [CGPoint]
 
   func path(in rect: CGRect) -> Path {
-    let (x, y, half) = (rect.minX + centre.x, rect.minY + centre.y, size / 2)
-    return Path { path in
-      path.addLines([
-        CGPoint(x: x, y: y - half), CGPoint(x: x + half, y: y), CGPoint(x: x, y: y + half),
-        CGPoint(x: x - half, y: y),
-      ])
+    Path { path in
+      path.addLines(corners.map { CGPoint(x: rect.minX + $0.x, y: rect.minY + $0.y) })
       path.closeSubpath()
     }
-    // VoiceOver shows the whole shape, also what lies outside the frame.
-    .intersection(Path(rect))
   }
 }
 

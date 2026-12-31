@@ -85,7 +85,8 @@ final class DesignUITests: XCTestCase {
       }
 
       let isBoard = [
-        "battleships", "checkers", "chess", "connectFour", "airHockey", "pingPong", "tiltMaze",
+        "battleships", "checkers", "chess", "connectFour", "dotsAndBoxes", "airHockey", "pingPong",
+        "tiltMaze",
       ].contains(game)
       if isBoard {
         XCTAssertGreaterThanOrEqual(boardWidth(app, game) / window.width, 0.92, game)
@@ -109,6 +110,7 @@ final class DesignUITests: XCTestCase {
       case "airHockey", "pingPong": ("table", "table")
       case "tiltMaze": ("maze", "maze")
       case "connectFour": ("column-0", "column-6")
+      case "dotsAndBoxes": ("line-30", "line-35")
       default: ("square-0-0", "square-0-7")
       }
     let elements = app.descendants(matching: .any)

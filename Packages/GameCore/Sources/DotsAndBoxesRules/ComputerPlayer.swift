@@ -69,12 +69,16 @@ struct DotsPosition {
     return total
   }
 
-  /// A line that finishes a box, if there is one.
+  /// A line that finishes a box, if there is one. If possible one that leads to no other box, so
+  /// that the last two of a row stay and can be refused.
   var taking: Int? {
+    var found: Int?
     for box in sides.indices where sides[box] == 3 {
-      return Self.lines[box].first(where: isFree)
+      guard let line = Self.lines[box].first(where: isFree) else { continue }
+      if !Self.boxes[line].contains(where: { sides[$0] == 2 }) { return line }
+      found = found ?? line
     }
-    return nil
+    return found
   }
 
   /// Takes what there is, then plays safely, then gives away as little as possible.
