@@ -239,6 +239,7 @@ extension Game {
     case .pingPong: "figure.table.tennis"
     case .tiltMaze: "gyroscope"
     case .reactor: "atom"
+    case .wavelength: "gauge.with.needle"
     }
   }
 }

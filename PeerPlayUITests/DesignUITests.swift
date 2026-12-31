@@ -8,7 +8,7 @@ final class DesignUITests: XCTestCase {
     "pool",
     "crazyEights",
     "poker",
-    "blackjack", "scopa", "airHockey", "pingPong", "tiltMaze", "reactor",
+    "blackjack", "scopa", "airHockey", "pingPong", "tiltMaze", "reactor", "wavelength",
   ]
 
   override func setUp() async throws {

@@ -15,6 +15,7 @@ import PokerRules
 import PoolRules
 import ScopaRules
 import UIKit
+import WavelengthRules
 
 @MainActor @Observable
 final class AppModel {
@@ -267,6 +268,7 @@ enum GameCatalog {
     GameDefinition(.poker, rules: PokerRules.self),
     GameDefinition(.blackjack, rules: BlackjackRules.self),
     GameDefinition(.scopa, rules: ScopaRules.self),
+    GameDefinition(.wavelength, rules: WavelengthRules.self),
     .airHockey,
     .pingPong,
     .tiltMaze,

@@ -4,7 +4,7 @@ public enum Game: String, CaseIterable, Codable, Sendable {
     crazyEights,
     poker,
     blackjack, scopa,
-    airHockey, pingPong, tiltMaze, reactor
+    airHockey, pingPong, tiltMaze, reactor, wavelength
 
   public var title: String {
     switch self {
@@ -24,6 +24,7 @@ public enum Game: String, CaseIterable, Codable, Sendable {
     case .pingPong: "Ping Pong"
     case .tiltMaze: "Tilt Maze"
     case .reactor: "Reactor"
+    case .wavelength: "Wavelength"
     }
   }
 }

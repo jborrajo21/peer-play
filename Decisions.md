@@ -295,3 +295,15 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Left out | Side spin does not bend the way before a hit, or push the ball that is hit aside | Both are small on a real table, and the aiming line would no longer be right |
 | Aiming line | Shows that the cue ball rolls on or comes back, but not where it stops | The rest is for the player to learn |
 | Computer | Only hard uses top and back spin | Easy and medium stay as strong as they were |
+
+## Stage 24
+
+| Area | Decision | Why |
+|---|---|---|
+| Kind of game | Both play together, for points | With two players there are no teams to play against each other |
+| Length | 8 rounds, 4 as the guide each | About ten minutes |
+| Points to win | 18 of 32 | A little over 2 in each round. It can be changed after people have played it |
+| Scales | 60 pairs written for this app | The cards of the board game belong to its publisher |
+| Name | Wavelength, as the owner called it | It is also the name of the board game, so it should be changed before the app is offered to others |
+| Clue | Spoken, never typed | Both are in the same room |
+| Target | Never closer than 15 to an end | The whole target is always on the dial |

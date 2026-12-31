@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Sixteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
+Seventeen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **23**
+Current stage: **24**
 
 ## 1. How this spec works
 
@@ -625,3 +625,21 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S23-02 [auto] In 3,000 random shots with spin, no ball gets lost, spin from outside the ball is refused, and shots saved without spin still open
 - [x] S23-03 [auto] UI test: open the large ball, move the point, close it, shoot, and find the point in the middle again
 - [ ] S23-04 [device] The owner accepts how spin feels
+
+## Stage 24: Wavelength
+
+**Goal:** a talking game for two who play together: one knows a place between two opposites, and the other finds it from a clue. Requested by the owner.
+
+- A match has 8 rounds, and the players take turns as the guide. The guide picks one of two scales, such as Cheap – Expensive, then sees the target on the dial and says a clue out loud.
+- The other player turns the needle and locks it in. Then both see the target.
+- The dial goes from 0 to 100. Up to 3 from the middle of the target brings 4 points, up to 9 brings 3, up to 15 brings 2, and anything else nothing.
+- Both win with 18 points or more together. There is no tally, as in the other games that are played together.
+- It needs two phones. It cannot be played against the computer, which would not understand a clue, nor online, where the players do not hear each other.
+
+- [x] S24-01 [auto] Points for every distance at the edge of a zone, and 60 different scales
+- [x] S24-02 [auto] Only the guide picks a scale, only the other player guesses, once, and the next round waits for both
+- [x] S24-03 [auto] The view of the player who guesses is the same for any target until the guess
+- [x] S24-04 [auto] 2,000 random matches end after 8 rounds with the right result, and damaged data is refused
+- [x] S24-05 [auto] A match and a rematch finish over a link that breaks
+- [x] S24-06 [auto] UI test: a whole match in both roles, in which the player who guesses does not see the target
+- [ ] S24-07 [device] The owner plays a match on two iPhones and accepts the scales and the number of points to win
