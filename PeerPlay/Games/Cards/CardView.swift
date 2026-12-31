@@ -98,7 +98,7 @@ struct HandView: View {
 }
 
 /// Unlike the system's styles, it does not dim disabled cards. Players plan with those too.
-private struct CardButtonStyle: ButtonStyle {
+struct CardButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label.scaleEffect(configuration.isPressed ? 0.94 : 1)
   }

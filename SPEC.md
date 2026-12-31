@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Eleven two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Nine of them can also be played against the computer. Playing seven of them over the internet is built, but hidden for now.
+Twelve two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Ten of them can also be played against the computer. Playing eight of them over the internet is built, but hidden for now.
 
-Current stage: **17**
+Current stage: **18**
 
 ## 1. How this spec works
 
@@ -496,3 +496,26 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S17-06 [auto] A match and a rematch finish over a link that breaks
 - [x] S17-07 [auto] UI test: play a whole match in loopback mode
 - [ ] S17-08 [device] Two people finish a match offline
+
+## Stage 18: Scopa
+
+**Goal:** the Italian card game scopa between two players. Requested by the owner.
+
+- The Italian deck: 40 cards in coins, cups, swords and clubs, with the values 1 to 7, jack 8, knight 9 and king 10. Cards show their value, because that is what is added up.
+- Four cards lie on the table, and both players get three. They take turns playing one, and get three more when both hands are empty, until the deck is used up.
+- **Taking:** a card takes one card of the same value, or else several that add up to it. A card that can take must take, and if there is an equal card, a sum is not allowed. The player chooses if there are several ways.
+- **Scopa:** clearing the table gives a point, except with the last card of a round. What is left at the end goes to whoever took last.
+- **Points after a round:** one each for more cards, more coins, the 7 of coins, and the better primiera (the best card of each suit, where a 7 counts 21, a 6 18, an ace 16, a 5 15, a 4 14, a 3 13, a 2 12 and a picture 10). A tie gives no point. Without a card of every suit there is no primiera.
+- The first player with 11 points after a round wins. If both have the same number, they play another round.
+- **Hidden:** the other player's hand and the undealt cards. The host supplies a fresh system-random seed for each round.
+- It can also be played against the computer, and online once that is no longer hidden.
+
+- [ ] S18-01 [auto] The deck is right, and a card takes exactly what the rules allow
+- [ ] S18-02 [auto] Taking is compulsory, scopas count except with the last card, hands are dealt again, and other moves are refused
+- [ ] S18-03 [auto] Cards, coins, the 7 of coins, the primiera and scopas give the right points, and a match ends at 11 unless it is a tie
+- [ ] S18-04 [auto] 10,000 random seeded matches finish, always with all 40 cards accounted for
+- [ ] S18-05 [auto] Leak test: the other player's hand, undealt cards and the seed never affect a player's view
+- [ ] S18-06 [auto] The computer only makes allowed moves, and wins more at harder levels
+- [ ] S18-07 [auto] A match and a rematch finish over a link that breaks
+- [ ] S18-08 [auto] UI test: play a whole round in loopback mode, see its points, and start the next one
+- [ ] S18-09 [device] Two people finish a match offline

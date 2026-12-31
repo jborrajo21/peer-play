@@ -221,3 +221,16 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Splitting pairs, insurance | Left out | Insurance needs a bank, and two hands for each player do not fit well on the screen |
 | Levels | Easy and medium make mistakes on purpose. Hard calculates its chances, and wins about 55% against medium | Even perfect play wins only about 52% against someone who stops at 17 |
 | Place in the list | After poker | The card games stay together |
+
+## Stage 18
+
+| Area | Decision | Why |
+|---|---|---|
+| Rules | The common ones: 11 points, an equal card goes before a sum, and taking is compulsory. No variants such as scopa d'assi or napola | Known best, and easy to explain |
+| Three or four kings on the table at the start | Dealt again | Nobody could clear the table. This is the usual rule |
+| Primiera without all four suits | Not possible | The usual rule for two players |
+| Cards | Own drawings of the Italian suits, with the value as a large number | A jack that counts 8 would be hard to add up with the usual cards |
+| Taken cards | Both see how many each player has taken, but not which | As with real cards, remembering them is part of the game |
+| Playing a card | One tap. A question only if there are several ways to take | As in Crazy Eights. Cards that take something have an outline |
+| Levels | Easy often plays anything, medium takes the most, hard also thinks of the answer and of the cards that are gone | Medium wins about 75% against easy, and hard about 68% against medium |
+| Place in the list | After blackjack | The card games stay together |

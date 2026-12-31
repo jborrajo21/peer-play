@@ -41,5 +41,5 @@ func goldenShuffle() {
 }
 
 @Test func thereAreElevenGamesWithDistinctTitles() {
-  #expect(Set(Game.allCases.map(\.title)).count == 11)
+  #expect(Set(Game.allCases.map(\.title)).count == 12)
 }

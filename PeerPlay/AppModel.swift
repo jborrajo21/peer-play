@@ -9,6 +9,7 @@ import LiarsDiceRules
 import Observation
 import PeerKit
 import PokerRules
+import ScopaRules
 import UIKit
 
 @MainActor @Observable
@@ -257,6 +258,7 @@ enum GameCatalog {
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
     GameDefinition(.blackjack, rules: BlackjackRules.self),
+    GameDefinition(.scopa, rules: ScopaRules.self),
     .airHockey,
     .pingPong,
     .tiltMaze,

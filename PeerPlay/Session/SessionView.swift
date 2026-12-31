@@ -230,6 +230,7 @@ extension Game {
     case .crazyEights: "8.circle.fill"
     case .poker: "suit.spade.fill"
     case .blackjack: "21.circle.fill"
+    case .scopa: "7.circle.fill"
     case .airHockey: "circle.circle.fill"
     case .pingPong: "figure.table.tennis"
     case .tiltMaze: "gyroscope"

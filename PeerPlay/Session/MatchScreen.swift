@@ -7,6 +7,7 @@ import GameCore
 import LiarsDiceRules
 import PeerKit
 import PokerRules
+import ScopaRules
 import SwiftUI
 
 /// What every game shares: the title, quitting, the result and the rematch.
@@ -159,6 +160,8 @@ struct MatchView: View {
         PokerView(match: match, opponent: session.opponentName)
       case let match as Match<BlackjackRules>:
         BlackjackView(match: match, opponent: session.opponentName)
+      case let match as Match<ScopaRules>:
+        ScopaView(match: match, opponent: session.opponentName)
       case let match as AirHockeyMatch:
         AirHockeyView(match: match, opponent: session.opponentName)
       case let match as PingPongMatch:

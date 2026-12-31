@@ -7,6 +7,7 @@ import Foundation
 import GameCore
 import LiarsDiceRules
 import PokerRules
+import ScopaRules
 import Testing
 
 @testable import PeerKit
@@ -234,6 +235,17 @@ func playMatchAndRematch<Rules: GameRules>(
       guard view.round > 0, !view.isDone else { return nil }
       if view.canDouble, generator.next(below: 5) == 0 { return .double }
       return view.canHit && HandTotal(view.myCards).total < 16 ? .hit : .stand
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S18-07: a match and a rematch finish over a link that breaks")
+  func scopa() async throws {
+    let outcomes = try await playMatchAndRematch(
+      .scopa, ScopaRules.self, dropAfter: 6
+    ) { view, me, generator in
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      return view.round > 0 && view.turn == me ? generator.pick(view.plays) : nil
     }
     #expect(outcomes.count == 2)
   }

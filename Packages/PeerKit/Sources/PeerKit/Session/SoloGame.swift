@@ -9,6 +9,7 @@ import GameCore
 import LiarsDiceRules
 import PingPongRules
 import PokerRules
+import ScopaRules
 
 extension Difficulty {
   /// The computer is a different opponent at each level, so each has its own results. These
@@ -33,8 +34,8 @@ extension Difficulty {
 public final class SoloGame {
   /// The games that make sense against the computer. The others are about helping each other.
   public static let games: [Game] = [
-    .battleships, .checkers, .chess, .liarsDice, .crazyEights, .poker, .blackjack, .airHockey,
-    .pingPong,
+    .battleships, .checkers, .chess, .liarsDice, .crazyEights, .poker, .blackjack, .scopa,
+    .airHockey, .pingPong,
   ]
 
   /// The person's side. It hosts.
@@ -170,6 +171,7 @@ public final class SoloGame {
     case let match as Match<CrazyEightsRules>: await move(in: match)
     case let match as Match<PokerRules>: await move(in: match)
     case let match as Match<BlackjackRules>: await move(in: match)
+    case let match as Match<ScopaRules>: await move(in: match)
     case let match as AirHockeyMatch:
       let target = hockey.target(on: match.table, farPuck: match.visiblePuck, after: seconds)
       match.advance(by: seconds, paddleTo: target)
