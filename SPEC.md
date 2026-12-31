@@ -37,6 +37,7 @@ It checks: formatting, compiler warnings as errors, forbidden APIs and imports, 
 4. Never weaken a criterion, an expected number, a coverage minimum or the validator to get a pass. If one looks wrong, stop and report it.
 5. Work on a branch named `stage-N`. Commit each time a criterion passes and the command does not exit 1.
 6. **Finishing a stage:** when the command exits 0, tick the stage's `[auto]` and `[gate]` boxes, commit, push the branch and open a PR. A subagent reviews it. Fix the real problems, run the full command again, and merge only on exit 0. Then start the next branch by increasing `Current stage` by one. Do not wait for `[device]` checks.
+   **Changes to a finished game** (decided by the owner): test only the games that were changed, also before merging: `--fast`, the UI tests of those games, and the layout tests with `TEST_RUNNER_GAMES`. A change to shared code needs the tests of the games that use it.
 7. When the Stage 12 PR is merged, stop and list every unticked `[device]` check.
 8. Record every decision the owner has not made in `Decisions.md`. Ask the owner only about large, urgent ones, and keep working on whatever does not depend on the answer.
 
@@ -501,9 +502,11 @@ The host picks the first player at random for the first match, and the other pla
 
 **Goal:** the Italian card game scopa between two players. Requested by the owner.
 
-- The Italian deck: 40 cards in coins, cups, swords and clubs, with the values 1 to 7, jack 8, knight 9 and king 10. Cards show their value, because that is what is added up.
+- The Italian deck: 40 cards in coins, cups, swords and clubs, with the values 1 to 7, jack 8, knight 9 and king 10. A small number in the corner helps with adding up.
 - Four cards lie on the table, and both players get three. They take turns playing one, and get three more when both hands are empty, until the deck is used up.
 - **Taking:** a card takes one card of the same value, or else several that add up to it. A card that can take must take, and if there is an equal card, a sum is not allowed. The player chooses if there are several ways.
+- **Playing:** tap a card in the hand and what it takes on the table, in any order. Once the choice is complete, it is played. A card that takes nothing is put down with a tap on the table. Tapped cards move up a little. Taps that lead to no allowed move do nothing, and the game neither asks nor gives hints.
+- The cards are drawn like those from Naples, with as many coins, cups, swords or clubs as they are worth, and a jack, a knight on a horse and a king.
 - **Scopa:** clearing the table gives a point, except with the last card of a round. What is left at the end goes to whoever took last.
 - **Points after a round:** one each for more cards, more coins, the 7 of coins, and the better primiera (the best card of each suit, where a 7 counts 21, a 6 18, an ace 16, a 5 15, a 4 14, a 3 13, a 2 12 and a picture 10). A tie gives no point. Without a card of every suit there is no primiera.
 - The first player with 11 points after a round wins. If both have the same number, they play another round.
@@ -518,4 +521,5 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S18-06 [auto] The computer only makes allowed moves, and wins more at harder levels
 - [x] S18-07 [auto] A match and a rematch finish over a link that breaks
 - [x] S18-08 [auto] UI test: play a whole round in loopback mode, see its points, and start the next one
+- [x] S18-10 [auto] Taps make every allowed move and no other, in any order, and can be taken back
 - [ ] S18-09 [device] Two people finish a match offline

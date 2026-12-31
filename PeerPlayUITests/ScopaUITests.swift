@@ -20,29 +20,51 @@ final class ScopaUITests: XCTestCase {
     XCTAssertEqual(table.count, 4)
     keepScreenshot("Scopa")
 
-    var played = 0
-    var hasChosen = false
-    let deadline = Date.now.addingTimeInterval(200)
+    let status = app.staticTexts["status"]
+    let deadline = Date.now.addingTimeInterval(150)
+    var hasSelected = false
     while !nextRound.exists, Date.now < deadline {
       let card = hand.firstMatch
-      guard card.exists, card.isEnabled else { continue }
+      guard status.label == "Your turn", card.exists, card.isEnabled else { continue }
+      let name = card.identifier
+      let onTable = table.allElementsBoundByIndex.map(\.identifier)
+      let taking = take(value(name), from: onTable)
       card.tap()
-      played += 1
-      if app.staticTexts["What do you take?"].waitForExistence(timeout: 0.5) {
-        if !hasChosen { keepScreenshot("Scopa choice") }
-        hasChosen = true
-        app.sheets.buttons.firstMatch.tap()
+      if !hasSelected {
+        XCTAssertTrue(card.isSelected)
+        hasSelected = true
+        keepScreenshot("Scopa selected")
       }
-      if played == 8 { keepScreenshot("Scopa later") }
+      if taking.isEmpty {
+        // Any place on the table will do.
+        app.descendants(matching: .any)["play-area"].firstMatch
+          .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+      }
+      for other in taking { app.buttons[other].tap() }
+      XCTAssertTrue(app.buttons[name].waitForNonExistence(timeout: 5), "\(name) \(taking)")
     }
-    XCTAssertTrue(nextRound.exists)
-    // 36 cards are dealt to two hands.
-    XCTAssertGreaterThanOrEqual(played, 18)
+    XCTAssertTrue(nextRound.waitForExistence(timeout: 5))
     XCTAssertTrue(app.staticTexts["round-points"].label.hasPrefix("Points: you "))
     keepScreenshot("Scopa result")
 
     nextRound.tap()
     XCTAssertTrue(hand.firstMatch.waitForExistence(timeout: 10))
     XCTAssertTrue(app.staticTexts["Round 2 · First to 11 points"].exists)
+  }
+
+  private func value(_ identifier: String) -> Int { Int(identifier.split(separator: "-")[1])! }
+
+  /// One card of the same value, or else the first sum.
+  private func take(_ value: Int, from cards: [String]) -> [String] {
+    if let same = cards.first(where: { self.value($0) == value }) { return [same] }
+    func sum(_ missing: Int, _ rest: ArraySlice<String>) -> [String]? {
+      if missing == 0 { return [] }
+      for index in rest.indices where self.value(rest[index]) <= missing {
+        let others = sum(missing - self.value(rest[index]), rest[(index + 1)...])
+        if let others { return [rest[index]] + others }
+      }
+      return nil
+    }
+    return sum(value, cards[...]) ?? []
   }
 }

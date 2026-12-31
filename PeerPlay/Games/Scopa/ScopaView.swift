@@ -6,8 +6,10 @@ import SwiftUI
 struct ScopaView: View {
   let match: Match<ScopaRules>
   let opponent: String
-  /// The card being played, while the player chooses what it takes.
-  @State private var choosing: Card?
+  @State private var choice = ScopaChoice()
+  /// The table while the other player's card lies next to the cards that it takes.
+  @State private var shownTable: [Card]?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     if let view = match.view, view.round > 0 {
@@ -21,27 +23,16 @@ struct ScopaView: View {
             Spacer()
             score(match.me.other, view)
           }
-          if let result = view.result {
+          if let result = view.result, shownTable == nil {
             table(of: result, view).playArea()
           } else {
-            VStack(spacing: 8) {
-              table(view).playArea()
-              Text(view.deckCount == 0 ? "Last cards" : "\(view.deckCount) cards to deal")
-                .font(.footnote)
-                .foregroundStyle(.palette(.secondaryText))
-            }
+            table(view).playArea()
           }
-          VStack(spacing: 4) {
-            Text(status(view))
-              .font(.headline)
-              .accessibilityIdentifier("status")
-            Text(view.lastPlay.map(describe) ?? " ")
-              .font(.subheadline)
-              .foregroundStyle(.palette(.secondaryText))
-              .lineLimit(2...)
-          }
-          .multilineTextAlignment(.center)
-          if view.result == nil {
+          Text(status(view))
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .accessibilityIdentifier("status")
+          if view.result == nil || shownTable != nil {
             hand(view)
           } else if match.outcome == nil {
             nextRound(view)
@@ -49,16 +40,18 @@ struct ScopaView: View {
         }
         .padding(.horizontal, Spacing.text)
       }
-      .confirmationDialog("What do you take?", isPresented: isChoosing, titleVisibility: .visible) {
-        if let choosing {
-          ForEach(ScopaRules.captures(with: choosing, from: view.table), id: \.self) { cards in
-            Button(cards.scopaNames) { match.play(.play(choosing, taking: cards)) }
-          }
-        }
-      }
       .sensoryFeedback(.impact, trigger: view.lastPlay)
+      .onChange(of: view) { before, now in
+        guard let play = now.lastPlay, play != before.lastPlay else { return }
+        let isTaking = play.player != match.me && !play.taken.isEmpty
+        shownTable = isTaking ? before.table + [play.card] : nil
+      }
+      .task(id: shownTable) {
+        guard shownTable != nil, (try? await Task.sleep(for: .seconds(1.2))) != nil else { return }
+        shownTable = nil
+      }
       .onChange(of: view.lastPlay) { _, play in
-        choosing = nil
+        choice = .init()
         guard match.outcome == nil, view.result != nil || play?.player != match.me else { return }
         // After a new deal, nothing has been played yet.
         let text = [play.map(describe), status(view)].compactMap { $0 }.joined(separator: " ")
@@ -67,10 +60,6 @@ struct ScopaView: View {
     } else {
       ProgressView("Dealing…")
     }
-  }
-
-  private var isChoosing: Binding<Bool> {
-    Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } })
   }
 
   // MARK: Table
@@ -93,73 +82,76 @@ struct ScopaView: View {
   }
 
   private func table(_ view: ScopaRules.PlayerView) -> some View {
-    // Two rows are always there, so that the hand stays where it is.
-    ZStack {
+    let cards = shownTable ?? view.table
+    return ZStack {
+      // Two rows are always there, so that the hand stays where it is.
       CentredGrid(columns: 5) {
         ForEach(0..<10, id: \.self) { _ in
-          Color.clear.aspectRatio(1 / 1.4, contentMode: .fit)
+          Color.clear.aspectRatio(1 / ScopaCardView.height, contentMode: .fit)
         }
       }
+      // Behind the cards, because around them it would change the first card's place for VoiceOver.
+      .contentShape(.rect)
+      .onTapGesture { play(choice.tapTable(nil, in: view)) }
       .accessibilityHidden(true)
-      if view.table.isEmpty {
-        Text("The table is empty")
-          .foregroundStyle(.palette(.secondaryText))
-      }
-      CentredGrid(columns: view.table.count > 10 ? 6 : 5) {
-        ForEach(view.table, id: \.self) { card in
-          ScopaCardView(card: card)
-            .accessibilityIdentifier("table-\(card.scopaValue)-\(card.suit.rawValue)")
-            .overlay {
-              // What the other player has just put down.
-              if card == view.lastPlay?.card, view.lastPlay?.player != match.me {
-                RoundedRectangle(cornerRadius: 10).strokeBorder(.palette(.highlight), lineWidth: 3)
-              }
-            }
-            .transition(.scale(scale: 0.8).combined(with: .opacity))
+      CentredGrid(columns: cards.count > 10 ? 6 : 5) {
+        ForEach(cards, id: \.self) { card in
+          Button {
+            play(choice.tapTable(card, in: view))
+          } label: {
+            ScopaCardView(card: card)
+          }
+          .buttonStyle(CardButtonStyle())
+          .offset(y: choice.taking.contains(card) ? -8 : 0)
+          .accessibilityLabel(card.scopaName)
+          .accessibilityAddTraits(choice.taking.contains(card) ? .isSelected : [])
+          .accessibilityIdentifier("table-\(card.scopaValue)-\(card.suit.rawValue)")
+          .transition(.scale(scale: 0.8).combined(with: .opacity))
         }
       }
     }
-    .animation(.snappy, value: view.table)
+    .allowsHitTesting(isMyTurn(view))
+    .animation(reduceMotion ? nil : .snappy, value: cards)
+    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: choice)
   }
 
   // MARK: Hand
 
+  private func isMyTurn(_ view: ScopaRules.PlayerView) -> Bool {
+    view.turn == match.me && view.result == nil && !match.isMovePending && shownTable == nil
+  }
+
+  private func play(_ move: ScopaRules.Move?) {
+    if let move { match.play(move) }
+  }
+
   private func hand(_ view: ScopaRules.PlayerView) -> some View {
-    let isMyTurn = view.turn == match.me && !match.isMovePending
-    return HStack(spacing: 12) {
+    HStack(spacing: 12) {
       ForEach(view.myHand, id: \.self) { card in
-        let options = ScopaRules.captures(with: card, from: view.table)
+        let isChosen = choice.card == card
         Button {
-          if options.count > 1 {
-            choosing = card
-          } else {
-            match.play(.play(card, taking: options.first ?? []))
-          }
+          play(choice.tapHand(card, in: view))
         } label: {
           ScopaCardView(card: card, width: 84)
-            .overlay {
-              if isMyTurn, !options.isEmpty {
-                RoundedRectangle(cornerRadius: 12).strokeBorder(.palette(.accent), lineWidth: 3)
-              }
-            }
         }
         .buttonStyle(CardButtonStyle())
-        .disabled(!isMyTurn)
+        .offset(y: isChosen ? -12 : 0)
+        .disabled(!isMyTurn(view))
         .accessibilityLabel(card.scopaName)
-        .accessibilityHint(hint(options))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+        .accessibilityAction(named: "Put on the table") {
+          // For VoiceOver, which cannot tap an empty table.
+          guard isMyTurn(view), ScopaRules.captures(with: card, from: view.table).isEmpty else {
+            return
+          }
+          match.play(.play(card, taking: []))
+        }
         .accessibilityIdentifier("hand-\(card.scopaValue)-\(card.suit.rawValue)")
       }
     }
-    .frame(height: 84 * 1.4)
-    .animation(.snappy, value: view.myHand)
-  }
-
-  private func hint(_ options: [[Card]]) -> String {
-    switch options.count {
-    case 0: "Takes nothing"
-    case 1: "Takes \(options[0].scopaNames)"
-    default: "Takes one of \(options.count) choices"
-    }
+    .frame(height: 84 * ScopaCardView.height)
+    .animation(reduceMotion ? nil : .snappy, value: view.myHand)
+    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: choice)
   }
 
   // MARK: Result
