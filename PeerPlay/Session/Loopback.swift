@@ -6,6 +6,7 @@
   import ChessRules
   import ConnectFourRules
   import CrazyEightsRules
+  import DotsAndBoxesRules
   import Foundation
   import GameCore
   import LiarsDiceRules
@@ -141,6 +142,12 @@
       case let match as Match<ConnectFourRules>:
         play(match) { view, me in
           view.turn == me ? view.grid.openColumns.first.map { .init(column: $0) } : nil
+        }
+      case let match as Match<DotsAndBoxesRules>:
+        play(match) { view, me in
+          view.turn == me
+            ? DotsAndBoxesRules.Line.all.first { !view.lines.contains($0) }.map { .init(line: $0) }
+            : nil
         }
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
       case let match as Match<CrazyEightsRules>: play(match, crazyEights)

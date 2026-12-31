@@ -4,6 +4,7 @@ import CheckersRules
 import ChessRules
 import ConnectFourRules
 import CrazyEightsRules
+import DotsAndBoxesRules
 import Foundation
 import GameCore
 import LiarsDiceRules
@@ -256,6 +257,7 @@ enum GameCatalog {
     GameDefinition(.checkers, rules: CheckersRules.self),
     GameDefinition(.chess, rules: ChessRules.self),
     GameDefinition(.connectFour, rules: ConnectFourRules.self),
+    GameDefinition(.dotsAndBoxes, rules: DotsAndBoxesRules.self),
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),

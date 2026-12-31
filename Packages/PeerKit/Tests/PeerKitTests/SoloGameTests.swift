@@ -4,6 +4,7 @@ import CheckersRules
 import ChessRules
 import ConnectFourRules
 import CrazyEightsRules
+import DotsAndBoxesRules
 import Foundation
 import GameCore
 import LiarsDiceRules
@@ -25,6 +26,7 @@ import Testing
     GameDefinition(.checkers, rules: CheckersRules.self),
     GameDefinition(.chess, rules: ChessRules.self),
     GameDefinition(.connectFour, rules: ConnectFourRules.self),
+    GameDefinition(.dotsAndBoxes, rules: DotsAndBoxesRules.self),
     GameDefinition(.liarsDice, rules: LiarsDiceRules.self),
     GameDefinition(.crazyEights, rules: CrazyEightsRules.self),
     GameDefinition(.poker, rules: PokerRules.self),
@@ -107,6 +109,14 @@ import Testing
     let solo = newGame(.connectFour, difficulty)
     solo.start()
     #expect(await play(ConnectFourRules.self, solo) { $0.outcome != nil })
+    solo.stop()
+  }
+
+  @Test("S20-05: the computer plays a whole game at each level", arguments: Difficulty.allCases)
+  func dotsAndBoxes(difficulty: Difficulty) async {
+    let solo = newGame(.dotsAndBoxes, difficulty)
+    solo.start()
+    #expect(await play(DotsAndBoxesRules.self, solo) { $0.outcome != nil })
     solo.stop()
   }
 

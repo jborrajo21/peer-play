@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Thirteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Eleven of them can also be played against the computer. Playing nine of them over the internet is built, but hidden for now.
+Fourteen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Twelve of them can also be played against the computer. Playing ten of them over the internet is built, but hidden for now.
 
-Current stage: **19**
+Current stage: **20**
 
 ## 1. How this spec works
 
@@ -544,3 +544,22 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S19-05 [auto] A match and a rematch finish over a link that breaks, and against the computer at each level
 - [x] S19-06 [auto] UI test: win a game in loopback mode and play again; a full column does nothing
 - [ ] S19-07 [device] Two people finish a match offline
+
+## Stage 20: Dots and Boxes
+
+**Goal:** the pen-and-paper game, between two players or against the computer. Requested by the owner.
+
+- 6 by 6 dots, so 25 boxes. Players take turns drawing a line between two dots next to each other.
+- Whoever draws the fourth side of a box gets it, and draws again. One line can finish two boxes.
+- When all lines are drawn, whoever has more boxes wins. With 25 boxes there is no draw.
+- Tap between two dots to draw a line. The whole board can be tapped, and the nearest line counts. Tapping one that is there does nothing.
+- The player's own boxes have a check mark and the other ones the first letter of that player's name, so that colour is not the only difference. The last line has its own colour.
+- Nothing is hidden, and nothing is random but who starts.
+
+- [x] S20-01 [auto] 60 lines surround 25 boxes, each a side of the right ones, and damaged lines and saved games are refused
+- [x] S20-02 [auto] The fourth side gives the box and another turn, one line can give two boxes, and other moves are refused
+- [x] S20-03 [auto] 10,000 random seeded games end with every box taken and the right winner
+- [x] S20-04 [auto] The computer only makes allowed moves, gives nothing away at medium and hard while there is another way, and wins more at harder levels
+- [x] S20-05 [auto] A match and a rematch finish over a link that breaks, and against the computer at each level
+- [x] S20-06 [auto] UI test: draw lines, take a box and go again; play a whole game in loopback mode
+- [ ] S20-07 [device] Two people finish a match offline
