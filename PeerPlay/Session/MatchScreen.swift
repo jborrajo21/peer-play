@@ -4,6 +4,7 @@ import CheckersRules
 import ChessRules
 import ConnectFourRules
 import CrazyEightsRules
+import DominoesRules
 import DotsAndBoxesRules
 import GameCore
 import LiarsDiceRules
@@ -161,6 +162,8 @@ struct MatchView: View {
           match: match, myName: session.me.name, opponent: session.opponentName)
       case let match as Match<LiarsDiceRules>:
         LiarsDiceView(match: match, opponent: session.opponentName)
+      case let match as Match<DominoesRules>:
+        DominoesView(match: match, opponent: session.opponentName)
       case let match as Match<CrazyEightsRules>:
         CrazyEightsView(match: match, opponent: session.opponentName)
       case let match as Match<PokerRules>:

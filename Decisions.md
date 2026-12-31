@@ -256,3 +256,15 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Playing a line | One tap, without confirming | As in Connect Four |
 | Levels | Easy misses about half of the boxes. Medium takes all it can and gives away as little as possible. Hard also leaves two boxes on purpose to win the next row, which is how good players win | Hard beats medium more than 80% of the time |
 | Place in the list | After Connect Four | The board games stay together |
+
+## Stage 21
+
+| Area | Decision | Why |
+|---|---|---|
+| Kind of dominoes | The draw game, as it is the best known one for two | Block is shorter on choices, and All Fives needs more explaining |
+| Points | First to 50, with the difference in pips | A match takes about ten minutes. The usual 100 would take twice as long |
+| Start of a round | The players take turns, with any domino | Fair, and quicker to explain than the highest double |
+| Playing | One tap, or two if it fits at both ends. No questions or hints | The owner asked for this in Scopa |
+| Drawing | A button that only appears when nothing fits. The computer draws three times as fast as it plays | Nothing else is possible then, and it may have to draw many times |
+| Levels | Easy plays anything that fits, medium the heaviest, hard tries out 40 ways in which the hidden dominoes could lie | Medium wins about 70% against easy, hard about 78% against medium |
+| Place in the list | After Liar's Dice | Both are played with pips, before the card games |

@@ -4,7 +4,7 @@ import PackageDescription
 // One rules target per game, each depending only on GameCore.
 let games = [
   "Battleships", "Checkers", "Chess", "LiarsDice", "CrazyEights", "Poker", "AirHockey", "TiltMaze",
-  "Reactor", "PingPong", "Blackjack", "Scopa", "ConnectFour", "DotsAndBoxes",
+  "Reactor", "PingPong", "Blackjack", "Scopa", "ConnectFour", "Dominoes", "DotsAndBoxes",
 ]
 
 let package = Package(
@@ -29,7 +29,7 @@ for target in package.targets {
   // without this in the debug builds that Xcode puts on a phone.
   let slow = [
     "GameCore", "ChessRules", "CheckersRules", "PokerRules", "BlackjackRules", "ScopaRules",
-    "ConnectFourRules", "DotsAndBoxesRules",
+    "ConnectFourRules", "DominoesRules", "DotsAndBoxesRules",
   ]
   if slow.contains(target.name) {
     target.swiftSettings?.append(.unsafeFlags(["-O"], .when(configuration: .debug)))

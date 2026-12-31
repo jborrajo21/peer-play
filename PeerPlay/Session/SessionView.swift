@@ -229,6 +229,7 @@ extension Game {
     case .connectFour: "circle.grid.3x3.fill"
     case .dotsAndBoxes: "square.grid.3x3"
     case .liarsDice: "die.face.5.fill"
+    case .dominoes: "rectangle.split.1x2.fill"
     case .crazyEights: "8.circle.fill"
     case .poker: "suit.spade.fill"
     case .blackjack: "21.circle.fill"

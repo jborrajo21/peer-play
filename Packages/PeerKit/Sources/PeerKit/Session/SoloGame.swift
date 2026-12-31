@@ -5,6 +5,7 @@ import CheckersRules
 import ChessRules
 import ConnectFourRules
 import CrazyEightsRules
+import DominoesRules
 import DotsAndBoxesRules
 import Foundation
 import GameCore
@@ -36,10 +37,8 @@ extension Difficulty {
 public final class SoloGame {
   /// The games that make sense against the computer. The others are about helping each other.
   public static let games: [Game] = [
-    .battleships, .checkers, .chess, .connectFour, .dotsAndBoxes, .liarsDice, .crazyEights, .poker,
-    .blackjack,
-    .scopa,
-    .airHockey, .pingPong,
+    .battleships, .checkers, .chess, .connectFour, .dotsAndBoxes, .liarsDice, .dominoes,
+    .crazyEights, .poker, .blackjack, .scopa, .airHockey, .pingPong,
   ]
 
   /// The person's side. It hosts.
@@ -174,6 +173,7 @@ public final class SoloGame {
     case let match as Match<ConnectFourRules>: await move(in: match)
     case let match as Match<DotsAndBoxesRules>: await move(in: match)
     case let match as Match<LiarsDiceRules>: await move(in: match)
+    case let match as Match<DominoesRules>: await move(in: match)
     case let match as Match<CrazyEightsRules>: await move(in: match)
     case let match as Match<PokerRules>: await move(in: match)
     case let match as Match<BlackjackRules>: await move(in: match)
@@ -205,7 +205,8 @@ public final class SoloGame {
       idle = (match.id, view)
       return
     }
-    try? await Task.sleep(until: start + thinkingTime, clock: .continuous)
+    let wait = Rules.isQuick(move) ? thinkingTime / 3 : thinkingTime
+    try? await Task.sleep(until: start + wait, clock: .continuous)
     // The person may have quit, or offered a draw, in the meantime.
     guard !Task.isCancelled, !isPaused, computer.match === match, match.outcome == nil else {
       return

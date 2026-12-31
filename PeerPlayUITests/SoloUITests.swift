@@ -76,7 +76,8 @@ final class SoloUITests: XCTestCase {
   func test_S15_07_everyGameStarts() {
     let app = launch()
     let games = [
-      "battleships", "checkers", "chess", "connectFour", "dotsAndBoxes", "liarsDice", "crazyEights",
+      "battleships", "checkers", "chess", "connectFour", "dotsAndBoxes", "liarsDice", "dominoes",
+      "crazyEights",
       "poker",
       "blackjack", "scopa", "airHockey", "pingPong",
     ]
