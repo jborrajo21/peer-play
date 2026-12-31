@@ -13,6 +13,7 @@ import PokerRules
 import PoolRules
 import ScopaRules
 import Testing
+import WavelengthRules
 
 @testable import PeerKit
 
@@ -302,6 +303,19 @@ func playMatchAndRematch<Rules: GameRules>(
       return .shoot(quick ?? .init(angle: 0, power: 0), cueBall: nil)
     }
     #expect(outcomes.count == 2)
+  }
+
+  @Test("S24-05: a match and a rematch finish over a link that breaks")
+  func wavelength() async throws {
+    let outcomes = try await playMatchAndRematch(
+      .wavelength, WavelengthRules.self, dropAfter: 9
+    ) { view, me, generator in
+      if view.guess != nil { return view.isReady ? nil : .nextRound }
+      if view.guide == me { return generator.pick(view.choices).map { .choose($0) } }
+      return view.scale == nil ? nil : .guess(Place(generator.next(below: 101)))
+    }
+    #expect(outcomes.count == 2)
+    #expect(outcomes.allSatisfy { $0 == .teamWin || $0 == .teamLoss })
   }
 
   @Test("S8-08: no message to the guest contains a seed")

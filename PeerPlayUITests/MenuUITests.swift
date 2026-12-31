@@ -25,9 +25,9 @@ final class MenuUITests: XCTestCase {
       "Blackjack",
       "Scopa",
       "Air Hockey",
-      "Ping Pong", "Tilt Maze", "Reactor",
+      "Ping Pong", "Tilt Maze", "Reactor", "Wavelength",
     ]
-    let onlyForTwo = ["Tilt Maze", "Reactor"]
+    let onlyForTwo = ["Tilt Maze", "Reactor", "Wavelength"]
     let rows = app.descendants(matching: .any)
       .matching(NSPredicate(format: "identifier BEGINSWITH 'game-'"))
     XCTAssertTrue(app.textFields["player-name"].waitForExistence(timeout: 20))

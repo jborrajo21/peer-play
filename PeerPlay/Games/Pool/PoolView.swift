@@ -10,6 +10,9 @@ struct PoolView: View {
   @State private var power = 0.0
   /// Where this player put the cue ball for the next shot.
   @State private var cueBall: Vector?
+  /// Where to hit the cue ball: right and up from its middle.
+  @State private var spin = Vector.zero
+  @State private var isChoosingSpin = false
   @State private var film: Film?
   @State private var touch: Touch?
 
@@ -63,7 +66,17 @@ struct PoolView: View {
           .accessibilityIdentifier("status")
         HStack(spacing: 10) {
           table(view)
-          PowerControl(power: $power, isEnabled: isMyTurn(view)) { shoot(view, power: $0) }
+            .overlay {
+              if isChoosingSpin, isMyTurn(view) {
+                SpinPicker(spin: $spin) { isChoosingSpin = false }
+                  .clipShape(.rect(cornerRadius: 20))
+              }
+            }
+          VStack(spacing: 10) {
+            spinButton(view)
+            PowerControl(power: $power, isEnabled: isMyTurn(view)) { shoot(view, power: $0) }
+          }
+          .frame(width: 44)
         }
         .padding(.horizontal, Spacing.board)
         .playArea()
@@ -77,6 +90,7 @@ struct PoolView: View {
       }
       .onChange(of: view.last?.number) {
         (cueBall, power, target) = (nil, 0, nil)
+        (spin, isChoosingSpin) = (.zero, false)
         // Not when a match is opened again, long after the shot.
         if let last = view.last, view.isRolling { film = Film(last) }
       }
@@ -139,7 +153,8 @@ struct PoolView: View {
           let balls = shownBalls(view, at: timeline.date)
           if isMyTurn(view), let cueBall = balls[0] {
             drawing.drawAim(
-              from: cueBall, angle: angle, power: power, on: balls, targets: view.targets,
+              from: cueBall, angle: angle, power: power, spin: spin, on: balls,
+              targets: view.targets,
               in: context)
             if view.placing != .none { drawing.drawPlacing(at: cueBall, in: context) }
           }
@@ -172,6 +187,25 @@ struct PoolView: View {
           Button("Move the cue ball up") { moveCueBall(Vector(0, -1), view) }
           Button("Move the cue ball down") { moveCueBall(Vector(0, 1), view) }
         }
+      }
+    }
+  }
+
+  private func spinButton(_ view: PoolRules.PlayerView) -> some View {
+    Button {
+      isChoosingSpin.toggle()
+    } label: {
+      SpinBall(spin: spin).frame(width: 44, height: 44)
+    }
+    .buttonStyle(.plain)
+    .disabled(!isMyTurn(view))
+    .opacity(isMyTurn(view) ? 1 : 0.4)
+    .accessibilityLabel("Spin")
+    .accessibilityValue("hits \(SpinPicker.describe(spin))")
+    .accessibilityIdentifier("spin")
+    .accessibilityActions {
+      if isMyTurn(view) {
+        SpinPicker.actions($spin)
       }
     }
   }
@@ -249,7 +283,7 @@ struct PoolView: View {
   private func shoot(_ view: PoolRules.PlayerView, power: Double) {
     guard isMyTurn(view) else { return }
     let place = view.placing == .none ? nil : shownBalls(view, at: .now)[0]
-    match.play(.shoot(.init(angle: angle, power: power), cueBall: place))
+    match.play(.shoot(.init(angle: angle, power: power, spin: spin), cueBall: place))
   }
 
   /// A first aim, so that the line is where the player looks.

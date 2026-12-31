@@ -92,7 +92,96 @@ func pockets() {
   #expect(short.pocketed.isEmpty && end > 0.1 && end < 0.95, "\(end)")
 }
 
-@Test("S22-02: in 3,000 random shots, all balls stay on the table without lying in each other")
+@Test("S23-01: top spin sends the cue ball on after a hit, and back spin brings it back")
+func topAndBackSpin() throws {
+  /// Where the cue ball stops after a straight hit at 1.2.
+  func end(_ height: Double, power: Double = 0.35) throws -> Double {
+    let run = PoolTable.run(
+      .init(angle: up, power: power, spin: Vector(0, height)),
+      on: balls([0: Vector(0.4, 1.5), 3: Vector(0.4, 1.2)]))
+    #expect(run.firstHit == 3)
+    let cue = try #require(run.balls[0])
+    #expect(abs(cue.x - 0.4) < 0.001)
+    return cue.y
+  }
+  let hit = 1.2 + 2 * PoolTable.radius
+  #expect(abs(try end(0) - hit) < 0.03)
+  #expect(try end(1) < hit - 0.15)
+  #expect(try end(-1, power: 0.5) > hit + 0.15)
+  // The further from the middle, the more.
+  #expect(try end(-1) > end(-0.5) && end(-0.5) > end(0) && end(0) > end(0.5) && end(0.5) > end(1))
+
+  // The object ball goes the same way with any spin.
+  for spin in [Vector(1, 0), Vector(-1, 0), Vector(0, 1), Vector(0, -1)] {
+    let table = balls([0: Vector(0.48, 1.5), 3: Vector(0.5, 1.2)])
+    var paths: [Vector] = []
+    for spin in [spin, .zero] {
+      var moved: Vector?
+      _ = PoolTable.run(.init(angle: up, power: 0.5, spin: spin), on: table) {
+        if moved == nil, let now = $0[3], (now - Vector(0.5, 1.2)).size > 0.05 {
+          moved = now - Vector(0.5, 1.2)
+        }
+      }
+      paths.append(try #require(moved))
+    }
+    #expect(abs(atan2(paths[0].y, paths[0].x) - atan2(paths[1].y, paths[1].x)) < 0.002)
+  }
+}
+
+@Test("S23-01: side spin turns the way off a cushion to its side")
+func sideSpin() throws {
+  /// How far to the right of the player the ball is after it came back from a cushion.
+  func aside(_ side: Double, angle: Double) throws -> Double {
+    // Sideways, not in line with the middle pockets.
+    let start = Vector(0.5, abs(sin(angle)) > 0.5 ? 1 : 1.3)
+    let run = PoolTable.run(
+      .init(angle: angle, power: 0.35, spin: Vector(side, 0)), on: balls([0: start]))
+    let way = try #require(run.balls[0]) - start
+    return (way * Vector(-sin(angle), cos(angle))).sum()
+  }
+  for angle in [up, -up, 0.0, .pi] {
+    #expect(abs(try aside(0, angle: angle)) < 0.001)
+    #expect(try aside(0.5, angle: angle) > 0.05)
+    #expect(try aside(1, angle: angle) > aside(0.5, angle: angle))
+    #expect(try aside(-1, angle: angle) < -0.05)
+  }
+}
+
+@Test("S23-01: a cushion that is only grazed hardly changes the way, with any side spin")
+func grazedCushion() {
+  for side in [-1.0, 0, 1] {
+    var places: [Vector] = []
+    _ = PoolTable.run(
+      .init(angle: up + 0.02, power: 0.5, spin: Vector(side, 0)),
+      on: balls([0: Vector(1 - PoolTable.radius - 0.005, 1.7)])
+    ) { if let place = $0[0] { places.append(place) } }
+    let steps = zip(places, places.dropFirst()).map { ($1 - $0).size }
+    #expect(steps.count > 30)
+    // It never gets faster by itself.
+    for (before, after) in zip(steps, steps.dropFirst()) {
+      #expect(after <= before * 1.1 + 0.000_5, "\(side)")
+    }
+  }
+}
+
+@Test("S23-02: spin from outside the ball is refused, and older shots without spin still open")
+func spinLimits() throws {
+  let shot = PoolTable.Shot(angle: 1, power: 0.5, spin: Vector(0.6, -0.8))
+  let data = try JSONEncoder().encode(shot)
+  #expect(try JSONDecoder().decode(PoolTable.Shot.self, from: data) == shot)
+  let old = Data("{\"angle\":1,\"power\":0.5}".utf8)
+  #expect(try JSONDecoder().decode(PoolTable.Shot.self, from: old) == .init(angle: 1, power: 0.5))
+  for spin in [Vector(1, 1), Vector(-1.1, 0), Vector(.nan, 0), Vector(0, .infinity)] {
+    #expect(!PoolTable.Shot(angle: 1, power: 0.5, spin: spin).isPossible)
+  }
+  let wrong = try JSONEncoder().encode(PoolTable.Shot(angle: 1, power: 0.5, spin: Vector(1, 1)))
+  #expect(throws: DecodingError.self) {
+    try JSONDecoder().decode(PoolTable.Shot.self, from: wrong)
+  }
+}
+
+@Test(
+  "S22-02, S23-02: in 3,000 random shots, all balls stay on the table without lying in each other")
 func randomShots() throws {
   var generator = SplitMix64(seed: 22)
   var longest = 0.0
@@ -102,7 +191,8 @@ func randomShots() throws {
     for number in 0..<10 {
       let shot = PoolTable.Shot(
         angle: number == 0 ? up + generator.error(0.05) : generator.fraction() * 7,
-        power: number == 0 ? 1 : generator.fraction())
+        power: number == 0 ? 1 : generator.fraction(),
+        spin: Vector(generator.error(0.7), generator.error(0.7)))
       var frames = 0
       let before = state.balls
       let run = PoolTable.run(shot, on: before) { _ in frames += 1 }

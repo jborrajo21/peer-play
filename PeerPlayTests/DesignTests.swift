@@ -42,7 +42,7 @@ import Testing
         (.gate, .background),
         (.exit, .table), (.cover, .background), (.cover, .surface), (.onCover, .cover),
         (.ball, .tableTop), (.whitePiece, .tableTop), (.batHandle, .table),
-        (.highlight, .blackPiece),
+        (.highlight, .blackPiece), (.blackPiece, .ball),
       ] + GameReview.Quality.allCases.map { ($0.palette, .background) }
     for (pairs, minimum) in [(text, 4.5), (pieces, 3)] {
       for (a, b) in pairs {

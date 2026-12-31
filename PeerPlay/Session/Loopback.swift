@@ -18,6 +18,7 @@
   import ReactorRules
   import ScopaRules
   import TiltMazeRules
+  import WavelengthRules
 
   /// Plays against a scripted player inside this app. Used by UI tests: `-loopback`.
   /// With `-playAsGuest <game>`, the scripted player hosts and starts that game.
@@ -158,6 +159,7 @@
       case let match as Match<PokerRules>: play(match, poker)
       case let match as Match<BlackjackRules>: play(match, blackjack)
       case let match as Match<ScopaRules>: play(match, scopa)
+      case let match as Match<WavelengthRules>: play(match, wavelength)
       case let match as AirHockeyMatch: airHockey(match)
       case let match as PingPongMatch: pingPong(match)
       case let match as TiltMazeMatch: tiltMaze(match)
@@ -259,6 +261,22 @@
     private static func scopa(_ view: ScopaRules.PlayerView, _ me: Player) -> ScopaRules.Move? {
       if view.result != nil { return view.isReady ? nil : .nextRound }
       return view.round > 0 && view.turn == me ? view.plays.first : nil
+    }
+
+    private static var guessing = (round: 0, since: ContinuousClock.now)
+
+    /// Always guesses the middle, after the time it takes to say a clue.
+    private static func wavelength(
+      _ view: WavelengthRules.PlayerView, _ me: Player
+    ) -> WavelengthRules.Move? {
+      if view.guess != nil { return view.isReady ? nil : .nextRound }
+      if view.guide == me { return view.choices.first.map { .choose($0) } }
+      guard view.scale != nil else {
+        guessing.round = 0
+        return nil
+      }
+      if guessing.round != view.round { guessing = (view.round, .now) }
+      return guessing.since.duration(to: .now) >= .seconds(2) ? .guess(Place(50)) : nil
     }
 
     /// Follows the puck and sends it back, a little slower than a person could.

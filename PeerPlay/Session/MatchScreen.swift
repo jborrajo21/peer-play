@@ -13,6 +13,7 @@ import PokerRules
 import PoolRules
 import ScopaRules
 import SwiftUI
+import WavelengthRules
 
 /// What every game shares: the title, quitting, the result and the rematch.
 struct MatchScreen<Content: View>: View {
@@ -175,6 +176,8 @@ struct MatchView: View {
         BlackjackView(match: match, opponent: session.opponentName)
       case let match as Match<ScopaRules>:
         ScopaView(match: match, opponent: session.opponentName)
+      case let match as Match<WavelengthRules>:
+        WavelengthView(match: match, opponent: session.opponentName)
       case let match as AirHockeyMatch:
         AirHockeyView(match: match, opponent: session.opponentName)
       case let match as PingPongMatch:

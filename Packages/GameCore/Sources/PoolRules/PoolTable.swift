@@ -25,6 +25,10 @@ public enum PoolTable {
   /// Longer than any real shot takes.
   static let longestShot = 20.0
   private static let step = 1.0 / 800
+  /// How fast the cloth changes the speed of a ball that turns too fast or too slowly.
+  private static let grip = 0.8
+  /// How much of the force of a cushion side spin can turn aside.
+  private static let cushionGrip = 0.25
   /// Pairs of balls are followed when there is less than this between them.
   private static let reach = 0.1
 
@@ -102,22 +106,30 @@ public enum PoolTable {
     public let angle: Double
     /// From 0 to 1.
     public let power: Double
+    /// Where the cue hits the ball, seen from the player: right and up, at most 1 from the
+    /// middle. Above the middle the ball rolls on after a hit, and below it comes back. To the
+    /// right it leaves a cushion further to the right.
+    public let spin: Vector
 
-    public init(angle: Double, power: Double) {
-      (self.angle, self.power) = (angle, power)
+    public init(angle: Double, power: Double, spin: Vector = .zero) {
+      (self.angle, self.power, self.spin) = (angle, power, spin)
     }
 
     public init(from decoder: any Decoder) throws {
       let container = try decoder.container(keyedBy: CodingKeys.self)
       angle = try container.decode(Double.self, forKey: .angle)
       power = try container.decode(Double.self, forKey: .power)
+      // Older saved games have none.
+      spin = try container.decodeIfPresent(Vector.self, forKey: .spin) ?? .zero
       guard isPossible else {
         throw DecodingError.dataCorruptedError(
           forKey: .angle, in: container, debugDescription: "Not a shot")
       }
     }
 
-    var isPossible: Bool { abs(angle) <= 100 && (0...1).contains(power) }
+    var isPossible: Bool {
+      abs(angle) <= 100 && (0...1).contains(power) && spin.size <= 1.000_1
+    }
 
     var velocity: Vector {
       let speed =
@@ -147,6 +159,10 @@ public enum PoolTable {
     guard balls[0] != nil else { return run }
     var velocities = [Vector](repeating: .zero, count: 16)
     velocities[0] = shot.velocity
+    // What the cue ball turns faster or slower than it rolls. It pushes the ball on or back.
+    var turning = shot.velocity * (1.5 * shot.spin.y)
+    // Around the vertical axis. It only matters at the cushions.
+    var side = shot.velocity.size * 0.8 * shot.spin.x
     var positions = balls.positions.map { $0 ?? .zero }
     var present = balls.numbers
     var steps = 0
@@ -163,12 +179,19 @@ public enum PoolTable {
     }
 
     while run.seconds < longestShot {
-      let moving = present.filter { velocities[$0] != .zero }
+      let moving = present.filter { velocities[$0] != .zero || ($0 == 0 && turning != .zero) }
       if moving.isEmpty { break }
       if let show, run.seconds >= nextFrame {
         save()
         show(run.balls)
         nextFrame += 1.0 / 60
+      }
+      if turning != .zero {
+        // The cloth turns the difference into speed, as with a real ball.
+        let change = min(turning.size / 3.5, grip * step)
+        let push = turning / turning.size * change
+        velocities[0] += push
+        turning = turning.size / 3.5 > change ? turning - push * 3.5 : .zero
       }
       var fastest = 0.0
       for ball in moving {
@@ -203,10 +226,23 @@ public enum PoolTable {
         if isPocketed(positions[ball]) || isInOpening {
           run.pocketed.append(ball)
           velocities[ball] = .zero
+          if ball == 0 { turning = .zero }
           present.removeAll { $0 == ball }
           near.removeAll { $0.0 == ball || $0.1 == ball }
-        } else if bounce(&positions[ball], &velocities[ball]), run.firstHit != nil {
-          run.hasTouchedCushion = true
+          continue
+        }
+        let before = velocities[ball]
+        guard bounce(&positions[ball], &velocities[ball]) else { continue }
+        if run.firstHit != nil { run.hasTouchedCushion = true }
+        let change = velocities[ball] - before
+        if ball == 0, side != 0, change != .zero {
+          // To the right of the way into the cushion.
+          let inwards = change / -change.size
+          // As with any rub, no more than the force of the touch allows.
+          let limit = cushionGrip * change.size
+          let push = min(max(0.4 * side, -limit), limit)
+          velocities[0] += Vector(-inwards.y, inwards.x) * push
+          side -= push
         }
       }
       steps += 1

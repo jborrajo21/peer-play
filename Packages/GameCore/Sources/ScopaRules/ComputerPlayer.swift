@@ -1,6 +1,9 @@
 import GameCore
 
 extension ScopaRules: ComputerPlayable {
+  /// What it takes stays on the table for a moment anyway.
+  public static func isQuick(_ move: Move) -> Bool { true }
+
   public static func computerMove(
     in view: PlayerView, for player: Player, difficulty: Difficulty,
     using generator: inout SplitMix64

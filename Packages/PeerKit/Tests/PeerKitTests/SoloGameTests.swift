@@ -255,6 +255,6 @@ import Testing
   func levels() {
     #expect(Set(Difficulty.allCases.map(\.computer.id)).count == 3)
     #expect(Difficulty.easy.computer.id.uuidString == "00000000-0000-4000-8000-000000000001")
-    #expect(Set(Game.allCases).subtracting(SoloGame.games) == [.tiltMaze, .reactor])
+    #expect(Set(Game.allCases).subtracting(SoloGame.games) == [.tiltMaze, .reactor, .wavelength])
   }
 }

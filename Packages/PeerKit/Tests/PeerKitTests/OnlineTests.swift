@@ -430,6 +430,8 @@ private struct TestRelay {
   @Test("S16-05: only the games without real-time play are played online")
   func games() {
     #expect(
-      Set(Game.allCases).subtracting(Game.online) == [.airHockey, .pingPong, .tiltMaze, .reactor])
+      Set(Game.allCases).subtracting(Game.online) == [
+        .airHockey, .pingPong, .tiltMaze, .reactor, .wavelength,
+      ])
   }
 }

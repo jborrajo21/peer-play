@@ -47,7 +47,7 @@ struct ScopaView: View {
         shownTable = isTaking ? before.table + [play.card] : nil
       }
       .task(id: shownTable) {
-        guard shownTable != nil, (try? await Task.sleep(for: .seconds(1.2))) != nil else { return }
+        guard shownTable != nil, (try? await Task.sleep(for: .seconds(0.6))) != nil else { return }
         shownTable = nil
       }
       .onChange(of: view.lastPlay) { _, play in
@@ -111,7 +111,7 @@ struct ScopaView: View {
       }
     }
     .allowsHitTesting(isMyTurn(view))
-    .animation(reduceMotion ? nil : .snappy, value: cards)
+    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: cards)
     .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: choice)
   }
 
@@ -150,7 +150,7 @@ struct ScopaView: View {
       }
     }
     .frame(height: 84 * ScopaCardView.height)
-    .animation(reduceMotion ? nil : .snappy, value: view.myHand)
+    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: view.myHand)
     .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: choice)
   }
 
