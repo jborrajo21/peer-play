@@ -114,6 +114,8 @@ struct PairingView: View {
         .font(.title.monospacedDigit().bold())
         .keyboardType(.numberPad)
         .focused($isTyping)
+        .submitLabel(.join)
+        .onSubmit { join(host) }
         .onAppear { isTyping = true }
         // An iPad's keyboard has letters too.
         .onChange(of: typedCode) { _, typed in
@@ -122,20 +124,22 @@ struct PairingView: View {
         }
         .accessibilityLabel("Code on \(host.name)")
         .accessibilityIdentifier("code-field")
-      Button("Join") {
-        guard let code = PairingCode(typedCode) else { return }
-        isTyping = false
-        chosenHost = nil
-        model.join(host, code: code)
-      }
-      .disabled(PairingCode(typedCode) == nil)
-      .accessibilityIdentifier("join")
+      Button("Join") { join(host) }
+        .disabled(PairingCode(typedCode) == nil)
+        .accessibilityIdentifier("join")
       Button("Cancel", role: .cancel) { chosenHost = nil }
     } header: {
       Text(host.name)
     } footer: {
       Text("It’s shown on the other device.")
     }
+  }
+
+  private func join(_ host: NearbyHost) {
+    guard let code = PairingCode(typedCode) else { return }
+    isTyping = false
+    chosenHost = nil
+    model.join(host, code: code)
   }
 
   private func failure(_ error: PeerError) -> some View {

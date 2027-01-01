@@ -101,7 +101,8 @@ struct DominoesView: View {
         play(choice.tapTable(end, in: view))
       }
     }
-    .aspectRatio(1.3, contentMode: .fit)
+    // Lower on an iPad, where two rows of dominoes must fit below it.
+    .aspectRatio(page.isLarge ? 1.5 : 1.3, contentMode: .fit)
     .animation(reduceMotion ? nil : .snappy, value: view.row)
     .accessibilityElement()
     .accessibilityLabel("Table")

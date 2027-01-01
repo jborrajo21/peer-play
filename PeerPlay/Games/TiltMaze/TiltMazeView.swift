@@ -72,6 +72,8 @@ final class TiltMazeScene: SKScene {
   private let match: TiltMazeMatch
   private let motion = CMMotionManager()
   private var tilt: Tilt?
+  /// Which way round the picture was when `tilt` was measured.
+  private var turn = UIInterfaceOrientation.portrait
   /// Used where there is no motion sensor, as in the simulator.
   private var dragStart: CGPoint?
   private var dragged = Vector.zero
@@ -125,8 +127,12 @@ final class TiltMazeScene: SKScene {
 
   private var push: Vector {
     guard let gravity = motion.deviceMotion?.gravity else { return dragged }
-    let (right, up) = ScreenTurn.onScreen(
-      right: gravity.x, up: gravity.y, ScreenTurn.now)
+    let now = ScreenTurn.now
+    if now != turn {
+      // Level was measured from another edge, which would push the marble.
+      (tilt, turn) = (nil, now)
+    }
+    let (right, up) = ScreenTurn.onScreen(right: gravity.x, up: gravity.y, now)
     let direction = SIMD3(right, up, gravity.z)
     let tilt = tilt ?? Tilt(calibratedAt: direction)
     self.tilt = tilt

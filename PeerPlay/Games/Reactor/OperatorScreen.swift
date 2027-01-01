@@ -260,6 +260,12 @@ private struct LevelControls: View {
             .font(.footnote)
         }
       }
+      // Leaning an iPad can turn the picture, and then the angle is another one.
+      .onChange(of: ScreenTurn.now) {
+        guard isHolding else { return }
+        isHolding = false
+        onRelease()
+      }
       .onChange(of: context.date) { old, new in
         if isHolding { onHold(angle, min(new.timeIntervalSince(old), 0.25)) }
       }

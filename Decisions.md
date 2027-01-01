@@ -315,6 +315,7 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Layout | One column in the middle, also sideways | Every game keeps the order that players know from the phone |
 | Size | The column is 0.7 times as wide as the window is high, and things grow up to twice | Leaves space above and below a board |
 | Direction | Any on iPad, still only upright on iPhone | iPads are often used sideways, and the system asks for it |
-| Turning while tilting | The picture may turn in Tilt Maze, but tilting stays right | The system does not let an app in a window stop it |
+| Turning while tilting | If the picture turns, Tilt Maze takes the new position as level, and Reactor stops holding the angle | The system does not let an app in a window stop it. The rotation lock in Control Centre does |
+| After a match | The board keeps its size, and sideways the page can scroll behind the result | The board should not move, as on small iPhones |
 | Pulse in Reactor | A lamp on iPads, as they cannot vibrate | Otherwise the module could only be solved with Show pattern |
 | Texts | "Device" instead of "phone", also on iPhones | It is right for each pair of devices |

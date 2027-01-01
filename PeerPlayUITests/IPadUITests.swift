@@ -56,6 +56,15 @@ final class IPadUITests: XCTestCase {
       let card = app.descendants(matching: .any)["Face-down card"].firstMatch.frame
       XCTAssertGreaterThan(card.width, 50, "Cards are too small \(name)")
     }
+    if !["airHockey", "pingPong", "tiltMaze"].contains(game) {
+      // A page that fits does not move. Beside the game, where a touch does nothing else.
+      let side = app.windows.firstMatch
+      side.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.7)).press(
+        forDuration: 0.05,
+        thenDragTo: side.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.3)))
+      XCTAssertEqual(
+        playArea(app).frame.minY, area.minY, accuracy: 1, "\(game) \(name) has to scroll")
+    }
     for button in try controls([.button, .slider], in: app) {
       XCTAssertTrue(
         window.insetBy(dx: -1, dy: -1).contains(button.frame),

@@ -34,7 +34,7 @@ struct ManualView: View {
         }
       }
       Section("Pulse") {
-        Text("Find the pattern that \(opponent) feels, and say its number.")
+        Text("Find the pattern that \(opponent) describes, and say its number.")
         ForEach(manual.pulseCodes, id: \.number) { code in
           LabeledContent {
             Text("\(code.number)").bold()
