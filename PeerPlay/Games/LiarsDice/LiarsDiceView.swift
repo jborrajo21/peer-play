@@ -104,7 +104,7 @@ struct LiarsDiceView: View {
     let isOut = view.myDice.count - (view.reveal?.loser == match.me ? 1 : 0) <= 0
     if view.isReady || isOut {
       ProgressView(
-        "Waiting for \(seats.isPair ? seats.name(match.me.other) : "the others") to roll…")
+        "Waiting for \(seats.waitingName) to roll…")
     } else {
       rollButton("Shake or tap to roll again") {
         if !match.isMovePending { match.play(.nextRound) }

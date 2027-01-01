@@ -9,9 +9,7 @@ extension ScopaRules: ComputerPlayable {
     using generator: inout SplitMix64
   ) -> Move? {
     if view.result != nil {
-      let scores = Player.pair.map { view.scores[$0] ?? 0 }
-      let isOver = scores.max()! >= pointsToWin && scores[0] != scores[1]
-      return view.isReady || isOver ? nil : .nextRound
+      return view.isReady || winner(with: view.scores) != nil ? nil : .nextRound
     }
     guard view.round > 0, view.turn == player else { return nil }
     let plays = view.plays
@@ -27,7 +25,8 @@ extension ScopaRules: ComputerPlayable {
       let unknown = Card.italianDeck.filter { !known.contains($0) }
       return generator.best(of: plays) {
         gain($0, on: view.table)
-          - reply(to: $0, on: view.table, from: unknown, holding: view.opponentCardCount)
+          - reply(
+            to: $0, on: view.table, from: unknown, holding: view.handCounts[player.other] ?? 0)
       }
     }
   }

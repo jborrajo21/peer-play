@@ -297,3 +297,136 @@ func leaks() throws {
     #expect(!Rules.isPossible(copy), "\(index)")
   }
 }
+
+// MARK: More than two
+
+@Test("S27-01: three play for themselves, and only the one with the most gets a point")
+func three() throws {
+  func count(_ text: String, _ scopas: Int = 0) -> Rules.Count {
+    .init(cards(text), scopas: scopas)
+  }
+  let counts = [count("7c 7u 7s 7b", 1), count("1c 2c 1u 1s 1b"), count("3c 4c 5u 5s 5b")]
+  let points = counts.indices.map { index in
+    counts[index].points(against: counts.indices.filter { $0 != index }.map { counts[$0] })
+  }
+  // The second and third share cards and coins.
+  #expect(points == [3, 0, 0])
+
+  var state = Rules.initial(seed: 1, firstPlayer: .guest, players: 3)
+  #expect(Rules.advance(&state, by: .zero) { 7 })
+  #expect(state.deck.count == 27 && state.hands.count == 3 && state.turn == .guest)
+  for player in [Player.guest, .third, .host, .guest] {
+    #expect(state.turn == player)
+    try Rules.apply(
+      #require(Rules.view(of: state, for: player).plays.first), by: player, to: &state)
+    #expect(Rules.isPossible(state))
+  }
+  state.scores = [.host: 12, .guest: 12, .third: 3]
+  #expect(Rules.outcome(of: state) == nil)
+  state.scores[.third] = 13
+  #expect(Rules.outcome(of: state) == .win(.third))
+}
+
+@Test("S27-02: four play in pairs, who share their cards and win together")
+func pairs() throws {
+  var state = Rules.initial(seed: 1, firstPlayer: .third, players: 4)
+  #expect(Rules.advance(&state, by: .zero) { 7 })
+  #expect(Set(state.scores.keys) == [.host, .guest] && state.deck.count == 24)
+  state.hands = [
+    .host: cards("2u"), .guest: cards("5u"), .third: cards("7u"), .fourth: cards("3b"),
+  ]
+  state.table = cards("3s 4s")
+  state.taken = [.host: [], .guest: []]
+  try Rules.apply(.play(cards("7u")[0], taking: cards("3s 4s")), by: .third, to: &state)
+  #expect(state.taken[.host]?.count == 3 && state.scopas == [.host: 1, .guest: 0])
+  #expect(state.turn == .fourth)
+  try Rules.apply(.play(cards("3b")[0], taking: []), by: .fourth, to: &state)
+  #expect(state.turn == .host)
+  state.scores = [.host: 11, .guest: 4]
+  #expect(Rules.outcome(of: state) == .winners([.host, .third]))
+  state.scores = [.host: 11, .guest: 12]
+  #expect(Rules.outcome(of: state) == .winners([.guest, .fourth]))
+}
+
+@Test("S27-03: random matches of 3 and 4 finish, and hands and the deck stay hidden")
+func randomTables() throws {
+  var wins: [Outcome] = []
+  for seed in 0..<2_000 {
+    var generator = SplitMix64(seed: UInt64(seed))
+    let players = Player.table(of: 3 + seed % 2)
+    var state = Rules.initial(
+      seed: 0, firstPlayer: generator.pick(players)!, players: players.count)
+    var steps = 0
+    while Rules.outcome(of: state) == nil {
+      steps += 1
+      try #require(steps < 5_000)
+      _ = Rules.advance(&state, by: .zero) { generator.next() }
+      if state.result != nil {
+        for player in players { try Rules.apply(.nextRound, by: player, to: &state) }
+      } else {
+        let player = state.turn
+        let view = Rules.view(of: state, for: player)
+        if seed.isMultiple(of: 20) {
+          // Deal everything again that this player has not seen.
+          var changed = state
+          var hidden = state.deck + players.filter { $0 != player }.flatMap { state.hands[$0]! }
+          generator.shuffle(&hidden)
+          for other in players where other != player {
+            let count = state.hands[other]!.count
+            changed.hands[other] = Array(hidden.prefix(count))
+            hidden.removeFirst(count)
+          }
+          changed.deck = hidden
+          #expect(Rules.view(of: changed, for: player) == view)
+          #expect(Rules.isPossible(state))
+        }
+        let play = generator.pick(view.plays)
+        try Rules.apply(#require(play), by: player, to: &state)
+      }
+      if state.result != nil { #expect(Rules.isPossible(state)) }
+    }
+    wins.append(try #require(Rules.outcome(of: state)))
+  }
+  for outcome: Outcome in [
+    .win(.host), .win(.guest), .win(.third), .winners([.host, .third]),
+    .winners([.guest, .fourth]),
+  ] { #expect(wins.count { $0 == outcome } > 250, "\(outcome)") }
+
+  // Damaged saves.
+  var state = Rules.initial(seed: 1, firstPlayer: .host, players: 3)
+  _ = Rules.advance(&state, by: .zero) { 1 }
+  #expect(Rules.isPossible(state))
+  for damage: (inout Rules.State) -> Void in [
+    { $0.turn = .fourth }, { $0.scores[.fourth] = 0 }, { $0.hands[.third] = nil },
+    { $0.hands[.third]!.removeLast() },
+  ] {
+    var copy = state
+    damage(&copy)
+    #expect(!Rules.isPossible(copy))
+  }
+}
+
+@Test("S27-01, S27-02: the end of a round counts for the right players or pair")
+func endOfARound() throws {
+  func last(_ count: Int, _ player: Player, taker: Player) throws -> Rules.State {
+    var state = Rules.initial(seed: 1, firstPlayer: player, players: count)
+    _ = Rules.advance(&state, by: .zero) { 7 }
+    state.deck = []
+    for other in state.players { state.hands[other] = [] }
+    state.hands[player] = cards("1s")
+    state.table = cards("4c 5c 6c")
+    for side in state.players.sides { (state.taken[side], state.scopas[side]) = ([], 1) }
+    state.taken[.guest] = cards("1u 2u 3u")
+    state.taken[state.players.side(of: taker)] = cards("7c")
+    state.lastTaker = taker
+    try Rules.apply(.play(cards("1s")[0], taking: []), by: player, to: &state)
+    return state
+  }
+  // A scopa each. The most cards, the most coins and the seven of coins go to one.
+  let pairs = try last(4, .fourth, taker: .third)
+  #expect(Set(pairs.taken[.host]!) == Set(cards("7c 4c 5c 6c 1s")) && pairs.table.isEmpty)
+  #expect(pairs.scores == [.host: 4, .guest: 1] && pairs.result?.count == 2)
+  let three = try last(3, .host, taker: .third)
+  #expect(three.taken[.third]?.count == 5 && three.taken[.host] == [])
+  #expect(three.scores == [.host: 1, .guest: 1, .third: 4] && three.result?.count == 3)
+}

@@ -1,17 +1,19 @@
 import GameCore
 
-/// Scopa for two: take cards from the table with one of the same value, or with the sum.
+/// Scopa: take cards from the table with one of the same value, or with the sum. Two or three
+/// play for themselves, and four in pairs. A pair's cards and points are kept under its captain.
 public enum ScopaRules: GameRules {
   /// Whoever has this many points after a round wins, unless both have the same.
   public static let pointsToWin = 11
+  public static let tableSizes = [2, 3, 4]
   static let handSize = 3
-  /// Nobody plays more cards than this in a round.
+  /// No side plays more cards than this in a round.
   static let mostScopas = 18
 
   public enum Move: Codable, Equatable, Sendable {
     /// Plays a card. `taking` is empty exactly if it cannot take anything.
     case play(Card, taking: [Card])
-    /// Asks for the next round. It is dealt once both players have.
+    /// Asks for the next round. It is dealt once everyone has.
     case nextRound
   }
 
@@ -23,7 +25,7 @@ public enum ScopaRules: GameRules {
     public let isScopa: Bool
   }
 
-  /// What one player has taken in a round.
+  /// What one side has taken in a round.
   public struct Count: Codable, Equatable, Sendable {
     public let cards: Int
     public let coins: Int
@@ -42,16 +44,23 @@ public enum ScopaRules: GameRules {
     }
 
     /// One point for each of the four comparisons that is won, and one for each scopa.
-    public func points(against other: Count) -> Int {
-      (cards > other.cards ? 1 : 0) + (coins > other.coins ? 1 : 0) + (hasSettebello ? 1 : 0)
-        + (primiera > other.primiera ? 1 : 0) + min(scopas, ScopaRules.mostScopas)
+    public func points(against others: [Count]) -> Int {
+      func isMost(_ number: (Count) -> Int) -> Bool {
+        others.allSatisfy { number(self) > number($0) }
+      }
+      return (isMost(\.cards) ? 1 : 0) + (isMost(\.coins) ? 1 : 0) + (hasSettebello ? 1 : 0)
+        + (isMost(\.primiera) ? 1 : 0) + min(scopas, ScopaRules.mostScopas)
     }
+
+    public func points(against other: Count) -> Int { points(against: [other]) }
   }
 
   public struct State: Codable, Equatable, Sendable {
     /// Counts from 1. Zero before the first deal.
     var round = 0
-    var scores: [Player: Int] = [.host: 0, .guest: 0]
+    /// In the order of their turns.
+    let players: [Player]
+    var scores: [Player: Int]
     /// Undealt cards, in random order. No seed is ever kept.
     var deck: [Card] = []
     var hands: [Player: [Card]] = [:]
@@ -63,9 +72,17 @@ public enum ScopaRules: GameRules {
     var lastTaker: Player
     var lastPlay: Play?
     var result: [Player: Count]?
-    var ready: Set<Player> = [.host, .guest]
+    var ready: Set<Player>
     /// Starts the next round.
     var first: Player
+
+    init(players: [Player], first: Player) {
+      self.players = players
+      (turn, lastTaker, self.first) = (first, first, first)
+      ready = Set(players)
+      scores = [:]
+      for side in ScopaRules.sides(of: players) { scores[side] = 0 }
+    }
   }
 
   public struct PlayerView: Codable, Equatable, Sendable {
@@ -73,17 +90,16 @@ public enum ScopaRules: GameRules {
     public let scores: [Player: Int]
     public let turn: Player
     public let myHand: [Card]
-    public let opponentCardCount: Int
+    public let handCounts: [Player: Int]
     public let deckCount: Int
     public let table: [Card]
-    /// Both players saw these being taken.
+    /// Everyone saw these being taken.
     public let taken: [Player: [Card]]
     public let scopas: [Player: Int]
     public let lastPlay: Play?
     /// At the end of a round.
     public let result: [Player: Count]?
     public let isReady: Bool
-    public let opponentIsReady: Bool
 
     /// Every way to play the cards in the hand.
     public var plays: [Move] {
@@ -95,7 +111,16 @@ public enum ScopaRules: GameRules {
     }
   }
 
-  /// The best card of each suit that a player has taken. A primiera needs all four.
+  /// Who plays against each other: everyone, or two pairs.
+  public static func sides(of players: [Player]) -> [Player] {
+    players.count == 4 ? Player.pair : players
+  }
+
+  public static func side(of player: Player, among players: [Player]) -> Player {
+    players.count == 4 ? player.captain : player
+  }
+
+  /// The best card of each suit that a side has taken. A primiera needs all four.
   public static func primieraCards(in taken: [Card]) -> [Suit: Card] {
     Dictionary(grouping: taken, by: \.suit)
       .compactMapValues { $0.max { $0.primieraValue < $1.primieraValue } }
@@ -119,8 +144,12 @@ public enum ScopaRules: GameRules {
   }
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {
+    initial(seed: seed, firstPlayer: firstPlayer, players: 2)
+  }
+
+  public static func initial(seed: UInt64, firstPlayer: Player, players: Int) -> State {
     // Each round needs its own seed, so even the first one waits for `advance`.
-    State(turn: firstPlayer, lastTaker: firstPlayer, first: firstPlayer)
+    State(players: Player.table(of: players), first: firstPlayer)
   }
 
   public static func apply(_ move: Move, by player: Player, to state: inout State) throws {
@@ -145,23 +174,29 @@ public enum ScopaRules: GameRules {
   public static func view(of state: State, for player: Player) -> PlayerView {
     PlayerView(
       round: state.round, scores: state.scores, turn: state.turn,
-      myHand: state.hands[player] ?? [], opponentCardCount: state.hands[player.other]?.count ?? 0,
+      myHand: state.hands[player] ?? [], handCounts: state.hands.mapValues(\.count),
       deckCount: state.deck.count, table: state.table, taken: state.taken, scopas: state.scopas,
-      lastPlay: state.lastPlay, result: state.result, isReady: state.ready.contains(player),
-      opponentIsReady: state.ready.contains(player.other))
+      lastPlay: state.lastPlay, result: state.result, isReady: state.ready.contains(player))
   }
 
   public static func outcome(of state: State) -> Outcome? {
-    let (host, guest) = (state.scores[.host, default: 0], state.scores[.guest, default: 0])
-    guard max(host, guest) >= pointsToWin, host != guest else { return nil }
-    return .win(host > guest ? .host : .guest)
+    guard let side = winner(with: state.scores) else { return nil }
+    let winners = state.players.filter { Self.side(of: $0, among: state.players) == side }
+    return winners.count == 1 ? .win(side) : .winners(winners)
   }
 
-  /// Deals once both players are ready.
+  /// The side that has enough points, and more than any other.
+  static func winner(with scores: [Player: Int]) -> Player? {
+    let most = scores.values.max() ?? 0
+    let best = scores.filter { $0.value == most }
+    return most >= pointsToWin && best.count == 1 ? best.first?.key : nil
+  }
+
+  /// Deals once everyone is ready.
   public static func advance(
     _ state: inout State, by elapsed: Duration, freshSeed: () -> UInt64
   ) -> Bool {
-    guard state.ready.count == 2, outcome(of: state) == nil else { return false }
+    guard state.ready.count == state.players.count, outcome(of: state) == nil else { return false }
     var generator = SplitMix64(seed: freshSeed())
     var cards = Card.italianDeck
     // With three kings on the table nobody could clear it, so the cards are dealt again.
@@ -171,32 +206,42 @@ public enum ScopaRules: GameRules {
   }
 
   public static func isPossible(_ state: State) -> Bool {
-    let hands = Player.pair.map { state.hands[$0] ?? [] }
-    let taken = Player.pair.flatMap { state.taken[$0] ?? [] }
+    guard tableSizes.contains(state.players.count),
+      state.players == Player.table(of: state.players.count),
+      ([state.turn, state.first, state.lastTaker] + state.ready + state.hands.keys)
+        .allSatisfy(state.players.contains)
+    else { return false }
+    let sides = sides(of: state.players)
+    let hands = state.players.map { state.hands[$0] ?? [] }
+    let taken = sides.flatMap { state.taken[$0] ?? [] }
     let cards = state.deck + hands.flatMap { $0 } + state.table + taken
     guard (0...1_000_000).contains(state.round),
-      Player.pair.allSatisfy({ (0...1_000_000).contains(state.scores[$0] ?? -1) })
+      Set(state.scores.keys) == Set(sides),
+      sides.allSatisfy({ (0...1_000_000).contains(state.scores[$0] ?? -1) })
     else { return false }
     guard state.round > 0 else {
-      return cards.isEmpty && state.result == nil && state.ready.count == 2
+      return cards.isEmpty && state.result == nil && state.ready.count == state.players.count
     }
     guard cards.count == 40, Set(cards) == Set(Card.italianDeck),
-      Player.pair.allSatisfy({ (0...mostScopas).contains(state.scopas[$0] ?? -1) })
+      sides.allSatisfy({ (0...mostScopas).contains(state.scopas[$0] ?? -1) })
     else { return false }
     if let result = state.result {
       return taken.count == 40
         && result
           == Dictionary(
-            uniqueKeysWithValues: Player.pair.map {
+            uniqueKeysWithValues: sides.map {
               ($0, Count(state.taken[$0] ?? [], scopas: state.scopas[$0] ?? 0))
             })
     }
-    // Who plays next has as many cards as the other player, or one more.
-    let mine = state.hands[state.turn]?.count ?? 0
-    let ahead = mine - (state.hands[state.turn.other]?.count ?? 0)
-    return outcome(of: state) == nil && state.ready.isEmpty && (1...handSize).contains(mine)
-      && (0...1).contains(ahead)
-      && state.deck.count.isMultiple(of: 2 * handSize)
+    // From whoever plays next, all have as many cards, and then those who have played one less.
+    let counts = ([state.turn] + state.players.following(state.turn)).map {
+      state.hands[$0]?.count ?? 0
+    }
+    return outcome(of: state) == nil && state.ready.isEmpty
+      && (1...handSize).contains(counts[0])
+      && zip(counts, counts.dropFirst()).allSatisfy { $0 >= $1 }
+      && counts[0] - counts[counts.count - 1] <= 1
+      && state.deck.count.isMultiple(of: state.players.count * handSize)
   }
 }
 
@@ -207,22 +252,23 @@ extension ScopaRules.State {
     deck = shuffled
     table = deck.suffix(4)
     deck.removeLast(4)
-    (hands, taken, ready) = ([:], [.host: [], .guest: []], [])
-    scopas = [.host: 0, .guest: 0]
+    (hands, taken, scopas, ready) = ([:], [:], [:], [])
+    for side in ScopaRules.sides(of: players) { (taken[side], scopas[side]) = ([], 0) }
     (lastPlay, result) = (nil, nil)
     (turn, lastTaker) = (first, first)
-    first = first.other
+    first = players.next(after: first)
     dealHands()
   }
 
   private mutating func dealHands() {
-    for player in [turn, turn.other] {
+    for player in [turn] + players.following(turn) {
       hands[player] = deck.suffix(ScopaRules.handSize)
       deck.removeLast(ScopaRules.handSize)
     }
   }
 
   fileprivate mutating func play(_ card: Card, taking: [Card], by player: Player) {
+    let side = ScopaRules.side(of: player, among: players)
     hands[player, default: []].removeAll { $0 == card }
     let handsAreEmpty = hands.values.allSatisfy(\.isEmpty)
     let isLast = handsAreEmpty && deck.isEmpty
@@ -231,24 +277,28 @@ extension ScopaRules.State {
       table.append(card)
     } else {
       table.removeAll(where: taking.contains)
-      taken[player, default: []] += taking + [card]
+      taken[side, default: []] += taking + [card]
       lastTaker = player
       // The last card of a round takes everything anyway, so it earns nothing.
       isScopa = table.isEmpty && !isLast
-      if isScopa { scopas[player, default: 0] += 1 }
+      if isScopa { scopas[side, default: 0] += 1 }
     }
     lastPlay = .init(player: player, card: card, taken: taking, isScopa: isScopa)
-    turn = player.other
+    turn = players.next(after: player)
     if isLast { finish() } else if handsAreEmpty { dealHands() }
   }
 
   private mutating func finish() {
-    taken[lastTaker, default: []] += table
+    taken[ScopaRules.side(of: lastTaker, among: players), default: []] += table
     table = []
-    let host = ScopaRules.Count(taken[.host] ?? [], scopas: scopas[.host] ?? 0)
-    let guest = ScopaRules.Count(taken[.guest] ?? [], scopas: scopas[.guest] ?? 0)
-    scores[.host, default: 0] += host.points(against: guest)
-    scores[.guest, default: 0] += guest.points(against: host)
-    result = [.host: host, .guest: guest]
+    var counts: [Player: ScopaRules.Count] = [:]
+    for side in ScopaRules.sides(of: players) {
+      counts[side] = .init(taken[side] ?? [], scopas: scopas[side] ?? 0)
+    }
+    for (side, count) in counts {
+      scores[side, default: 0] += count.points(
+        against: counts.filter { $0.key != side }.map(\.value))
+    }
+    result = counts
   }
 }

@@ -64,6 +64,59 @@ final class ScopaUITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Round 2 · First to 11 points"].exists)
   }
 
+  /// Plays the first card whenever it can, until the round ends.
+  @MainActor
+  private func playRound(_ app: XCUIApplication) {
+    let hand = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'hand-'"))
+    let table = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier BEGINSWITH 'table-'"))
+    let status = app.staticTexts["status"]
+    let deadline = Date.now.addingTimeInterval(150)
+    while !app.buttons["next-round"].exists, Date.now < deadline {
+      let card = hand.firstMatch
+      guard status.label == "Your turn", card.exists, card.isEnabled else { continue }
+      let name = card.identifier
+      let taking = take(value(name), from: table.allElementsBoundByIndex.map(\.identifier))
+      card.tap()
+      if taking.isEmpty {
+        app.descendants(matching: .any)["play-area"].firstMatch
+          .coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+      }
+      for other in taking { app.buttons[other].tap() }
+      _ = app.buttons[name].waitForNonExistence(timeout: 5)
+    }
+  }
+
+  @MainActor
+  func test_S27_05_aRoundOfThreeAndOfTwoPairs() {
+    for (arguments, points, names) in [
+      (["-players", "3"], ["you ", "Robin ", "Sam "], ["You", "Robin", "Sam"]),
+      (
+        ["-players", "4", "-playAsGuest", "scopa"], ["you ", "Sam and Robin "],
+        ["You and Alex", "Sam and Robin"]
+      ),
+    ] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-loopback", "-seed", "5"] + arguments
+      app.launch()
+      if arguments.count == 2 { choose("scopa", in: app) }
+      let isHere = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'hand-'"))
+        .firstMatch.waitForExistence(timeout: 20)
+      XCTAssertTrue(isHere)
+      for name in names {
+        let label = NSPredicate(format: "label BEGINSWITH %@", name + ",")
+        XCTAssertTrue(app.staticTexts.matching(label).firstMatch.exists, name)
+      }
+      keepScreenshot("Scopa of \(arguments[1])")
+      playRound(app)
+      let row = app.staticTexts["round-points"]
+      XCTAssertTrue(row.waitForExistence(timeout: 10))
+      for name in points { XCTAssertTrue(row.label.contains(name), row.label) }
+      keepScreenshot("Scopa result of \(arguments[1])")
+      XCTAssertTrue(app.buttons["next-round"].isHittable)
+    }
+  }
+
   private func value(_ identifier: String) -> Int { Int(identifier.split(separator: "-")[1])! }
 
   /// One card of the same value, or else the first sum.

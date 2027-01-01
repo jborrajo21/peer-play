@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import LiarsDiceRules
+import ScopaRules
 import Testing
 
 @testable import PeerKit
@@ -485,5 +486,15 @@ func playAtTable<Rules: GameRules>(
     last.cancel()
     await #expect(throws: CancellationError.self) { _ = try await last.value }
     #expect(listener.port == nil)
+  }
+
+  @Test("S27-04: a match and a rematch of Scopa finish at a table", arguments: [3, 4])
+  func scopa(count: Int) async throws {
+    let outcomes = try await playAtTable(of: count, .scopa, ScopaRules.self, dropAfter: 20) {
+      view, me, _ in
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      return view.round > 0 && view.turn == me ? view.plays.first : nil
+    }
+    #expect(outcomes.count == 2)
   }
 }

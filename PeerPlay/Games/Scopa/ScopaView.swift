@@ -5,7 +5,7 @@ import SwiftUI
 
 struct ScopaView: View {
   let match: Match<ScopaRules>
-  let opponent: String
+  let seats: Seats
   @State private var choice = ScopaChoice()
   /// The table while the other player's card lies next to the cards that it takes.
   @State private var shownTable: [Card]?
@@ -19,10 +19,11 @@ struct ScopaView: View {
           Text("Round \(view.round) · First to \(ScopaRules.pointsToWin) points")
             .font(.footnote)
             .foregroundStyle(.palette(.secondaryText))
-          HStack(alignment: .top) {
-            score(match.me, view)
-            Spacer()
-            score(match.me.other, view)
+          HStack(alignment: .top, spacing: 12) {
+            ForEach(sides, id: \.self) { side in
+              score(side, view)
+              if side != sides.last { Spacer(minLength: 0) }
+            }
           }
           if let result = view.result, shownTable == nil {
             table(of: result, view).playArea()
@@ -63,22 +64,45 @@ struct ScopaView: View {
     }
   }
 
+  // MARK: Sides
+
+  /// This player's side first, then the others in the order of their turns. Pairs play together
+  /// when there are four.
+  private var sides: [Player] {
+    let all = ScopaRules.sides(of: seats.players)
+    return [mySide] + all.following(mySide)
+  }
+
+  private var mySide: Player { ScopaRules.side(of: match.me, among: seats.players) }
+
+  /// Like "You", "Robin", "You and Sam".
+  private func name(_ side: Player) -> String {
+    ([match.me] + seats.others)
+      .filter { ScopaRules.side(of: $0, among: seats.players) == side }
+      .map { $0 == match.me ? "You" : seats.name($0) }
+      .formatted(.list(type: .and))
+  }
+
+  private func alignment(_ side: Player) -> HorizontalAlignment {
+    side == mySide ? .leading : side == sides.last ? .trailing : .center
+  }
+
   // MARK: Table
 
-  private func score(_ player: Player, _ view: ScopaRules.PlayerView) -> some View {
-    let isMe = player == match.me
-    let taken = view.taken[player]?.count ?? 0
-    let scopas = view.scopas[player] ?? 0
-    return VStack(alignment: isMe ? .leading : .trailing, spacing: 2) {
-      Text(isMe ? "You" : opponent)
-      Text(points(view.scores[player] ?? 0))
+  private func score(_ side: Player, _ view: ScopaRules.PlayerView) -> some View {
+    let isMe = side == mySide
+    let taken = view.taken[side]?.count ?? 0
+    let scopas = view.scopas[side] ?? 0
+    return VStack(alignment: alignment(side), spacing: 2) {
+      Text(name(side)).lineLimit(1).minimumScaleFactor(0.7)
+      Text(points(view.scores[side] ?? 0))
         .font(.headline.monospacedDigit())
-        .accessibilityIdentifier(isMe ? "my-points" : "opponent-points")
+        .accessibilityIdentifier(
+          isMe ? "my-points" : side == sides[1] ? "opponent-points" : "third-points")
       Text("\(taken) taken" + (scopas == 0 ? "" : " · \(count(scopas, "scopa"))"))
         .font(.footnote.monospacedDigit())
         .foregroundStyle(.palette(.secondaryText))
     }
-    .multilineTextAlignment(isMe ? .leading : .trailing)
     .accessibilityElement(children: .combine)
   }
 
@@ -160,32 +184,34 @@ struct ScopaView: View {
   private func table(
     of result: [Player: ScopaRules.Count], _ view: ScopaRules.PlayerView
   ) -> some View {
-    let mine = result[match.me]
-    let theirs = result[match.me.other]
+    let counts = sides.compactMap { result[$0] }
     return Grid(horizontalSpacing: 12, verticalSpacing: 10) {
       GridRow {
         Text("This round").gridColumnAlignment(.leading)
-        Text("You")
-        Text(opponent).lineLimit(1)
+        ForEach(sides, id: \.self) {
+          Text(name($0)).lineLimit(1).minimumScaleFactor(0.7)
+        }
       }
       .font(.footnote)
       .foregroundStyle(.palette(.secondaryText))
-      if let mine, let theirs {
-        row("Cards", mine.cards, theirs.cards)
-        row("Coins", mine.coins, theirs.coins)
-        row("7 of Coins", mine.hasSettebello ? 1 : 0, theirs.hasSettebello ? 1 : 0)
-        row("Primiera", mine.primiera, theirs.primiera)
-        HStack(alignment: .top, spacing: 16) {
-          primiera(of: match.me, view)
-          primiera(of: match.me.other, view)
+      if counts.count == sides.count {
+        row("Cards", counts.map(\.cards))
+        row("Coins", counts.map(\.coins))
+        row("7 of Coins", counts.map { $0.hasSettebello ? 1 : 0 })
+        row("Primiera", counts.map(\.primiera))
+        HStack(alignment: .top, spacing: sides.count == 2 ? 16 : 10) {
+          ForEach(sides, id: \.self) { primiera(of: $0, view) }
         }
         // Otherwise the grid gives the cards hardly any height.
         .fixedSize(horizontal: false, vertical: true)
-        .gridCellColumns(3)
-        row("Scopas", mine.scopas, theirs.scopas, winnerOnly: false)
+        .gridCellColumns(sides.count + 1)
+        row("Scopas", counts.map(\.scopas), winnerOnly: false)
         Divider()
         row(
-          "Points", mine.points(against: theirs), theirs.points(against: mine), winnerOnly: false
+          "Points",
+          counts.indices.map { index in
+            counts[index].points(against: counts.indices.filter { $0 != index }.map { counts[$0] })
+          }, winnerOnly: false
         )
         .font(.headline)
       }
@@ -194,14 +220,14 @@ struct ScopaView: View {
     .panel()
   }
 
-  /// The cards that count, with a gap for a suit that the player has not taken.
-  private func primiera(of player: Player, _ view: ScopaRules.PlayerView) -> some View {
-    let isMe = player == match.me
-    let best = ScopaRules.primieraCards(in: view.taken[player] ?? [])
+  /// The cards that count, with a gap for a suit that the side has not taken.
+  private func primiera(of side: Player, _ view: ScopaRules.PlayerView) -> some View {
+    let isMe = side == mySide
+    let best = ScopaRules.primieraCards(in: view.taken[side] ?? [])
     let suits: [Suit] = [.diamonds, .hearts, .spades, .clubs]
     let names = suits.compactMap { best[$0] }.scopaNames
-    return VStack(alignment: isMe ? .leading : .trailing, spacing: 4) {
-      Text(isMe ? "You" : opponent)
+    return VStack(alignment: alignment(side), spacing: 4) {
+      Text(name(side))
         .font(.footnote)
         .foregroundStyle(.palette(.secondaryText))
         .lineLimit(1)
@@ -221,31 +247,34 @@ struct ScopaView: View {
       }
     }
     .accessibilityElement()
-    .accessibilityLabel("Primiera cards, \(isMe ? "you" : opponent)")
+    .accessibilityLabel("Primiera cards, \(isMe ? "you" : name(side))")
     .accessibilityValue(names.isEmpty ? "none" : names)
-    .accessibilityIdentifier(isMe ? "my-primiera" : "opponent-primiera")
+    .accessibilityIdentifier(
+      isMe ? "my-primiera" : side == sides[1] ? "opponent-primiera" : "third-primiera")
   }
 
   /// The higher number, which gets the point, is bold.
   private func row(
-    _ title: String, _ mine: Int, _ theirs: Int, winnerOnly: Bool = true
+    _ title: String, _ numbers: [Int], winnerOnly: Bool = true
   ) -> some View {
-    GridRow {
+    let most = numbers.max() ?? 0
+    let hasWinner = winnerOnly && numbers.count(where: { $0 == most }) == 1
+    let spoken = zip(sides, numbers).map { "\($0 == mySide ? "you" : name($0)) \($1)" }
+    return GridRow {
       Text(title)
-        .accessibilityLabel("\(title): you \(mine), \(opponent) \(theirs)")
+        .accessibilityLabel("\(title): \(spoken.joined(separator: ", "))")
         .accessibilityIdentifier("round-\(title.lowercased())")
-      Text("\(mine)")
-        .fontWeight(winnerOnly && mine > theirs ? .bold : nil)
-        .accessibilityHidden(true)
-      Text("\(theirs)")
-        .fontWeight(winnerOnly && theirs > mine ? .bold : nil)
-        .accessibilityHidden(true)
+      ForEach(sides.indices, id: \.self) { index in
+        Text("\(numbers[index])")
+          .fontWeight(hasWinner && numbers[index] == most ? .bold : nil)
+          .accessibilityHidden(true)
+      }
     }
   }
 
   @ViewBuilder private func nextRound(_ view: ScopaRules.PlayerView) -> some View {
     if view.isReady {
-      ProgressView("Waiting for \(opponent)…")
+      ProgressView("Waiting for \(seats.waitingName)…")
     } else {
       Button("Next round") { match.play(.nextRound) }
         .buttonStyle(.gameProminent)
@@ -265,11 +294,11 @@ struct ScopaView: View {
   private func status(_ view: ScopaRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
     if view.result != nil { return "The round is over" }
-    return view.turn == match.me ? "Your turn" : "\(opponent)’s turn"
+    return seats.turn(of: view.turn)
   }
 
   private func describe(_ play: ScopaRules.Play) -> String {
-    let name = play.player == match.me ? "You" : opponent
+    let name = play.player == match.me ? "You" : seats.name(play.player)
     let taken = play.taken.isEmpty ? "" : " and took the \(play.taken.scopaNames)"
     return "\(play.isScopa ? "Scopa! " : "")\(name) played the \(play.card.scopaName)\(taken)."
   }
