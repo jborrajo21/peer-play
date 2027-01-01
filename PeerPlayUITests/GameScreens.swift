@@ -16,10 +16,7 @@ extension XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-loopback", "-seed", "5"] + arguments
     app.launch()
-    let row = app.buttons["game-\(game)"]
-    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60), "\(game) opens")
-    for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
-    row.tap()
+    choose(game, in: app)
     let first: XCUIElement? =
       switch game {
       case "chess": app.buttons["No clock"]
@@ -43,6 +40,29 @@ extension XCTestCase {
         app.descendants(matching: .any)["target-0-0"].firstMatch.waitForExistence(timeout: 10))
     }
     return app
+  }
+
+  /// Taps a game in the list, which only loads the rows near the screen.
+  @MainActor
+  func choose(_ game: String, in app: XCUIApplication) {
+    let row = app.buttons["game-\(game)"]
+    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60), "\(game) opens")
+    for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
+    row.tap()
+  }
+
+  /// Everything of these kinds on the screen. Asking each element for its frame takes far longer.
+  @MainActor
+  func controls(
+    _ kinds: Set<XCUIElement.ElementType>, in app: XCUIApplication
+  ) throws -> [(label: String, frame: CGRect)] {
+    func find(_ element: any XCUIElementSnapshot) -> [(label: String, frame: CGRect)] {
+      (kinds.contains(element.elementType) ? [(element.label, element.frame)] : [])
+        + element.children.flatMap(find)
+    }
+    let found = find(try app.snapshot()).filter { !$0.frame.isEmpty }
+    XCTAssertFalse(found.isEmpty, "There are no controls")
+    return found
   }
 
   @MainActor

@@ -20,7 +20,7 @@ final class IPadUITests: XCTestCase {
   }
 
   @MainActor
-  func test_S25_01_S25_02_everyGameFitsBothWaysRound() {
+  func test_S25_01_S25_02_everyGameFitsBothWaysRound() throws {
     for game in chosenGames(from: everyGame) {
       XCUIDevice.shared.orientation = .portrait
       let app = open(game)
@@ -32,14 +32,14 @@ final class IPadUITests: XCTestCase {
       {
         turn(app, orientation)
         keepScreenshot("iPad \(game) \(name)")
-        check(app, game, name)
+        try check(app, game, name)
       }
       app.terminate()
     }
   }
 
   @MainActor
-  private func check(_ app: XCUIApplication, _ game: String, _ name: String) {
+  private func check(_ app: XCUIApplication, _ game: String, _ name: String) throws {
     let window = app.windows.firstMatch.frame
     XCTAssertGreaterThan(window.width, 700, "This is not an iPad")
     let area = playArea(app).frame
@@ -56,8 +56,7 @@ final class IPadUITests: XCTestCase {
       let card = app.descendants(matching: .any)["Face-down card"].firstMatch.frame
       XCTAssertGreaterThan(card.width, 50, "Cards are too small \(name)")
     }
-    let controls = app.buttons.allElementsBoundByIndex + app.sliders.allElementsBoundByIndex
-    for button in controls where !button.frame.isEmpty {
+    for button in try controls([.button, .slider], in: app) {
       XCTAssertTrue(
         window.insetBy(dx: -1, dy: -1).contains(button.frame),
         "\(game) \(name): \(button.label) is outside")

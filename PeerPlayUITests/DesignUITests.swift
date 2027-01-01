@@ -114,7 +114,7 @@ final class DesignUITests: XCTestCase {
   }
 
   @MainActor
-  func test_S12_08_largestText() {
+  func test_S12_08_largestText() throws {
     let arguments = [
       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
     ]
@@ -122,7 +122,7 @@ final class DesignUITests: XCTestCase {
       let app = open(game, arguments)
       let window = app.windows.firstMatch.frame
       keepScreenshot("Large \(game)")
-      for button in app.buttons.allElementsBoundByIndex where !button.frame.isEmpty {
+      for button in try controls([.button], in: app) {
         XCTAssertGreaterThanOrEqual(button.frame.minX, window.minX - 1, "\(game): \(button.label)")
         XCTAssertLessThanOrEqual(button.frame.maxX, window.maxX + 1, "\(game): \(button.label)")
       }

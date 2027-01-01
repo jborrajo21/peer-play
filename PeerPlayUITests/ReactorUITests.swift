@@ -7,9 +7,7 @@ final class ReactorUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-loopback", "-seed", "5"]
     app.launch()
-    let game = app.buttons["game-reactor"]
-    XCTAssertTrue(game.waitForExistence(timeout: 20))
-    game.tap()
+    choose("reactor", in: app)
 
     // First as the operator.
     let level = app.buttons["level-one"]
@@ -58,9 +56,7 @@ final class ReactorUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-loopback", "-seed", "5"]
     app.launch()
-    let game = app.buttons["game-reactor"]
-    XCTAssertTrue(game.waitForExistence(timeout: 20))
-    game.tap()
+    choose("reactor", in: app)
     let tutorial = app.buttons["level-tutorial"]
     XCTAssertTrue(tutorial.waitForExistence(timeout: 10))
     tutorial.tap()
