@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **32**
+Current stage: **33**
 
 ## 1. How this spec works
 
@@ -782,3 +782,19 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S32-03 [auto] A match and a rematch of 3 and 4 finish over links that break
 - [ ] S32-04 [auto] UI test: a player of three is the guide, sets the needle and watches, and sees the target only when they should
 - [ ] S32-05 [device] Three play a match on their own devices and enjoy talking about the clues
+
+## Stage 33: Dots and Boxes for three and four
+
+**Goal:** Dots and Boxes at the table of Stage 26. Requested by the owner.
+
+- Everyone plays for themselves, and has a colour and the first letter of their name in their boxes. Your own are always blue with a check mark.
+- Three or four play on a larger board: 7 by 7 dots, so 36 boxes and 84 lines. With two it stays as it is.
+- Whoever has the most boxes at the end wins. If several have the most, they win together.
+
+- [ ] S33-01 [auto] The larger board has 84 lines around 36 boxes, each a side of the right ones, and two still play on 25
+- [ ] S33-02 [auto] Turns go round the table, and a box gives another turn
+- [ ] S33-03 [auto] 2,000 random games of 3 and 4 end with every box taken and the right winners, and damaged saves are refused
+- [ ] S33-04 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [ ] S33-05 [auto] All four colours have enough contrast in light and dark, also next to the last line
+- [ ] S33-06 [auto] UI test: whole games of three as the host and of four as a guest
+- [ ] S33-07 [device] Three play a match on their own devices and hit the lines they want

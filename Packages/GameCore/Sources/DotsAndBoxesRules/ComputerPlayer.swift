@@ -8,7 +8,9 @@ extension DotsAndBoxesRules: ComputerPlayable {
     in view: PlayerView, for player: Player, difficulty: Difficulty,
     using generator: inout SplitMix64
   ) -> Move? {
-    guard view.turn == player, view.lines.count < lineCount else { return nil }
+    guard view.turn == player, view.grid.size == Grid.small.size,
+      view.lines.count < Grid.small.lineCount
+    else { return nil }
     let position = DotsPosition(drawn: view.lines.map(\.index))
     // Chance decides between equal moves, so that games differ.
     var free = position.free
@@ -23,18 +25,20 @@ extension DotsAndBoxesRules: ComputerPlayable {
       var search = DotsSearch(limit: computerLimit)
       line = search.best(in: position, free: free)
     }
-    return line.map { Move(line: Line.all[$0]) }
+    return line.map { Move(line: Grid.small.lines[$0]) }
   }
 }
 
-/// The lines that are drawn, and how many sides each box has.
+/// The lines that are drawn on the grid for two, and how many sides each box has.
 struct DotsPosition {
   private(set) var drawn: UInt64 = 0
-  private(set) var sides = [Int8](repeating: 0, count: DotsAndBoxesRules.boxCount)
-  private(set) var freeCount = DotsAndBoxesRules.lineCount
+  private(set) var sides = [Int8](repeating: 0, count: DotsAndBoxesRules.Grid.small.boxCount)
+  private(set) var freeCount = DotsAndBoxesRules.Grid.small.lineCount
 
-  private static let boxes = DotsAndBoxesRules.Line.all.map(\.boxes)
-  private static let lines = DotsAndBoxesRules.sides.map { $0.map(\.index) }
+  private static let boxes = DotsAndBoxesRules.Grid.small.lines.map {
+    DotsAndBoxesRules.Grid.small.boxes(of: $0)
+  }
+  private static let lines = DotsAndBoxesRules.Grid.small.sides.map { $0.map(\.index) }
 
   init(drawn lines: [Int]) {
     for line in lines { _ = draw(line) }
@@ -42,7 +46,7 @@ struct DotsPosition {
 
   func isFree(_ line: Int) -> Bool { drawn & (1 << UInt64(line)) == 0 }
 
-  var free: [Int] { (0..<DotsAndBoxesRules.lineCount).filter(isFree) }
+  var free: [Int] { (0..<DotsAndBoxesRules.Grid.small.lineCount).filter(isFree) }
 
   /// Returns how many boxes it finishes.
   mutating func draw(_ line: Int) -> Int {

@@ -1,6 +1,7 @@
 import BlackjackRules
 import CrazyEightsRules
 import DominoesRules
+import DotsAndBoxesRules
 import Foundation
 import GameCore
 import LiarsDiceRules
@@ -569,6 +570,17 @@ func playAtTable<Rules: GameRules>(
       if view.guide == me { return generator.pick(view.choices).map { .choose($0) } }
       guard view.guesser == me, view.scale != nil else { return nil }
       return .guess(Place(generator.next(below: 101)))
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S33-04: a match and a rematch of Dots and Boxes finish at a table", arguments: [3, 4])
+  func dotsAndBoxes(count: Int) async throws {
+    let outcomes = try await playAtTable(
+      of: count, .dotsAndBoxes, DotsAndBoxesRules.self, dropAfter: 20
+    ) { view, me, generator in
+      let free = view.grid.lines.filter { !view.lines.contains($0) }
+      return view.turn == me ? generator.pick(free).map { .init(line: $0) } : nil
     }
     #expect(outcomes.count == 2)
   }

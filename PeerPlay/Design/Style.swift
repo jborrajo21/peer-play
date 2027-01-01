@@ -10,11 +10,15 @@ enum Palette: String, CaseIterable {
   case cover, onCover
   case tableTop, onTableTop, ball, batHandle
   case brilliant
+  case fourth
 
   /// How strongly `warning` covers the squares of a planned move. Pieces must stay clear on it.
   static let plannedOpacity = 0.2
   /// Of the boxes that somebody has in Dots and Boxes.
   static let takenOpacity = 0.22
+
+  /// Of this player and then the others, in games where everyone has a colour.
+  static let players: [Palette] = [.accent, .opponent, .exit, .fourth]
 
   /// Written as 0xRRGGBB.
   var values: (light: UInt32, dark: UInt32) {
@@ -50,6 +54,7 @@ enum Palette: String, CaseIterable {
     case .ball: (0xFFB45C, 0xFFB45C)
     case .batHandle: (0x8A5A33, 0xB98558)
     case .brilliant: (0x0B7285, 0x4FD1DE)
+    case .fourth: (0x7A35B5, 0xD3A4FF)
     }
   }
 

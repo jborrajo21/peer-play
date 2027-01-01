@@ -172,7 +172,7 @@
       case let match as Match<DotsAndBoxesRules>:
         play(match) { view, me in
           view.turn == me
-            ? DotsAndBoxesRules.Line.all.first { !view.lines.contains($0) }.map { .init(line: $0) }
+            ? view.grid.lines.first { !view.lines.contains($0) }.map { .init(line: $0) }
             : nil
         }
       case let match as Match<LiarsDiceRules>: play(match, liarsDice)
