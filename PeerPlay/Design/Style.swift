@@ -88,13 +88,19 @@ enum Spacing {
 /// Centres a game on the screen, and scrolls only when it does not fit.
 struct GamePage<Content: View>: View {
   var spacing: CGFloat = 16
+  /// The height of everything but the board, on an iPad. Only for games with much around it.
+  var others: CGFloat = 0
   @ViewBuilder let content: Content
+  @Environment(\.page) private var page
 
   var body: some View {
     GeometryReader { proxy in
       ScrollView {
-        VStack(spacing: spacing) { content }
+        VStack(spacing: spacing * page.scale) { content }
           .padding(.vertical, 8)
+          .frame(maxWidth: page.width(beside: others))
+          // Otherwise cards shrink to a few points before the page scrolls.
+          .fixedSize(horizontal: false, vertical: page.isLarge)
           .frame(maxWidth: .infinity, minHeight: proxy.size.height)
       }
       .scrollBounceBehavior(.basedOnSize)

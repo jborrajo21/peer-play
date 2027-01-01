@@ -11,7 +11,8 @@ struct ReactorView: View {
     if match.isRefused {
       ContentUnavailableView(
         "Different versions", systemImage: "arrow.triangle.2.circlepath",
-        description: Text("Install the same version of PeerPlay on both phones, then start again."))
+        description: Text("Install the same version of PeerPlay on both devices, then start again.")
+      )
     } else if let manual = match.manual {
       ManualView(manual: manual, opponent: opponent, onKey: match.pressExpertKey)
     } else if let view = match.operatorView {
@@ -53,6 +54,7 @@ private struct LevelChoice: View {
         }
       }
     }
+    .readableRows()
     .scrollContentBackground(.hidden)
   }
 }

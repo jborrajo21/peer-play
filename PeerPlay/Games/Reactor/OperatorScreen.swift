@@ -8,6 +8,7 @@ struct OperatorScreen: View {
   let match: ReactorMatch
   let view: OperatorView
   let opponent: String
+  @Environment(\.page) private var page
 
   var body: some View {
     ScrollView {
@@ -25,6 +26,8 @@ struct OperatorScreen: View {
         .playArea()
       }
       .padding()
+      .frame(maxWidth: page.width)
+      .frame(maxWidth: .infinity)
     }
     .sensoryFeedback(.error, trigger: view.strikes) { $0 < $1 }
     .sensoryFeedback(.success, trigger: view.items.count(where: \.isSolved)) { $0 < $1 }
@@ -115,16 +118,16 @@ extension ReactorModule {
     }
   }
 
-  fileprivate func help(opponent: String) -> String {
+  @MainActor fileprivate func help(opponent: String) -> String {
     switch self {
     case .switchboard:
       "Read the colours to \(opponent) from left to right. Set each switch up or down as they "
         + "say, then tap Confirm."
     case .pulse:
-      "Tap Feel the pulse and describe it, like “short, long, short”. \(opponent) finds its "
+      "Tap \(PulseControls.title) and describe it, like “short, long, short”. \(opponent) finds its "
         + "number. Choose it and tap Confirm."
     case .level:
-      "Tell \(opponent) the last digit of the serial number at the top. Turn the phone to the "
+      "Tell \(opponent) the last digit of the serial number at the top. Turn the device to the "
         + "angle they say, tap Hold this angle and keep still for two seconds."
     case .twoKey:
       "Tell \(opponent) the lamp’s name. They say which key is yours. Count down together and "
@@ -180,6 +183,10 @@ private struct PulseControls: View {
   @State private var showsPattern = false
   private let light = UIImpactFeedbackGenerator(style: .heavy)
 
+  /// An iPad cannot vibrate, so a lamp shows the pulse there.
+  private static let vibrates = UIDevice.current.userInterfaceIdiom == .phone
+  static let title = vibrates ? "Feel the pulse" : "See the pulse"
+
   var body: some View {
     ViewThatFits {
       HStack { buttons }
@@ -194,13 +201,19 @@ private struct PulseControls: View {
   }
 
   @ViewBuilder private var buttons: some View {
-    Button("Feel the pulse", systemImage: "waveform.path") { isPlaying = true }
+    Button(Self.title, systemImage: "waveform.path") { isPlaying = true }
       .disabled(isPlaying)
       .task(id: isPlaying) { if isPlaying { await play() } }
     Button(showsPattern ? "Hide pattern" : "Show pattern", systemImage: "eye") {
       showsPattern.toggle()
     }
     .accessibilityIdentifier("show-pattern")
+    if !Self.vibrates {
+      Circle()
+        .fill(.palette(active == nil ? .line : .gate))
+        .frame(width: 32, height: 32)
+        .accessibilityHidden(true)
+    }
   }
 
   /// A long pulse is a buzz made of many taps, which works on every iPhone.
@@ -208,7 +221,8 @@ private struct PulseControls: View {
     defer { (isPlaying, active) = (false, nil) }
     for index in pattern.indices {
       active = index
-      for _ in 0..<(pattern[index] == .long ? 12 : 1) {
+      // A flash needs more time to be seen than a tap to be felt.
+      for _ in 0..<(pattern[index] == .long ? 12 : Self.vibrates ? 1 : 3) {
         light.impactOccurred()
         try? await Task.sleep(for: .milliseconds(50))
       }
@@ -246,6 +260,12 @@ private struct LevelControls: View {
             .font(.footnote)
         }
       }
+      // Leaning an iPad can turn the picture, and then the angle is another one.
+      .onChange(of: ScreenTurn.now) {
+        guard isHolding else { return }
+        isHolding = false
+        onRelease()
+      }
       .onChange(of: context.date) { old, new in
         if isHolding { onHold(angle, min(new.timeIntervalSince(old), 0.25)) }
       }
@@ -280,7 +300,8 @@ private final class RollSensor {
 
   var degrees: Double {
     guard let gravity = motion.deviceMotion?.gravity else { return 0 }
-    return asin(min(max(gravity.x, -1), 1)) * 180 / .pi
+    let right = ScreenTurn.onScreen(right: gravity.x, up: gravity.y, ScreenTurn.now).right
+    return asin(min(max(right, -1), 1)) * 180 / .pi
   }
 
   isolated deinit { motion.stopDeviceMotionUpdates() }

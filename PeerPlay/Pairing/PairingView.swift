@@ -5,6 +5,7 @@ struct PairingView: View {
   @State private var model: PairingModel
   @State private var chosenHost: NearbyHost?
   @State private var typedCode = ""
+  @FocusState private var isTyping: Bool
   @Environment(\.scenePhase) private var scenePhase
 
   init(app: AppModel) {
@@ -23,6 +24,7 @@ struct PairingView: View {
       }
       content
     }
+    .readableRows()
     .navigationTitle("Connect")
     .navigationBarTitleDisplayMode(.inline)
     .task { await model.watchWiFi() }
@@ -35,7 +37,9 @@ struct PairingView: View {
     }
     .onChange(of: model.phase) { _, phase in
       switch phase {
-      case .failed(let error): AccessibilityNotification.Announcement(error.title).post()
+      case .failed(let error):
+        chosenHost = nil
+        AccessibilityNotification.Announcement(error.title).post()
       default: break
       }
     }
@@ -43,21 +47,6 @@ struct PairingView: View {
       model.cancel()
       UIApplication.shared.isIdleTimerDisabled = false
     }
-    .alert("Enter the code", isPresented: isEnteringCode, presenting: chosenHost) { host in
-      TextField("6 digits", text: $typedCode)
-        .keyboardType(.numberPad)
-      Button("Join") {
-        if let code = PairingCode(typedCode) { model.join(host, code: code) }
-      }
-      .disabled(PairingCode(typedCode) == nil)
-      Button("Cancel", role: .cancel) {}
-    } message: { _ in
-      Text("It’s shown on the other phone.")
-    }
-  }
-
-  private var isEnteringCode: Binding<Bool> {
-    Binding(get: { chosenHost != nil }, set: { if !$0 { chosenHost = nil } })
   }
 
   @ViewBuilder private var content: some View {
@@ -78,7 +67,8 @@ struct PairingView: View {
       Button("Join a match", action: model.startBrowsing)
     } footer: {
       Text(
-        "One phone hosts and the other joins. Wi-Fi must be switched on, but no network is needed.")
+        "One device hosts and the other joins. Wi-Fi must be switched on, but no network is needed."
+      )
     }
   }
 
@@ -93,23 +83,63 @@ struct PairingView: View {
       WaitingRow()
       Button("Cancel", role: .cancel, action: model.cancel)
     } footer: {
-      Text("On the other phone, tap Join a match, choose this phone and type the code.")
+      Text("On the other device, tap Join a match, choose this device and type the code.")
     }
   }
 
-  private func browsing(_ hosts: [NearbyHost]) -> some View {
-    Section {
-      ForEach(hosts) { host in
-        Button(host.name) {
-          typedCode = ""
-          chosenHost = host
+  @ViewBuilder private func browsing(_ hosts: [NearbyHost]) -> some View {
+    if let chosenHost {
+      enteringCode(of: chosenHost)
+    } else {
+      Section {
+        ForEach(hosts) { host in
+          Button(host.name) {
+            typedCode = ""
+            chosenHost = host
+          }
         }
+        ProgressView("Looking for devices nearby…")
+        Button("Cancel", role: .cancel, action: model.cancel)
+      } footer: {
+        Text(
+          "On the other device, tap Host a match. Keep both devices close, with Wi-Fi switched on.")
       }
-      ProgressView("Looking for phones nearby…")
-      Button("Cancel", role: .cancel, action: model.cancel)
-    } footer: {
-      Text("On the other phone, tap Host a match. Keep both phones close, with Wi-Fi switched on.")
     }
+  }
+
+  /// On the page and not in an alert, whose Join button was reported to do nothing on iPadOS 17.
+  private func enteringCode(of host: NearbyHost) -> some View {
+    Section {
+      TextField("6 digits", text: $typedCode)
+        .font(.title.monospacedDigit().bold())
+        .keyboardType(.numberPad)
+        .focused($isTyping)
+        .submitLabel(.join)
+        .onSubmit { join(host) }
+        .onAppear { isTyping = true }
+        // An iPad's keyboard has letters too.
+        .onChange(of: typedCode) { _, typed in
+          let digits = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(6))
+          if digits != typed { typedCode = digits }
+        }
+        .accessibilityLabel("Code on \(host.name)")
+        .accessibilityIdentifier("code-field")
+      Button("Join") { join(host) }
+        .disabled(PairingCode(typedCode) == nil)
+        .accessibilityIdentifier("join-button")
+      Button("Cancel", role: .cancel) { chosenHost = nil }
+    } header: {
+      Text(host.name)
+    } footer: {
+      Text("It’s shown on the other device.")
+    }
+  }
+
+  private func join(_ host: NearbyHost) {
+    guard let code = PairingCode(typedCode) else { return }
+    isTyping = false
+    chosenHost = nil
+    model.join(host, code: code)
   }
 
   private func failure(_ error: PeerError) -> some View {
@@ -148,8 +178,8 @@ extension PeerError {
     case .permissionDenied: "Local network access is off"
     case .versionMismatch: "Update the app"
     case .wrongCode: "That code didn’t match"
-    case .timedOut: "Couldn’t reach the other phone"
-    case .disconnected: "The other phone disconnected"
+    case .timedOut: "Couldn’t reach the other device"
+    case .disconnected: "The other device disconnected"
     case .unknownSession: "That match is no longer available"
     case .offline: "Can’t play online right now"
     case .messageTooLarge, .malformedMessage, .network: "The connection failed"
@@ -163,22 +193,22 @@ extension PeerError {
     case .versionMismatch, .unknownSession, .offline: advice
     case .timedOut, .disconnected, .messageTooLarge, .malformedMessage, .network, .wrongCode,
       .permissionDenied:
-      "Check the internet connection of both phones, then connect again."
+      "Check the internet connection of both devices, then connect again."
     }
   }
 
   var advice: String {
     switch self {
     case .permissionDenied:
-      "PeerPlay needs it to find the other phone. In Settings, turn on Local Network for PeerPlay."
+      "PeerPlay needs it to find the other device. In Settings, turn on Local Network for PeerPlay."
     case .versionMismatch:
-      "The phones have different versions of PeerPlay. Install the same version on both."
-    case .wrongCode: "Check the six digits on the other phone and try again."
+      "The devices have different versions of PeerPlay. Install the same version on both."
+    case .wrongCode: "Check the six digits on the other device and try again."
     case .unknownSession: "Connect again to start a new one."
-    case .timedOut: "Keep both phones close, unlocked and with Wi-Fi switched on."
-    case .offline: "Check this phone’s internet connection, then try again."
+    case .timedOut: "Keep both devices close, unlocked and with Wi-Fi switched on."
+    case .offline: "Check this device’s internet connection, then try again."
     case .disconnected, .messageTooLarge, .malformedMessage, .network:
-      "Check that Wi-Fi is switched on for both phones, then try again."
+      "Check that Wi-Fi is switched on for both devices, then try again."
     }
   }
 }

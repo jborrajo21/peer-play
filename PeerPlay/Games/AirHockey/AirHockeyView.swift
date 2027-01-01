@@ -9,6 +9,7 @@ struct AirHockeyView: View {
   let opponent: String
   @State private var scene: AirHockeyScene
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.page) private var page
 
   init(match: AirHockeyMatch, opponent: String) {
     (self.match, self.opponent) = (match, opponent)
@@ -43,7 +44,7 @@ struct AirHockeyView: View {
       Text("\(theirs)").foregroundStyle(.palette(.opponent))
       Text("\(mine)").foregroundStyle(.palette(.accent))
     }
-    .font(.system(size: 44, weight: .heavy, design: .rounded).monospacedDigit())
+    .font(.system(size: 44 * page.scale, weight: .heavy, design: .rounded).monospacedDigit())
     .accessibilityElement()
     .accessibilityLabel("You \(mine) – \(theirs) \(opponent)")
     .accessibilityAddTraits(.isStaticText)

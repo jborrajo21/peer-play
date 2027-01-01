@@ -6,9 +6,7 @@ final class TiltMazeUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-loopback", "-seed", "1"]
     app.launch()
-    let game = app.buttons["game-tiltMaze"]
-    XCTAssertTrue(game.waitForExistence(timeout: 20))
-    game.tap()
+    choose("tiltMaze", in: app)
     let maze = app.descendants(matching: .any)["maze"].firstMatch
     XCTAssertTrue(maze.waitForExistence(timeout: 10))
     XCTAssertEqual(app.staticTexts["hint"].label, "Tilt to roll. The key opens Robin’s gate")

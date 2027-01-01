@@ -23,6 +23,7 @@ struct ChessReviewView: View {
       }
       .background(Color(.background).ignoresSafeArea())
       .safeAreaInset(edge: .bottom) { controls }
+      .measuresPage()
       .navigationTitle("Game review")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -236,6 +237,7 @@ struct QualityBadge: View {
 private struct ScoreGraph: View {
   let review: GameReview
   @Binding var shown: Int
+  @Environment(\.page) private var page
 
   var body: some View {
     // The start counts as even.
@@ -276,7 +278,7 @@ private struct ScoreGraph: View {
           shown = min(max(0, Int((drag.location.x / step).rounded())), chances.count - 1)
         })
     }
-    .frame(height: 60)
+    .frame(height: 60 * page.scale)
     .clipShape(.rect(cornerRadius: 8))
     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.palette(.line)) }
     .padding(.horizontal, Spacing.text)

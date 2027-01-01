@@ -10,6 +10,7 @@ struct ScopaView: View {
   /// The table while the other player's card lies next to the cards that it takes.
   @State private var shownTable: [Card]?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.page) private var page
 
   var body: some View {
     if let view = match.view, view.round > 0 {
@@ -126,13 +127,13 @@ struct ScopaView: View {
   }
 
   private func hand(_ view: ScopaRules.PlayerView) -> some View {
-    HStack(spacing: 12) {
+    HStack(spacing: 12 * page.scale) {
       ForEach(view.myHand, id: \.self) { card in
         let isChosen = choice.card == card
         Button {
           play(choice.tapHand(card, in: view))
         } label: {
-          ScopaCardView(card: card, width: 84)
+          ScopaCardView(card: card, width: 84 * page.scale)
         }
         .buttonStyle(CardButtonStyle())
         .offset(y: isChosen ? -12 : 0)
@@ -149,7 +150,7 @@ struct ScopaView: View {
         .accessibilityIdentifier("hand-\(card.scopaValue)-\(card.suit.rawValue)")
       }
     }
-    .frame(height: 84 * ScopaCardView.height)
+    .frame(height: 84 * page.scale * ScopaCardView.height)
     .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: view.myHand)
     .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: choice)
   }
@@ -215,7 +216,7 @@ struct ScopaView: View {
                 .aspectRatio(1 / ScopaCardView.height, contentMode: .fit)
             }
           }
-          .frame(maxWidth: 44)
+          .frame(maxWidth: 44 * page.scale)
         }
       }
     }

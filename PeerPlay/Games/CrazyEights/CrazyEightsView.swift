@@ -8,6 +8,7 @@ struct CrazyEightsView: View {
   let opponent: String
   /// The eight being played, while its suit is chosen.
   @State private var eight: Card?
+  @Environment(\.page) private var page
 
   var body: some View {
     if let view = match.view {
@@ -42,6 +43,8 @@ struct CrazyEightsView: View {
           }
         )
         .padding(.horizontal, Spacing.text)
+        // Two rows of cards must fit below the others.
+        .frame(maxWidth: page.isLarge ? 320 * page.scale : nil)
       }
       .confirmationDialog(
         "Choose the next suit", isPresented: isChoosingSuit, titleVisibility: .visible
@@ -69,6 +72,8 @@ struct CrazyEightsView: View {
     }
   }
 
+  private var pileWidth: CGFloat { page.isLarge ? 80 * page.scale : 104 }
+
   private var isChoosingSuit: Binding<Bool> {
     Binding(get: { eight != nil }, set: { if !$0 { eight = nil } })
   }
@@ -76,7 +81,7 @@ struct CrazyEightsView: View {
   private func table(_ view: CrazyEightsRules.PlayerView) -> some View {
     HStack(alignment: .top, spacing: 24) {
       VStack(spacing: 6) {
-        CardView(card: nil, width: 104)
+        CardView(card: nil, width: pileWidth)
           .opacity(view.drawPileCount == 0 ? 0.25 : 1)
         Text("\(view.drawPileCount) left")
           .font(.footnote)
@@ -85,7 +90,7 @@ struct CrazyEightsView: View {
       .accessibilityElement()
       .accessibilityLabel("Draw pile, \(view.drawPileCount) cards")
       VStack(spacing: 6) {
-        CardView(card: view.topCard, width: 104)
+        CardView(card: view.topCard, width: pileWidth)
         // Always shown, because after an eight the card does not tell.
         Label("Follow \(view.suit.name)", systemImage: view.suit.symbolName)
           .font(.footnote.bold())

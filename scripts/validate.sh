@@ -201,7 +201,7 @@ test_package PeerKit 80
 if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
   section "App (iOS Simulator)"
   LOG=$OUT/app.log
-  ONLY=()
+  ONLY=(-skip-testing:"${APP}UITests/IPadUITests") # those run on iPads, below
   if [ -n "$GAMES" ]; then
     export TEST_RUNNER_GAMES=$GAMES
     ONLY=(-only-testing:"${APP}Tests" -only-testing:"${APP}UITests/MenuUITests"
@@ -254,11 +254,12 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     fail "app: build or tests (log: $LOG)" "${DETAILS:-$(tail -15 "$LOG")}"
   fi
 
-  # The smallest and largest iPhones that run the app, for the layout tests.
-  # test_layout <device type>: uses a simulator of its own, so that others stay as they are.
+  # The smallest and largest iPhones and iPads that run the app, for the layout tests.
+  # test_layout <device type> <tests...>: uses a simulator of its own, so that others stay as they are.
   test_layout() {
     local name="$APP layout $1" log="$OUT/layout-${1##*-}.log" type="com.apple.CoreSimulator.SimDeviceType.$1"
-    local phone runtime
+    local phone runtime test only=()
+    for test in "${@:2}"; do only+=(-only-testing:"${APP}UITests/$test"); done
     runtime=$(xcrun simctl list runtimes available -j | jq -r '
       [.runtimes[] | select(.platform == "iOS")]
       | sort_by(.version | split(".") | map(tonumber)) | last.identifier // empty')
@@ -277,7 +278,7 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
       limited xcodebuild test-without-building -project "$APP.xcodeproj" -scheme "$APP" \
         -destination "id=$phone" -derivedDataPath .build/derived -parallel-testing-enabled NO \
         -resultBundlePath "$OUT/layout-${1##*-}.xcresult" \
-        -only-testing:"${APP}UITests/DesignUITests/test_S12_01_S12_02_S12_04_layout" > "$log" 2>&1 \
+        "${only[@]}" > "$log" 2>&1 \
         && grep -qE "^Test Case .* passed" "$log"
     }
     # Once more, but only if no test has even started.
@@ -291,8 +292,12 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
   }
   if [ "${STAGE:-0}" -ge 12 ] && [ $FAILED -eq 0 ]; then
     # One after the other: two simulators that start at once are too slow for UI tests.
-    test_layout iPhone-SE-3rd-generation
-    test_layout iPhone-17-Pro-Max
+    test_layout iPhone-SE-3rd-generation DesignUITests/test_S12_01_S12_02_S12_04_layout
+    test_layout iPhone-17-Pro-Max DesignUITests/test_S12_01_S12_02_S12_04_layout
+  fi
+  if [ "${STAGE:-0}" -ge 25 ] && [ $FAILED -eq 0 ]; then
+    test_layout iPad-mini-A17-Pro IPadUITests PairingUITests ReactorUITests
+    test_layout iPad-Pro-13-inch-M5-12GB IPadUITests
   fi
 
   check_absent "no build system warnings" "$(grep -hE '^warning: |: warning: ' "$LOG" 2>/dev/null | sort -u)"

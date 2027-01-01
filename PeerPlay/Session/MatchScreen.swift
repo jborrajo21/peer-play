@@ -33,6 +33,7 @@ struct MatchScreen<Content: View>: View {
       .safeAreaInset(edge: .bottom) {
         if let outcome = match.outcome { result(outcome) }
       }
+      .measuresPage()
       .navigationTitle(match.game.title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

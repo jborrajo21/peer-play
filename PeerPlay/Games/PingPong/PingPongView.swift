@@ -9,6 +9,7 @@ struct PingPongView: View {
   let opponent: String
   @State private var scene: PingPongScene
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.page) private var page
 
   init(match: PingPongMatch, opponent: String) {
     (self.match, self.opponent) = (match, opponent)
@@ -46,14 +47,14 @@ struct PingPongView: View {
       Text("\(theirs)")
       Text("\(mine)")
     }
-    .font(.system(size: 44, weight: .heavy, design: .rounded).monospacedDigit())
+    .font(.system(size: 44 * page.scale, weight: .heavy, design: .rounded).monospacedDigit())
     .foregroundStyle(.palette(.onTableTop))
     .accessibilityElement()
     .accessibilityLabel("You \(mine) – \(theirs) \(opponent)")
     .accessibilityAddTraits(.isStaticText)
     .accessibilityIdentifier("score")
     .frame(maxWidth: .infinity, alignment: .trailing)
-    .padding(.trailing, 36)
+    .padding(.trailing, 36 * page.scale)
   }
 
   @ViewBuilder private var serveHint: some View {

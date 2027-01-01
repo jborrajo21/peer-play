@@ -1,7 +1,7 @@
 // Settings shared by every target. Target-specific settings are in the project file.
 SDKROOT = iphoneos
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
-TARGETED_DEVICE_FAMILY = 1
+TARGETED_DEVICE_FAMILY = 1,2
 SWIFT_VERSION = 6.0
 SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
 ALWAYS_SEARCH_USER_PATHS = NO

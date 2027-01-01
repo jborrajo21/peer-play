@@ -6,9 +6,7 @@ final class AirHockeyUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-loopback"]
     app.launch()
-    let game = app.buttons["game-airHockey"]
-    XCTAssertTrue(game.waitForExistence(timeout: 20))
-    game.tap()
+    choose("airHockey", in: app)
     let table = app.descendants(matching: .any)["table"].firstMatch
     XCTAssertTrue(table.waitForExistence(timeout: 10))
     XCTAssertTrue(app.staticTexts["You 0 – 0 Robin"].exists)

@@ -7,9 +7,7 @@ final class PingPongUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-loopback"]
     app.launch()
-    let game = app.buttons["game-pingPong"]
-    XCTAssertTrue(game.waitForExistence(timeout: 20))
-    game.tap()
+    choose("pingPong", in: app)
     let table = app.descendants(matching: .any)["table"].firstMatch
     XCTAssertTrue(table.waitForExistence(timeout: 10))
     let score = app.staticTexts["score"]
