@@ -4,7 +4,7 @@ import WavelengthRules
 
 struct WavelengthView: View {
   let match: Match<WavelengthRules>
-  let opponent: String
+  let seats: Seats
   /// Where this player has the needle, until the guess is made.
   @State private var needle = Place(50)
   /// The part of the match whose buttons have been there for a moment.
@@ -14,9 +14,11 @@ struct WavelengthView: View {
     if let view = match.view {
       GamePage {
         HStack {
-          Text("Round \(max(1, view.round)) of \(WavelengthRules.roundCount)")
+          Text(
+            "Round \(max(1, view.round)) of \(WavelengthRules.roundCount(for: seats.players.count))"
+          )
           Spacer(minLength: 8)
-          Text("\(view.points) of \(WavelengthRules.pointsToWin) points")
+          Text("\(view.points) of \(WavelengthRules.pointsToWin(for: seats.players.count)) points")
             .accessibilityIdentifier("points")
         }
         .foregroundStyle(.palette(.secondaryText))
@@ -58,7 +60,7 @@ struct WavelengthView: View {
   private func dial(_ view: WavelengthRules.PlayerView) -> some View {
     let isGuessing = isGuessing(view)
     // The guess is on its way to the other phone, and stays where it is.
-    let isSending = view.guide != match.me && view.scale != nil && view.guess == nil
+    let isSending = view.guesser == match.me && view.scale != nil && view.guess == nil
     let shown = view.guess ?? (isGuessing || isSending ? needle : nil)
     return WavelengthDial(
       target: view.target, needle: shown, onMove: isGuessing ? { needle = $0 } : nil
@@ -110,14 +112,14 @@ struct WavelengthView: View {
         .disabled(match.isMovePending)
       } else if view.guess != nil {
         if match.outcome == nil {
-          Button(view.isReady ? "Waiting for \(opponent)" : "Next round") {
+          Button(view.isReady ? "Waiting for \(seats.waitingName)" : "Next round") {
             match.play(.nextRound)
           }
           .buttonStyle(.gameProminent)
           .disabled(view.isReady || match.isMovePending)
           .accessibilityIdentifier("next")
         }
-      } else if view.scale != nil, view.guide != match.me {
+      } else if view.scale != nil, view.guesser == match.me {
         Button("Lock in") { match.play(.guess(needle)) }
           .buttonStyle(.gameProminent)
           .disabled(!isGuessing(view))
@@ -128,7 +130,7 @@ struct WavelengthView: View {
   }
 
   private func isGuessing(_ view: WavelengthRules.PlayerView) -> Bool {
-    view.guide != match.me && view.scale != nil && view.guess == nil && !match.isMovePending
+    view.guesser == match.me && view.scale != nil && view.guess == nil && !match.isMovePending
   }
 
   // MARK: Texts
@@ -137,8 +139,12 @@ struct WavelengthView: View {
     if let points = view.roundPoints { return points == 0 ? "No points" : "\(points) points" }
     let isGuide = view.guide == match.me
     guard view.round > 0 else { return " " }
-    guard view.scale != nil else { return isGuide ? "Choose a scale" : "\(opponent) chooses" }
-    return isGuide ? "Say a clue" : "Where is \(opponent)’s clue?"
+    let guide = seats.name(view.guide)
+    guard view.scale != nil else { return isGuide ? "Choose a scale" : "\(guide) chooses" }
+    if isGuide { return "Say a clue" }
+    let question = "Where is \(guide)’s clue?"
+    return view.guesser == match.me
+      ? question : "\(question) \(seats.name(view.guesser)) sets the needle"
   }
 
   private func phase(_ view: WavelengthRules.PlayerView) -> String {

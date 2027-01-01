@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **31**
+Current stage: **32**
 
 ## 1. How this spec works
 
@@ -768,3 +768,17 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S31-05 [auto] A match and a rematch of 3 and 4 finish over links that break
 - [ ] S31-06 [auto] UI test: a showdown of three as the host and a fold of four as a guest
 - [ ] S31-07 [device] Three play a match on their own devices and accept how it looks
+
+## Stage 32: Wavelength for three and four
+
+**Goal:** Wavelength at the table of Stage 26, still with everyone on one team. Requested by the owner.
+
+- The guide picks a scale and says a clue, as with two. The others talk about it aloud, and the next player sets the needle and locks it in.
+- The guide goes round the table. Four play 8 rounds and three play 9, so that everyone is the guide as often.
+- All win together with 18 points, or 20 after 9 rounds.
+
+- [ ] S32-01 [auto] Only the guide sees the target and picks a scale, only the next player guesses, and the guide goes round the table
+- [ ] S32-02 [auto] 2,000 random matches of 3 and 4 end after the right number of rounds with the right result, and damaged saves are refused
+- [ ] S32-03 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [ ] S32-04 [auto] UI test: a player of three is the guide, sets the needle and watches, and sees the target only when they should
+- [ ] S32-05 [device] Three play a match on their own devices and enjoy talking about the clues
