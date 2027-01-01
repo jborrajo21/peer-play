@@ -334,3 +334,11 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Protocol version | 3 | Older copies of the app do not know seats. All devices need this version |
 | A match that was in progress before this update | In the games that now have room for more than two, except Crazy Eights and Liar’s Dice, it cannot be continued, and the app says so as for any save it cannot read. All others go on | Those saves now name their players. Reading the old form as well would need code in every game for a single update |
 | Who comes too late? | They are told that there is no seat, except during Air Hockey and Ping Pong, when the host cannot be found until the match is over | Listening for others could make the movement stutter |
+
+## Stage 27: Scopa for three and four
+
+| Question | Decision | Why |
+|---|---|---|
+| Four players | Two pairs, partners opposite | The traditional way |
+| Who is whose partner? | The order in which they joined | No extra screen. The host sees the order in the title and can have people join accordingly |
+| Two share the most cards | No point for anybody | The same rule as with two |

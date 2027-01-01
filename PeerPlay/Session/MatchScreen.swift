@@ -202,7 +202,7 @@ struct MatchView: View {
       case let match as Match<BlackjackRules>:
         BlackjackView(match: match, opponent: session.opponentName)
       case let match as Match<ScopaRules>:
-        ScopaView(match: match, opponent: session.opponentName)
+        ScopaView(match: match, seats: seats)
       case let match as Match<WavelengthRules>:
         WavelengthView(match: match, opponent: session.opponentName)
       case let match as AirHockeyMatch:

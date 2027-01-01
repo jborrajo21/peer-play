@@ -10,6 +10,14 @@ public enum Player: String, Codable, CaseIterable, Sendable {
     Array(allCases.prefix(max(0, count)))
   }
 
+  /// Two against two, partners sit opposite each other. This one stands for both.
+  public var captain: Player {
+    switch self {
+    case .host, .third: .host
+    case .guest, .fourth: .guest
+    }
+  }
+
   /// The other one in a game for two.
   public var other: Player { self == .host ? .guest : .host }
 }

@@ -26,6 +26,9 @@ struct Seats: Equatable {
 
   func name(_ player: Player) -> String { names[player] ?? "The other player" }
 
+  /// Whom to wait for before the next round.
+  var waitingName: String { isPair ? name(me.other) : "the others" }
+
   /// "Your turn" or "Robin’s turn".
   func turn(of player: Player) -> String {
     player == me ? "Your turn" : "\(name(player))’s turn"

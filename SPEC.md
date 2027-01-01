@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **26**
+Current stage: **27**
 
 ## 1. How this spec works
 
@@ -689,3 +689,20 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S26-08 [auto] Everyone sees what a guest suggests and who it was, until it is taken back or a match starts
 - [ ] S26-09 [auto] UI test: whole matches of Liar’s Dice for 3 as the host and for 4 as a guest
 - [ ] S26-10 [device] Three devices finish a match of Liar’s Dice offline, one of them leaves and comes back, and an iPad with iPadOS 17 joins through the small window
+
+## Stage 27: Scopa for three and four
+
+**Goal:** Scopa at the table of Stage 26. Requested by the owner.
+
+- Three play for themselves. Four play in pairs: partners sit opposite, so the first and the third who came play against the second and the fourth. Partners do not see each other’s hands.
+- A pair puts the cards it takes together, and counts its points and scopas together.
+- Everyone gets three cards at a time, so all 40 are dealt evenly.
+- Cards, coins and the primiera each give a point to the side with more than every other side. If two have the most, nobody gets it.
+- The side with 11 points after a round and more than any other wins, as with two.
+
+- [ ] S27-01 [auto] Three: turns, hands and the points of a round are right, also when two share the most, and a tie goes on
+- [ ] S27-02 [auto] Four: a pair shares cards, scopas and points, and wins together
+- [ ] S27-03 [auto] 2,000 random matches of 3 and 4 finish with every side winning some, no view tells other hands or the deck, and damaged saves are refused
+- [ ] S27-04 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [ ] S27-05 [auto] UI test: a round of three as the host and of two pairs as a guest, with everyone’s result
+- [ ] S27-06 [device] Three play a match of Scopa on their own devices and accept how it looks
