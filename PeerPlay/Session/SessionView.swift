@@ -214,9 +214,15 @@ struct GameRow: View {
     Label {
       Text(game.title)
     } icon: {
-      Image(systemName: game.symbolName)
-        .foregroundStyle(.tint)
-        .accessibilityHidden(true)
+      Group {
+        if game == .dominoes {
+          DominoIcon()
+        } else {
+          Image(systemName: game.symbolName)
+        }
+      }
+      .foregroundStyle(.tint)
+      .accessibilityHidden(true)
     }
   }
 }
