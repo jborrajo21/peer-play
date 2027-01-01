@@ -4,6 +4,7 @@ import DominoesRules
 import Foundation
 import GameCore
 import LiarsDiceRules
+import PokerRules
 import ScopaRules
 import Testing
 
@@ -539,6 +540,21 @@ func playAtTable<Rules: GameRules>(
       if view.result != nil { return view.isReady ? nil : .nextRound }
       guard view.round > 0, view.turn == me else { return nil }
       return generator.pick(view.plays) ?? (view.pileCount > 0 ? .draw : .pass)
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S31-05: a match and a rematch of Poker finish at a table", arguments: [3, 4])
+  func poker(count: Int) async throws {
+    let outcomes = try await playAtTable(of: count, .poker, PokerRules.self, dropAfter: 12) {
+      view, me, generator in
+      if view.result != nil { return view.isReady ? nil : .nextHand }
+      guard view.turn == me else { return nil }
+      // Small bets at first, so that both matches last for many hands.
+      if let limits = view.raiseLimits, generator.chance(0.3) {
+        return .raise(to: view.handNumber < 8 ? limits.lowerBound : limits.upperBound)
+      }
+      return view.toCall > 0 ? .call : .check
     }
     #expect(outcomes.count == 2)
   }

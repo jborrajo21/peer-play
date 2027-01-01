@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **30**
+Current stage: **31**
 
 ## 1. How this spec works
 
@@ -750,3 +750,21 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S30-04 [auto] A match and a rematch of 3 and 4 finish over links that break
 - [ ] S30-05 [auto] UI test: a round of three as the host and of two pairs as a guest
 - [ ] S30-06 [device] Four play a match on their own devices and accept how it looks
+
+## Stage 31: Poker for three and four
+
+**Goal:** Texas Hold’em at the table of Stage 26. Requested by the owner.
+
+- Everyone starts with 1,000 chips. The button, the blinds and the turns go round the table. Once only two have chips, the button has the small blind, as with two.
+- Whoever is all in for less than the others can win only as much from each of them. The rest of the pot goes to the best of the others.
+- An all-in for less than a full raise does not let those who have already acted raise again.
+- Whoever has no chips left is out and watches. The last one with chips wins.
+- At the end of a hand everyone’s cards turn over, as with two.
+
+- [ ] S31-01 [auto] Three and four: blinds, the button and the turns are right, and whoever has folded is skipped
+- [ ] S31-02 [auto] Side pots, split pots, odd chips and short all-ins are right
+- [ ] S31-03 [auto] Whoever has no chips gets no cards, the button skips them, and the last one with chips wins
+- [ ] S31-04 [auto] 2,000 random matches of 3 and 4 finish with all chips, every pot matches a count chip by chip, no view tells other hands or the deck, and damaged saves are refused
+- [ ] S31-05 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [ ] S31-06 [auto] UI test: a showdown of three as the host and a fold of four as a guest
+- [ ] S31-07 [device] Three play a match on their own devices and accept how it looks
