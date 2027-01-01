@@ -202,3 +202,109 @@ func leaks() throws {
         == encoded(Rules.view(of: changed, for: .guest)))
   }
 }
+
+// MARK: More than two
+
+@Test("S28-01: turns go round the table, and the right players win")
+func table() throws {
+  let top = Card(.king, of: .hearts)
+  let (six, seven, two) = (
+    Card(.six, of: .hearts), Card(.seven, of: .hearts), Card(.two, of: .clubs)
+  )
+  func state(_ hands: [[Card]], drawPile: [Card] = []) -> Rules.State {
+    let players = Player.table(of: hands.count)
+    return Rules.State(
+      generator: SplitMix64(seed: 3),
+      hands: Dictionary(uniqueKeysWithValues: zip(players, hands)),
+      drawPile: drawPile, discards: [top], suit: .hearts, turn: .host)
+  }
+
+  var playing = state([[six, two], [seven, two], [two], [two]], drawPile: [two, two])
+  expectRefused(.play(seven, suit: nil), by: .guest, in: playing)
+  expectRefused(.play(two, suit: nil), by: .host, in: playing)
+  try Rules.apply(.play(six, suit: nil), by: .host, to: &playing)
+  try Rules.apply(.play(seven, suit: nil), by: .guest, to: &playing)
+  expectRefused(.pass, by: .third, in: playing)
+  expectRefused(.draw, by: .host, in: playing)
+  try Rules.apply(.draw, by: .third, to: &playing)
+  #expect(playing.turn == .third && playing.lastPlayer == .third && playing.lastAction == .drew)
+  try Rules.apply(.pass, by: .third, to: &playing)
+  #expect(playing.turn == .fourth)
+  try Rules.apply(.draw, by: .fourth, to: &playing)
+  try Rules.apply(.pass, by: .fourth, to: &playing)
+  #expect(playing.turn == .host && Rules.outcome(of: playing) == nil)
+
+  var last = state([[two, two], [six], [two]])
+  try Rules.apply(.pass, by: .host, to: &last)
+  try Rules.apply(.play(six, suit: nil), by: .guest, to: &last)
+  #expect(Rules.outcome(of: last) == .win(.guest))
+  expectRefused(.pass, by: .third, in: last)
+
+  // Everyone must be stuck, and not only two of them.
+  for (counts, outcome) in [
+    ([2, 1, 3], Outcome.win(.guest)), ([1, 2, 1], .winners([.host, .third])),
+    ([2, 2, 2], .draw), ([3, 2, 2, 2], .winners([.guest, .third, .fourth])),
+  ] {
+    var stuck = state(counts.map { Array(repeating: two, count: $0) })
+    for player in stuck.players {
+      #expect(Rules.outcome(of: stuck) == nil)
+      try Rules.apply(.pass, by: player, to: &stuck)
+    }
+    #expect(Rules.outcome(of: stuck) == outcome)
+  }
+}
+
+@Test("S28-02: random matches of 3 and 4 finish, and the other hands stay hidden")
+func randomTables() throws {
+  var wins: [Player: Int] = [:]
+  for seed in 0..<2_000 {
+    var generator = SplitMix64(seed: UInt64(seed))
+    let players = Player.table(of: 3 + seed % 2)
+    var state = Rules.initial(
+      seed: generator.next(), firstPlayer: players[generator.next(below: players.count)],
+      players: players.count)
+    #expect(state.hands.values.allSatisfy { $0.count == 5 } && state.players == players)
+    var moves = 0
+    while Rules.outcome(of: state) == nil {
+      #expect(Rules.isPossible(state))
+      if moves == seed % 40 {
+        // Deal everything again that this player has not seen.
+        let me = players[seed % players.count]
+        var changed = state
+        var hidden = state.drawPile + players.filter { $0 != me }.flatMap { state.hands[$0]! }
+        generator.shuffle(&hidden)
+        for player in players where player != me {
+          let count = state.hands[player]!.count
+          changed.hands[player] = Array(hidden.prefix(count))
+          hidden.removeFirst(count)
+        }
+        changed.drawPile = hidden
+        changed.generator = SplitMix64(seed: generator.next())
+        #expect(changed != state)
+        #expect(Rules.view(of: changed, for: me) == Rules.view(of: state, for: me))
+      }
+      try Rules.apply(randomMove(in: state, &generator), by: state.turn, to: &state)
+      moves += 1
+      try #require(moves < 10_000)
+    }
+    if case .win(let player) = Rules.outcome(of: state) { wins[player, default: 0] += 1 }
+  }
+  #expect(wins.count == 4 && wins.values.allSatisfy { $0 > 150 })
+
+  let state = Rules.initial(seed: 1, firstPlayer: .host, players: 3)
+  let damages: [(inout Rules.State) -> Void] = [
+    { $0.turn = .fourth }, { $0.hands[.third] = nil }, { $0.discards = [] },
+    { $0.drawPile[0] = $0.drawPile[1] }, { $0.lastPlayer = .fourth }, { $0.stuckPasses = 9 },
+    { $0.stuckPasses = 3 },
+    { state in state.suit = Suit.allCases.first { $0 != state.suit }! },
+    {
+      $0.hands[.fourth] = $0.hands[.third]
+      $0.hands[.third] = nil
+    },
+  ]
+  for damage in damages {
+    var copy = state
+    damage(&copy)
+    #expect(!Rules.isPossible(copy))
+  }
+}

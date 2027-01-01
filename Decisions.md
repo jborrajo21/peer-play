@@ -342,3 +342,10 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Four players | Two pairs, partners opposite | The traditional way |
 | Who is whose partner? | The order in which they joined | No extra screen. The host sees the order in the title and can have people join accordingly |
 | Two share the most cards | No point for anybody | The same rule as with two |
+
+## Stage 28: Crazy Eights for three and four
+
+| Question | Decision | Why |
+|---|---|---|
+| How many cards each? | Five for three or four, and seven for two as before | The usual deal |
+| Two have the fewest cards when everyone is stuck | They win together | Somebody else lost, so it is not a draw |
