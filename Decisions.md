@@ -349,3 +349,11 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 |---|---|---|
 | How many cards each? | Five for three or four, and seven for two as before | The usual deal |
 | Two have the fewest cards when everyone is stuck | They win together | Somebody else lost, so it is not a draw |
+
+## Stage 29: Blackjack for three and four
+
+| Question | Decision | Why |
+|---|---|---|
+| Is there a bank? | No, the best of all hands wins | The same game as with two |
+| The best two hands are worth the same | Nobody gets points | The same rule as with two |
+| Somebody else doubled | The winner gets that point too | Doubling stays a risk for whoever does it |

@@ -1,3 +1,4 @@
+import BlackjackRules
 import CrazyEightsRules
 import Foundation
 import GameCore
@@ -513,6 +514,18 @@ func playAtTable<Rules: GameRules>(
         return .play(card, suit: suit)
       }
       return view.canDraw ? .draw : view.canPass ? .pass : nil
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S29-03: a match and a rematch of Blackjack finish at a table", arguments: [3, 4])
+  func blackjack(count: Int) async throws {
+    let outcomes = try await playAtTable(
+      of: count, .blackjack, BlackjackRules.self, dropAfter: 12
+    ) { view, _, generator in
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      guard view.round > 0, !view.isDone else { return nil }
+      return view.canHit && generator.chance(0.4) ? .hit : .stand
     }
     #expect(outcomes.count == 2)
   }

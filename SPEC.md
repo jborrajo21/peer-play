@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **28**
+Current stage: **29**
 
 ## 1. How this spec works
 
@@ -719,3 +719,17 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S28-03 [auto] A match and a rematch of 3 and 4 finish over links that break
 - [ ] S28-04 [auto] UI test: whole matches of three as the host and of four as a guest
 - [ ] S28-05 [device] Three play a match on their own devices and accept how it looks
+
+## Stage 29: Blackjack for three and four
+
+**Goal:** Blackjack at the table of Stage 26. Requested by the owner.
+
+- All play at the same time against each other, and still without a bank. Everyone sees the first card of each of the others until all are done.
+- The best hand wins the round. It gets a point, one more for a blackjack, and one more for each player who doubled. If the best hands are worth the same, nobody gets anything.
+- The first with seven points wins, as with two.
+
+- [ ] S29-01 [auto] The right player wins the right number of points, and only once everyone is done
+- [ ] S29-02 [auto] 2,000 random matches of 3 and 4 finish with one whole deck, nobody learns more than the first cards before the end of a round, and damaged saves are refused
+- [ ] S29-03 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [ ] S29-04 [auto] UI test: a round of three as the host and of four as a guest, with everyone’s cards at the end
+- [ ] S29-05 [device] Three play a match on their own devices and accept how it looks

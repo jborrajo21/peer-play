@@ -5,7 +5,7 @@ import SwiftUI
 
 struct BlackjackView: View {
   let match: Match<BlackjackRules>
-  let opponent: String
+  let seats: Seats
   @Environment(\.page) private var page
 
   var body: some View {
@@ -16,7 +16,11 @@ struct BlackjackView: View {
             .font(.footnote)
             .foregroundStyle(.palette(.secondaryText))
           VStack(spacing: 28) {
-            hand(match.me.other, view)
+            if seats.isPair {
+              hand(match.me.other, view)
+            } else {
+              OthersGrid(seats: seats, turn: nil) { small($0, view) }
+            }
             hand(match.me, view)
           }
           .playArea()
@@ -48,35 +52,59 @@ struct BlackjackView: View {
 
   // MARK: Hands
 
+  /// The second card of the others is face down until everyone is done.
+  private func cards(of player: Player, _ view: BlackjackRules.PlayerView) -> [Card?] {
+    player == match.me
+      ? view.myCards : view.result?.hands[player] ?? [view.firstCards[player], nil]
+  }
+
+  private func row(
+    _ player: Player, _ view: BlackjackRules.PlayerView, width largest: CGFloat, gap: CGFloat
+  ) -> some View {
+    let cards = cards(of: player, view)
+    return GeometryReader { proxy in
+      let count = Double(cards.count)
+      let width = min(largest, (proxy.size.width - gap * (count - 1)) / count)
+      HStack(spacing: gap) {
+        ForEach(cards.indices, id: \.self) { index in
+          FlippingCardView(card: cards[index], width: width)
+            .transition(.scale(scale: 0.8).combined(with: .opacity))
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    .frame(height: largest * 1.4)
+    .animation(.snappy, value: cards.count)
+    // New cards are dealt, and not turned over.
+    .id(view.round)
+  }
+
+  /// One of several others.
+  private func small(_ player: Player, _ view: BlackjackRules.PlayerView) -> some View {
+    VStack(spacing: 6) {
+      Text(points(view.scores[player] ?? 0))
+        .font(.footnote.monospacedDigit())
+      row(player, view, width: 40 * page.scale, gap: 4)
+      Text(total(player, view))
+        .font(.footnote.bold().monospacedDigit())
+        .multilineTextAlignment(.center)
+        .lineLimit(2, reservesSpace: true)
+        .minimumScaleFactor(0.8)
+        .accessibilityIdentifier("total-\(player.rawValue)")
+    }
+  }
+
   private func hand(_ player: Player, _ view: BlackjackRules.PlayerView) -> some View {
     let isMe = player == match.me
-    // The other player's second card is face down until both are done.
-    let cards: [Card?] =
-      isMe ? view.myCards : view.result?.hands[player] ?? [view.opponentFirstCard, nil]
     return VStack(spacing: 10) {
       HStack {
-        Text(isMe ? "You" : opponent)
+        Text(isMe ? "You" : seats.name(player))
         Spacer()
         Text(points(view.scores[player] ?? 0))
           .monospacedDigit()
           .accessibilityIdentifier(isMe ? "my-points" : "opponent-points")
       }
-      GeometryReader { proxy in
-        let gap = 8.0
-        let count = Double(cards.count)
-        let width = min(72 * page.scale, (proxy.size.width - gap * (count - 1)) / count)
-        HStack(spacing: gap) {
-          ForEach(cards.indices, id: \.self) { index in
-            FlippingCardView(card: cards[index], width: width)
-              .transition(.scale(scale: 0.8).combined(with: .opacity))
-          }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
-      .frame(height: 72 * page.scale * 1.4)
-      .animation(.snappy, value: cards.count)
-      // New cards are dealt, and not turned over.
-      .id(view.round)
+      row(player, view, width: 72 * page.scale, gap: 8)
       Text(total(player, view))
         .font(.title3.bold().monospacedDigit())
         .accessibilityIdentifier(isMe ? "my-total" : "opponent-total")
@@ -88,7 +116,7 @@ struct BlackjackView: View {
   private func total(_ player: Player, _ view: BlackjackRules.PlayerView) -> String {
     let isMe = player == match.me
     guard let cards = isMe ? view.myCards : view.result?.hands[player] else {
-      return view.opponentIsDone ? "Done" : "Still playing"
+      return view.done.contains(player) ? "Done" : "Still playing"
     }
     let hand = HandTotal(cards)
     let hasDoubled = view.result?.doubled.contains(player) ?? view.hasDoubled
@@ -124,7 +152,7 @@ struct BlackjackView: View {
 
   @ViewBuilder private func nextRound(_ view: BlackjackRules.PlayerView) -> some View {
     if view.isReady {
-      ProgressView("Waiting for \(opponent)…")
+      ProgressView("Waiting for \(seats.waitingName)…")
     } else {
       Button("Next round") { match.play(.nextRound) }
         .buttonStyle(.gameProminent)
@@ -135,12 +163,17 @@ struct BlackjackView: View {
 
   private func status(_ view: BlackjackRules.PlayerView) -> String {
     guard let result = view.result else {
-      return view.isDone ? "\(opponent) is still playing" : "Get closer to 21 than \(opponent)"
+      let name = seats.waitingName
+      if !view.isDone { return "Get closer to 21 than \(name)" }
+      return "\(seats.isPair ? "\(name) is" : "The others are") still playing"
     }
     guard let winner = result.winner else {
-      let isBust = HandTotal(result.hands[match.me] ?? []).isBust
-      return isBust ? "Both over 21. No points." : "A tie. No points."
+      guard result.hands.values.allSatisfy({ HandTotal($0).isBust }) else {
+        return "A tie. No points."
+      }
+      return "\(seats.isPair ? "Both" : "All") over 21. No points."
     }
-    return "\(winner == match.me ? "You get" : "\(opponent) gets") \(points(result.points))."
+    return
+      "\(winner == match.me ? "You get" : "\(seats.name(winner)) gets") \(points(result.points))."
   }
 }
