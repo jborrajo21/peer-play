@@ -118,7 +118,7 @@ extension ReactorModule {
     }
   }
 
-  fileprivate func help(opponent: String) -> String {
+  @MainActor fileprivate func help(opponent: String) -> String {
     switch self {
     case .switchboard:
       "Read the colours to \(opponent) from left to right. Set each switch up or down as they "
