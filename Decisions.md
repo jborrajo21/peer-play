@@ -307,3 +307,14 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Name | Wavelength, as the owner called it | It is also the name of the board game, so it should be changed before the app is offered to others |
 | Clue | Spoken, never typed | Both are in the same room |
 | Target | Never closer than 15 to an end | The whole target is always on the dial |
+
+## Stage 25
+
+| Area | Decision | Why |
+|---|---|---|
+| Layout | One column in the middle, also sideways | Every game keeps the order that players know from the phone |
+| Size | The column is 0.7 times as wide as the window is high, and things grow up to twice | Leaves space above and below a board |
+| Direction | Any on iPad, still only upright on iPhone | iPads are often used sideways, and the system asks for it |
+| Turning while tilting | The picture may turn in Tilt Maze, but tilting stays right | The system does not let an app in a window stop it |
+| Pulse in Reactor | A lamp on iPads, as they cannot vibrate | Otherwise the module could only be solved with Show pattern |
+| Texts | "Device" instead of "phone", also on iPhones | It is right for each pair of devices |

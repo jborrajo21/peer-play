@@ -2,14 +2,7 @@ import XCTest
 
 /// Also run on the smallest and the largest iPhone by scripts/validate.sh.
 final class DesignUITests: XCTestCase {
-  private static let games = chosenGames(from: allGames)
-  private static let allGames = [
-    "battleships", "checkers", "chess", "connectFour", "dotsAndBoxes", "liarsDice", "dominoes",
-    "pool",
-    "crazyEights",
-    "poker",
-    "blackjack", "scopa", "airHockey", "pingPong", "tiltMaze", "reactor", "wavelength",
-  ]
+  private static let games = chosenGames(from: everyGame)
 
   override func setUp() async throws {
     continueAfterFailure = true
@@ -19,46 +12,6 @@ final class DesignUITests: XCTestCase {
 
   override func tearDown() async throws {
     await MainActor.run { XCUIDevice.shared.appearance = .light }
-  }
-
-  /// Starts a game and goes past its first questions, to the screen that is played on.
-  @MainActor
-  private func open(_ game: String, _ arguments: [String] = []) -> XCUIApplication {
-    let app = XCUIApplication()
-    app.launchArguments = ["-loopback", "-seed", "5"] + arguments
-    app.launch()
-    let row = app.buttons["game-\(game)"]
-    XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60), "\(game) opens")
-    for _ in 0..<12 where !row.exists || !row.isHittable { app.swipeUp(velocity: .slow) }
-    row.tap()
-    let first: XCUIElement? =
-      switch game {
-      case "chess": app.buttons["No clock"]
-      case "battleships": app.buttons["Ready"]
-      case "liarsDice": app.buttons["roll"]
-      case "reactor": app.buttons["level-one"]
-      default: nil
-      }
-    if let first {
-      // Lists load only the rows near the screen.
-      _ = first.waitForExistence(timeout: 5)
-      for _ in 0..<8 where !first.exists || !first.isHittable { app.swipeUp(velocity: .slow) }
-      first.tap()
-    }
-    _ = playArea(app).waitForExistence(timeout: 5)
-    for _ in 0..<4 where !playArea(app).exists { app.swipeUp(velocity: .slow) }
-    XCTAssertTrue(playArea(app).exists, game)
-    if game == "battleships" {
-      XCTAssertTrue(app.buttons["Ready"].waitForNonExistence(timeout: 10))
-      XCTAssertTrue(
-        app.descendants(matching: .any)["target-0-0"].firstMatch.waitForExistence(timeout: 10))
-    }
-    return app
-  }
-
-  @MainActor
-  private func playArea(_ app: XCUIApplication) -> XCUIElement {
-    app.descendants(matching: .any)["play-area"].firstMatch
   }
 
   @MainActor
@@ -101,22 +54,6 @@ final class DesignUITests: XCTestCase {
       XCTAssertFalse(app.buttons["Share the game"].exists, game)
       app.terminate()
     }
-  }
-
-  /// From the first square to the last, without the margin beside the board.
-  @MainActor
-  private func boardWidth(_ app: XCUIApplication, _ game: String) -> CGFloat {
-    let (first, last): (String, String) =
-      switch game {
-      case "battleships": ("target-0-0", "target-9-0")
-      case "airHockey", "pingPong": ("table", "table")
-      case "tiltMaze": ("maze", "maze")
-      case "connectFour": ("column-0", "column-6")
-      case "dotsAndBoxes": ("line-30", "line-35")
-      default: ("square-0-0", "square-0-7")
-      }
-    let elements = app.descendants(matching: .any)
-    return elements[first].firstMatch.frame.union(elements[last].firstMatch.frame).width
   }
 
   @MainActor

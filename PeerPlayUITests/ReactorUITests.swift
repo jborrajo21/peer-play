@@ -65,8 +65,10 @@ final class ReactorUITests: XCTestCase {
     XCTAssertTrue(tutorial.waitForExistence(timeout: 10))
     tutorial.tap()
     XCTAssertTrue(app.staticTexts["Mistakes: 0"].waitForExistence(timeout: 10))
+    // An iPad cannot vibrate.
+    let pulse = UIDevice.current.userInterfaceIdiom == .pad ? "Tap See" : "Tap Feel"
     for start in [
-      "Read the colours", "Tap Feel the pulse", "Tell Robin the last", "Tell Robin the lamp",
+      "Read the colours", "\(pulse) the pulse", "Tell Robin the last", "Tell Robin the lamp",
     ] {
       let text = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start))
       XCTAssertTrue(text.firstMatch.exists, start)

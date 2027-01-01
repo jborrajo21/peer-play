@@ -14,6 +14,7 @@ struct ChessView: View {
   @State private var isResigning = false
   /// How many moves the player has gone back to see. Nil shows the game as it is now.
   @State private var lookingAt: Int?
+  @Environment(\.page) private var page
 
   var body: some View {
     if let view = match.view {
@@ -38,6 +39,7 @@ struct ChessView: View {
           }
         }
       }
+      .readableRows()
       .scrollContentBackground(.hidden)
     } else {
       ProgressView("\(opponent) is choosing the time…")
@@ -49,7 +51,8 @@ struct ChessView: View {
   private func playing(_ view: ChessRules.PlayerView) -> some View {
     let moments = view.moments
     let past = lookingAt.flatMap { moments.indices.contains($0) ? moments[$0] : nil }
-    return GamePage(spacing: 10) {
+    // Both names, the status, the buttons and the arrows.
+    return GamePage(spacing: 10, others: 130 + 122 * page.scale) {
       bar(view, for: match.me.other, at: past ?? moments.last)
       if let past { board(past, view) } else { board(view) }
       bar(view, for: match.me, at: past ?? moments.last)

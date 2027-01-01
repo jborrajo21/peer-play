@@ -8,6 +8,7 @@ struct DominoesView: View {
   let opponent: String
   @State private var choice = DominoesChoice()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.page) private var page
 
   var body: some View {
     if let view = match.view, view.round > 0 {
@@ -169,7 +170,7 @@ struct DominoesView: View {
       .accessibilityHidden(true)
       dominoes(view, columns: columns)
     }
-    .frame(maxWidth: 380)
+    .frame(maxWidth: 380 * page.scale)
     .animation(reduceMotion ? nil : .snappy, value: view.myHand)
     .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: choice)
   }
@@ -218,7 +219,9 @@ struct DominoesView: View {
               .foregroundStyle(.palette(.secondaryText))
               .lineLimit(1)
             HStack(spacing: 3) {
-              ForEach(left, id: \.self) { DominoView($0).frame(maxWidth: 22, maxHeight: 44) }
+              ForEach(left, id: \.self) {
+                DominoView($0).frame(maxWidth: 22 * page.scale, maxHeight: 44 * page.scale)
+              }
             }
           }
           .accessibilityElement()

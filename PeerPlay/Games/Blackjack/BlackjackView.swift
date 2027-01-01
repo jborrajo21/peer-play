@@ -6,6 +6,7 @@ import SwiftUI
 struct BlackjackView: View {
   let match: Match<BlackjackRules>
   let opponent: String
+  @Environment(\.page) private var page
 
   var body: some View {
     if let view = match.view, view.round > 0 {
@@ -63,7 +64,7 @@ struct BlackjackView: View {
       GeometryReader { proxy in
         let gap = 8.0
         let count = Double(cards.count)
-        let width = min(72, (proxy.size.width - gap * (count - 1)) / count)
+        let width = min(72 * page.scale, (proxy.size.width - gap * (count - 1)) / count)
         HStack(spacing: gap) {
           ForEach(cards.indices, id: \.self) { index in
             FlippingCardView(card: cards[index], width: width)
@@ -72,7 +73,7 @@ struct BlackjackView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-      .frame(height: 72 * 1.4)
+      .frame(height: 72 * page.scale * 1.4)
       .animation(.snappy, value: cards.count)
       // New cards are dealt, and not turned over.
       .id(view.round)

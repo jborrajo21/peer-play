@@ -53,7 +53,7 @@ struct MenuView: View {
           if app.discardedSolo {
             Text("Your saved game against the computer couldn’t be opened, so it was removed.")
           }
-          NavigationLink("Connect to a phone") { PairingView(app: app) }
+          NavigationLink("Connect to a device") { PairingView(app: app) }
           if app.showsOnline {
             NavigationLink("Play online") { OnlineView(app: app) }
           }
@@ -62,6 +62,7 @@ struct MenuView: View {
           ForEach(Game.allCases, id: \.self) { HomeGameRow(app: app, game: $0) }
         }
       }
+      .readableRows()
       .navigationTitle("PeerPlay")
       .scrollDismissesKeyboard(.interactively)
     }

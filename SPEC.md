@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Seventeen two-player games for two iPhones in the same room, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
+Seventeen two-player games for two iPhones or iPads in the same room, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **24**
+Current stage: **25**
 
 ## 1. How this spec works
 
@@ -55,12 +55,12 @@ Example: `/loop Follow the loop rules in SPEC.md section 1. Stop when rule 7 say
 - **Peer-to-peer Wi-Fi.** The Wi-Fi *switch* must be on, but the phone need not be joined to any network. In airplane mode, players turn Wi-Fi back on. With the Wi-Fi radio off, the app cannot connect and must say so.
 - **Never needs** internet, a router, Personal Hotspot, an account or a server for two phones in the same room, or for playing alone. Only playing online (Stage 16) uses the internet, and a relay that the owner runs.
 - **Network framework only.** Multipeer Connectivity is deprecated as of iOS 27.
-- **iOS 17+**, iPhone, portrait. Swift 6 language mode. SwiftUI; SpriteKit for air hockey and tilt maze; Core Motion for tilt.
+- **iOS 17+**, iPhone in portrait, and iPad any way round (Stage 25). Swift 6 language mode. SwiftUI; SpriteKit for air hockey and tilt maze; Core Motion for tilt.
 - **No third-party packages.**
 - **Native iOS look:** standard controls, system fonts, light and dark mode. English only. The Home Screen name is PeerPlay.
 - **Personal use:** installed from Xcode on the owner's phones with a free Apple account. Installs expire after 7 days, so reinstall before a round of device checks. No App Store or TestFlight work.
 - **Two players.** The host holds the true state. A modified host app could cheat; that is accepted.
-- **Out of scope:** more than two players, finding strangers online, the real-time games online, Android, iPad layouts, accounts, real money, reaction duel, hot/cold hunt.
+- **Out of scope:** more than two players, finding strangers online, the real-time games online, Android, accounts, real money, reaction duel, hot/cold hunt.
 
 ## 3. Architecture
 
@@ -645,3 +645,21 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S24-05 [auto] A match and a rematch finish over a link that breaks
 - [x] S24-06 [auto] UI test: a whole match in both roles, in which the player who guesses does not see the target
 - [ ] S24-07 [device] The owner plays a match on two iPhones and accepts the scales and the number of points to win
+
+## Stage 25: iPad
+
+**Goal:** PeerPlay fills an iPad's screen and plays with iPhones and other iPads. Requested by the owner.
+
+- Each game stands in a column in the middle, whose width follows the height of the window. Text, cards and buttons grow with it. In a window as narrow as a phone, and on every iPhone, all is as before.
+- An iPad can be held any way round. The real-time tables and the maze take all the height there is.
+- Lists, such as the home page, do not get wider than is easy to read.
+- Tilting is measured from the top of the picture, not of the iPad.
+- iPads cannot vibrate, so in Reactor a lamp shows the pulse there.
+- Texts say "device" instead of "phone".
+
+- [ ] S25-01 [auto] UI test: on the smallest and the largest iPad, upright and sideways, every game is in the middle, below the bar and fits without scrolling (Reactor's modules may scroll)
+- [ ] S25-02 [auto] UI test: in both directions, boards take at least 45% of the window's shorter side, and every button and slider is inside the window
+- [ ] S25-03 [auto] UI test: the home page's rows stay narrow, and the questions for the level and for quitting work on an iPad
+- [ ] S25-04 [auto] Every iPhone keeps its sizes, and on an iPad the page fits the window and grows with it
+- [ ] S25-05 [auto] Tilting means the same whichever way round the iPad is held
+- [ ] S25-06 [device] An iPad and an iPhone finish a match offline, and Tilt Maze works with the iPad upright and sideways

@@ -111,13 +111,13 @@ private struct WaitingView: View {
   private var advice: String {
     if let problem = session.lastProblem, problem == .permissionDenied { return problem.advice }
     if session.code.isOnline, session.lastProblem == .offline {
-      return "Check this phone’s internet connection. PeerPlay keeps trying."
+      return "Check this device’s internet connection. PeerPlay keeps trying."
     }
     if session.code.isOnline {
-      return "Open PeerPlay on both phones, with an internet connection. "
+      return "Open PeerPlay on both devices, with an internet connection. "
         + "If they have left, tap Leave."
     }
-    return "Open PeerPlay on both phones and keep them close, with Wi-Fi switched on. "
+    return "Open PeerPlay on both devices and keep them close, with Wi-Fi switched on. "
       + "If they have left, tap Leave."
   }
 }
@@ -137,7 +137,7 @@ private struct LobbyView: View {
         Text("Games")
       } footer: {
         if session.code.isOnline {
-          Text("The other games need both phones in the same room.")
+          Text("The other games need both devices in the same room.")
         }
       }
       Section("Connection") {
@@ -153,6 +153,7 @@ private struct LobbyView: View {
         Button("Disconnect", role: .destructive, action: app.closeSession)
       }
     }
+    .readableRows()
     .navigationTitle(session.opponent.map { "Playing with \($0.name)" } ?? "Connecting…")
     .navigationBarTitleDisplayMode(.inline)
   }

@@ -37,7 +37,7 @@ struct TiltMazeView: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("Set level position", systemImage: "level") { scene?.calibrate() }
-          .accessibilityHint("Hold the phone comfortably first")
+          .accessibilityHint("Hold the device comfortably first")
       }
     }
     .task(id: match.level == nil) {
@@ -53,10 +53,10 @@ struct TiltMazeView: View {
 
   private var hint: String {
     if match.outcome != nil { return "You found the exit" }
-    guard match.hasMarble else { return "The marble is on \(opponent)’s phone" }
+    guard match.hasMarble else { return "The marble is on \(opponent)’s device" }
     if !match.keys.contains(match.me) { return "Tilt to roll. The key opens \(opponent)’s gate" }
     if !match.keys.contains(match.me.other) {
-      return "Your gate needs the key on \(opponent)’s phone"
+      return "Your gate needs the key on \(opponent)’s device"
     }
     return "Both gates are open. Find the exit"
   }
@@ -125,7 +125,9 @@ final class TiltMazeScene: SKScene {
 
   private var push: Vector {
     guard let gravity = motion.deviceMotion?.gravity else { return dragged }
-    let direction = SIMD3(gravity.x, gravity.y, gravity.z)
+    let (right, up) = ScreenTurn.onScreen(
+      right: gravity.x, up: gravity.y, ScreenTurn.now)
+    let direction = SIMD3(right, up, gravity.z)
     let tilt = tilt ?? Tilt(calibratedAt: direction)
     self.tilt = tilt
     return tilt.acceleration(for: direction)

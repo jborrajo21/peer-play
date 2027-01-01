@@ -23,6 +23,7 @@ struct PairingView: View {
       }
       content
     }
+    .readableRows()
     .navigationTitle("Connect")
     .navigationBarTitleDisplayMode(.inline)
     .task { await model.watchWiFi() }
@@ -52,7 +53,7 @@ struct PairingView: View {
       .disabled(PairingCode(typedCode) == nil)
       Button("Cancel", role: .cancel) {}
     } message: { _ in
-      Text("It’s shown on the other phone.")
+      Text("It’s shown on the other device.")
     }
   }
 
@@ -78,7 +79,8 @@ struct PairingView: View {
       Button("Join a match", action: model.startBrowsing)
     } footer: {
       Text(
-        "One phone hosts and the other joins. Wi-Fi must be switched on, but no network is needed.")
+        "One device hosts and the other joins. Wi-Fi must be switched on, but no network is needed."
+      )
     }
   }
 
@@ -93,7 +95,7 @@ struct PairingView: View {
       WaitingRow()
       Button("Cancel", role: .cancel, action: model.cancel)
     } footer: {
-      Text("On the other phone, tap Join a match, choose this phone and type the code.")
+      Text("On the other device, tap Join a match, choose this device and type the code.")
     }
   }
 
@@ -105,10 +107,11 @@ struct PairingView: View {
           chosenHost = host
         }
       }
-      ProgressView("Looking for phones nearby…")
+      ProgressView("Looking for devices nearby…")
       Button("Cancel", role: .cancel, action: model.cancel)
     } footer: {
-      Text("On the other phone, tap Host a match. Keep both phones close, with Wi-Fi switched on.")
+      Text(
+        "On the other device, tap Host a match. Keep both devices close, with Wi-Fi switched on.")
     }
   }
 
@@ -148,8 +151,8 @@ extension PeerError {
     case .permissionDenied: "Local network access is off"
     case .versionMismatch: "Update the app"
     case .wrongCode: "That code didn’t match"
-    case .timedOut: "Couldn’t reach the other phone"
-    case .disconnected: "The other phone disconnected"
+    case .timedOut: "Couldn’t reach the other device"
+    case .disconnected: "The other device disconnected"
     case .unknownSession: "That match is no longer available"
     case .offline: "Can’t play online right now"
     case .messageTooLarge, .malformedMessage, .network: "The connection failed"
@@ -163,22 +166,22 @@ extension PeerError {
     case .versionMismatch, .unknownSession, .offline: advice
     case .timedOut, .disconnected, .messageTooLarge, .malformedMessage, .network, .wrongCode,
       .permissionDenied:
-      "Check the internet connection of both phones, then connect again."
+      "Check the internet connection of both devices, then connect again."
     }
   }
 
   var advice: String {
     switch self {
     case .permissionDenied:
-      "PeerPlay needs it to find the other phone. In Settings, turn on Local Network for PeerPlay."
+      "PeerPlay needs it to find the other device. In Settings, turn on Local Network for PeerPlay."
     case .versionMismatch:
-      "The phones have different versions of PeerPlay. Install the same version on both."
-    case .wrongCode: "Check the six digits on the other phone and try again."
+      "The devices have different versions of PeerPlay. Install the same version on both."
+    case .wrongCode: "Check the six digits on the other device and try again."
     case .unknownSession: "Connect again to start a new one."
-    case .timedOut: "Keep both phones close, unlocked and with Wi-Fi switched on."
-    case .offline: "Check this phone’s internet connection, then try again."
+    case .timedOut: "Keep both devices close, unlocked and with Wi-Fi switched on."
+    case .offline: "Check this device’s internet connection, then try again."
     case .disconnected, .messageTooLarge, .malformedMessage, .network:
-      "Check that Wi-Fi is switched on for both phones, then try again."
+      "Check that Wi-Fi is switched on for both devices, then try again."
     }
   }
 }

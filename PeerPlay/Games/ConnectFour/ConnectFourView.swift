@@ -6,6 +6,7 @@ import SwiftUI
 struct ConnectFourView: View {
   let match: Match<ConnectFourRules>
   let opponent: String
+  @Environment(\.page) private var page
 
   var body: some View {
     if let view = match.view {
@@ -44,7 +45,7 @@ struct ConnectFourView: View {
 
   private func name(_ name: String, _ player: Player) -> some View {
     HStack(spacing: 8) {
-      ConnectFourDisc(player: player).frame(width: 24, height: 24)
+      ConnectFourDisc(player: player).frame(width: 24 * page.scale, height: 24 * page.scale)
       Text(name).lineLimit(1)
     }
     .accessibilityElement(children: .combine)

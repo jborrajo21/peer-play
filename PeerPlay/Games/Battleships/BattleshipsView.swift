@@ -6,6 +6,7 @@ import SwiftUI
 struct BattleshipsView: View {
   let match: Match<BattleshipsRules>
   let opponent: String
+  @Environment(\.page) private var page
 
   var body: some View {
     if let view = match.view {
@@ -24,7 +25,7 @@ struct BattleshipsView: View {
   private func firing(_ view: BattleshipsRules.PlayerView) -> some View {
     let canFire = view.turn == match.me && match.outcome == nil && !match.isMovePending
     return GeometryReader { proxy in
-      GamePage(spacing: 12) {
+      GamePage(spacing: 12, others: others) {
         Text(status(view))
           .font(.headline)
           .multilineTextAlignment(.center)
@@ -45,7 +46,7 @@ struct BattleshipsView: View {
           .foregroundStyle(.palette(.secondaryText))
         // A small overview, in the space that is left.
         GridView(ships: view.myFleet, shots: view.opponentShots, name: "own")
-          .frame(width: min(max(proxy.size.height - proxy.size.width - 100, 140), 260))
+          .frame(width: overview(in: proxy.size))
           .accessibilityLabel("Your fleet")
       }
     }
@@ -66,6 +67,14 @@ struct BattleshipsView: View {
       news.append(status(view))
       AccessibilityNotification.Announcement(news.joined(separator: " ")).post()
     }
+  }
+
+  /// The texts and the smallest overview.
+  private var others: CGFloat { 210 + 40 * page.scale }
+
+  private func overview(in size: CGSize) -> CGFloat {
+    let left = size.height - (page.width(beside: others) ?? size.width) - 100 * page.scale
+    return min(max(left, 140), 260 * page.scale)
   }
 
   private func status(_ view: BattleshipsRules.PlayerView) -> String {

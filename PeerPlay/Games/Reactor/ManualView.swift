@@ -58,6 +58,7 @@ struct ManualView: View {
         }
       }
     }
+    .readableRows()
     .scrollContentBackground(.hidden)
     .safeAreaInset(edge: .bottom) {
       Button {

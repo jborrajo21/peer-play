@@ -224,6 +224,7 @@ private struct RevealView: View {
 private struct DiceRow: View {
   let dice: [Int?]
   var highlighted: Int?
+  @Environment(\.page) private var page
 
   var body: some View {
     HStack(spacing: 8) {
@@ -231,7 +232,7 @@ private struct DiceRow: View {
         let die = dice[index]
         let isHighlighted = die != nil && die == highlighted
         DieView(value: die, isHighlighted: isHighlighted)
-          .frame(maxWidth: 58)
+          .frame(maxWidth: 58 * page.scale)
           // Larger as well as coloured.
           .scaleEffect(isHighlighted ? 1.1 : 1)
       }

@@ -6,6 +6,7 @@ import SwiftUI
 struct PokerView: View {
   let match: Match<PokerRules>
   let opponent: String
+  @Environment(\.page) private var page
 
   var body: some View {
     if let view = match.view, view.handNumber > 0 {
@@ -70,7 +71,8 @@ struct PokerView: View {
       HStack(spacing: 8) {
         ForEach(0..<2, id: \.self) { index in
           FlippingCardView(
-            card: shown.flatMap { $0.indices.contains(index) ? $0[index] : nil }, width: 64,
+            card: shown.flatMap { $0.indices.contains(index) ? $0[index] : nil },
+            width: page.isLarge ? 50 * page.scale : 64,
             delay: Double(index) * 0.15)
         }
       }
@@ -97,6 +99,7 @@ struct PokerView: View {
           }
         }
       }
+      .frame(maxWidth: page.isLarge ? 280 * page.scale : nil)
       Text("Pot \(view.result?.pot ?? view.pot)")
         .font(.title3.bold().monospacedDigit())
         .accessibilityIdentifier("pot")

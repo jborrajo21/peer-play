@@ -6,7 +6,7 @@ final class PairingUITests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-simulate", condition]
     app.launch()
-    app.buttons["Connect to a phone"].tap()
+    app.buttons["Connect to a device"].tap()
     return app
   }
 
@@ -14,7 +14,7 @@ final class PairingUITests: XCTestCase {
   func test_theHostSeesACode() {
     let app = XCUIApplication()
     app.launch()
-    let connect = app.buttons["Connect to a phone"]
+    let connect = app.buttons["Connect to a device"]
     XCTAssertTrue(connect.waitForExistence(timeout: 20))
     connect.tap()
     app.buttons["Host a match"].tap()

@@ -16,6 +16,8 @@ struct PoolView: View {
   @State private var film: Film?
   @State private var touch: Touch?
 
+  @Environment(\.page) private var page
+
   /// The ball that VoiceOver aimed at last.
   @State private var target: Int?
 
@@ -76,13 +78,14 @@ struct PoolView: View {
             spinButton(view)
             PowerControl(power: $power, isEnabled: isMyTurn(view)) { shoot(view, power: $0) }
           }
-          .frame(width: 44)
+          .frame(width: 44 * page.scale)
         }
         .padding(.horizontal, Spacing.board)
         .playArea()
         .frame(maxHeight: .infinity)
       }
       .padding(.vertical, 8)
+      .frame(maxWidth: page.width)
       .sensoryFeedback(.impact, trigger: view.last?.number)
       .onAppear {
         // Also when a match is opened again during a shot.
@@ -123,11 +126,11 @@ struct PoolView: View {
               number, at: CGPoint(x: size.width / 2, y: size.height / 2), radius: size.width / 2,
               outline: Color(.secondaryText), in: context)
           }
-          .frame(width: 18, height: 18)
+          .frame(width: 18 * page.scale, height: 18 * page.scale)
         }
       }
       // The table stays where it is.
-      .frame(minHeight: 18)
+      .frame(minHeight: 18 * page.scale)
     }
     .accessibilityElement()
     .accessibilityLabel(isMe ? "You" : opponent)
@@ -195,7 +198,7 @@ struct PoolView: View {
     Button {
       isChoosingSpin.toggle()
     } label: {
-      SpinBall(spin: spin).frame(width: 44, height: 44)
+      SpinBall(spin: spin).frame(width: 44 * page.scale, height: 44 * page.scale)
     }
     .buttonStyle(.plain)
     .disabled(!isMyTurn(view))
@@ -399,7 +402,6 @@ private struct PowerControl: View {
         if !isPulling { (power, mayShoot, hasBegun) = (0, false, false) }
       }
     }
-    .frame(width: 44)
     .accessibilityElement()
     .accessibilityLabel("Power")
     .accessibilityHint("Pull down and let go to shoot")
