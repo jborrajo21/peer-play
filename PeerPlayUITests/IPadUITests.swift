@@ -62,8 +62,9 @@ final class IPadUITests: XCTestCase {
       side.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.7)).press(
         forDuration: 0.05,
         thenDragTo: side.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.3)))
+      // The lower edge: a disc that falls into Connect Four reaches above the grid for a moment.
       XCTAssertEqual(
-        playArea(app).frame.minY, area.minY, accuracy: 1, "\(game) \(name) has to scroll")
+        playArea(app).frame.maxY, area.maxY, accuracy: 1, "\(game) \(name) has to scroll")
     }
     for button in try controls([.button, .slider], in: app) {
       XCTAssertTrue(
