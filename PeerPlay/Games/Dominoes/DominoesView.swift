@@ -5,7 +5,7 @@ import SwiftUI
 
 struct DominoesView: View {
   let match: Match<DominoesRules>
-  let opponent: String
+  let seats: Seats
   @State private var choice = DominoesChoice()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.page) private var page
@@ -15,16 +15,18 @@ struct DominoesView: View {
       GamePage(spacing: 14) {
         Group {
           Text(
-            "Round \(view.round) · First to \(DominoesRules.pointsToWin) points · "
-              + "\(view.pileCount) in the pile"
+            "Round \(view.round) · First to "
+              + "\(DominoesRules.pointsToWin(for: seats.players.count)) points"
+              + (hasPile ? " · \(view.pileCount) in the pile" : "")
           )
           .multilineTextAlignment(.center)
           .font(.footnote)
           .foregroundStyle(.palette(.secondaryText))
-          HStack(alignment: .top) {
-            score(match.me, view)
-            Spacer()
-            score(match.me.other, view)
+          HStack(alignment: .top, spacing: 12) {
+            ForEach(seats.sides, id: \.self) { side in
+              score(side, view)
+              if side != seats.sides.last { Spacer(minLength: 0) }
+            }
           }
           table(view).playArea()
           if let result = view.result {
@@ -56,19 +58,32 @@ struct DominoesView: View {
 
   // MARK: Table
 
-  private func score(_ player: Player, _ view: DominoesRules.PlayerView) -> some View {
-    let isMe = player == match.me
-    let count = isMe ? view.myHand.count : view.opponentTileCount
-    return VStack(alignment: isMe ? .leading : .trailing, spacing: 2) {
-      Text(isMe ? "You" : opponent)
-      Text(points(view.scores[player] ?? 0))
+  /// Four have all the dominoes.
+  private var hasPile: Bool { seats.players.count < 4 }
+
+  /// How many dominoes a side still has. In a pair, this player's own can be seen anyway.
+  private func countText(_ side: Player, _ view: DominoesRules.PlayerView) -> String {
+    let members = seats.members(of: side)
+    guard members.count > 1 else {
+      let count = view.tileCounts[side] ?? 0
+      return count == 1 ? "1 domino" : "\(count) dominoes"
+    }
+    return members.filter { $0 != match.me }
+      .map { "\(seats.name($0)) \(view.tileCounts[$0] ?? 0)" }.joined(separator: " · ")
+  }
+
+  private func score(_ side: Player, _ view: DominoesRules.PlayerView) -> some View {
+    let isMe = side == seats.mySide
+    return VStack(alignment: seats.alignment(of: side), spacing: 2) {
+      Text(seats.name(ofSide: side)).lineLimit(1).minimumScaleFactor(0.7)
+      Text(points(view.scores[side] ?? 0))
         .font(.headline.monospacedDigit())
-        .accessibilityIdentifier(isMe ? "my-points" : "opponent-points")
-      Text(count == 1 ? "1 domino" : "\(count) dominoes")
+        .accessibilityIdentifier(
+          isMe ? "my-points" : side == seats.sides[1] ? "opponent-points" : "third-points")
+      Text(countText(side, view))
         .font(.footnote.monospacedDigit())
         .foregroundStyle(.palette(.secondaryText))
     }
-    .multilineTextAlignment(isMe ? .leading : .trailing)
     .accessibilityElement(children: .combine)
   }
 
@@ -123,12 +138,12 @@ struct DominoesView: View {
   }
 
   private func spoken(_ view: DominoesRules.PlayerView) -> String {
-    let pile = "\(view.pileCount) in the pile"
+    let pile = hasPile ? ", \(view.pileCount) in the pile" : ""
     guard let left = view.row.number(at: .left), let right = view.row.number(at: .right) else {
-      return "Empty, \(pile)"
+      return "Empty\(pile)"
     }
     return "\(left) at the left end, \(right) at the right end, "
-      + "\(view.row.tiles.count) dominoes, \(pile)"
+      + "\(view.row.tiles.count) dominoes\(pile)"
   }
 
   // MARK: Hand
@@ -164,11 +179,13 @@ struct DominoesView: View {
     // Nobody can have more than 21.
     let columns = view.myHand.count <= 7 ? 7 : max(10, (view.myHand.count + 1) / 2)
     return ZStack(alignment: .top) {
-      // Two rows are always there, so that nothing moves while the player draws.
-      CentredGrid(columns: 10) {
-        ForEach(0..<20, id: \.self) { _ in Color.clear.aspectRatio(0.5, contentMode: .fit) }
+      if hasPile {
+        // Two rows are always there, so that nothing moves while the player draws.
+        CentredGrid(columns: 10) {
+          ForEach(0..<20, id: \.self) { _ in Color.clear.aspectRatio(0.5, contentMode: .fit) }
+        }
+        .accessibilityHidden(true)
       }
-      .accessibilityHidden(true)
       dominoes(view, columns: columns)
     }
     .frame(maxWidth: 380 * page.scale)
@@ -204,6 +221,9 @@ struct DominoesView: View {
 
   // MARK: Result
 
+  /// Smaller when more hands have to fit.
+  private var leftWidth: CGFloat { (seats.isPair ? 22 : 17) * page.scale }
+
   @ViewBuilder private func summary(
     of result: DominoesRules.Result, _ view: DominoesRules.PlayerView
   ) -> some View {
@@ -212,29 +232,30 @@ struct DominoesView: View {
         .font(.headline)
         .multilineTextAlignment(.center)
         .accessibilityIdentifier("round-result")
-      ForEach([match.me.other, match.me], id: \.self) { player in
+      ForEach(seats.others + [match.me], id: \.self) { player in
         if let left = result.hands[player], !left.isEmpty {
           HStack(spacing: 8) {
-            Text(player == match.me ? "You" : opponent)
+            Text(player == match.me ? "You" : seats.name(player))
               .font(.footnote)
               .foregroundStyle(.palette(.secondaryText))
               .lineLimit(1)
             HStack(spacing: 3) {
               ForEach(left, id: \.self) {
-                DominoView($0).frame(maxWidth: 22 * page.scale, maxHeight: 44 * page.scale)
+                DominoView($0)
+                  .frame(maxWidth: leftWidth, maxHeight: 2 * leftWidth)
               }
             }
           }
           .accessibilityElement()
           .accessibilityLabel(
-            "\(player == match.me ? "You" : opponent) still had "
+            "\(player == match.me ? "You" : seats.name(player)) still had "
               + left.map(\.name).joined(separator: ", "))
         }
       }
     }
     if match.outcome == nil {
       if view.isReady {
-        ProgressView("Waiting for \(opponent)…")
+        ProgressView("Waiting for \(seats.waitingName)…")
       } else {
         Button("Next round") { match.play(.nextRound) }
           .buttonStyle(.gameProminent)
@@ -250,20 +271,23 @@ struct DominoesView: View {
 
   private func text(of result: DominoesRules.Result) -> String {
     guard let winner = result.winner else { return "Equal hands, no points" }
-    return winner == match.me
-      ? "You get \(points(result.points))" : "\(opponent) gets \(points(result.points))"
+    let isSeveral = winner == seats.mySide || seats.members(of: winner).count > 1
+    return "\(seats.name(ofSide: winner)) \(isSeveral ? "get" : "gets") \(points(result.points))"
   }
 
   private func status(_ view: DominoesRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
     if let result = view.result { return text(of: result) }
-    guard view.turn == match.me else { return "\(opponent)’s turn" }
+    let turn = seats.turn(of: view.turn)
     // Nothing on the table shows a pass.
-    return view.steps.last?.action == .passed ? "\(opponent) passed. Your turn" : "Your turn"
+    guard let last = view.steps.last, last.action == .passed, last.player != match.me else {
+      return turn
+    }
+    return "\(seats.name(last.player)) passed. \(turn)"
   }
 
   private func describe(_ step: DominoesRules.Step) -> String {
-    let name = step.player == match.me ? "You" : opponent
+    let name = step.player == match.me ? "You" : seats.name(step.player)
     return switch step.action {
     case .played(let tile, _): "\(name) played \(tile.name)"
     case .drew(let count): "\(name) drew \(count == 1 ? "a domino" : "\(count) dominoes")"

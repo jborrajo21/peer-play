@@ -64,36 +64,16 @@ struct ScopaView: View {
     }
   }
 
-  // MARK: Sides
-
-  /// This player's side first, then the others in the order of their turns. Pairs play together
-  /// when there are four.
-  private var sides: [Player] {
-    let all = ScopaRules.sides(of: seats.players)
-    return [mySide] + all.following(mySide)
-  }
-
-  private var mySide: Player { ScopaRules.side(of: match.me, among: seats.players) }
-
-  /// Like "You", "Robin", "You and Sam".
-  private func name(_ side: Player) -> String {
-    ([match.me] + seats.others)
-      .filter { ScopaRules.side(of: $0, among: seats.players) == side }
-      .map { $0 == match.me ? "You" : seats.name($0) }
-      .formatted(.list(type: .and))
-  }
-
-  private func alignment(_ side: Player) -> HorizontalAlignment {
-    side == mySide ? .leading : side == sides.last ? .trailing : .center
-  }
+  private var sides: [Player] { seats.sides }
+  private func name(_ side: Player) -> String { seats.name(ofSide: side) }
 
   // MARK: Table
 
   private func score(_ side: Player, _ view: ScopaRules.PlayerView) -> some View {
-    let isMe = side == mySide
+    let isMe = side == seats.mySide
     let taken = view.taken[side]?.count ?? 0
     let scopas = view.scopas[side] ?? 0
-    return VStack(alignment: alignment(side), spacing: 2) {
+    return VStack(alignment: seats.alignment(of: side), spacing: 2) {
       Text(name(side)).lineLimit(1).minimumScaleFactor(0.7)
       Text(points(view.scores[side] ?? 0))
         .font(.headline.monospacedDigit())
@@ -222,11 +202,11 @@ struct ScopaView: View {
 
   /// The cards that count, with a gap for a suit that the side has not taken.
   private func primiera(of side: Player, _ view: ScopaRules.PlayerView) -> some View {
-    let isMe = side == mySide
+    let isMe = side == seats.mySide
     let best = ScopaRules.primieraCards(in: view.taken[side] ?? [])
     let suits: [Suit] = [.diamonds, .hearts, .spades, .clubs]
     let names = suits.compactMap { best[$0] }.scopaNames
-    return VStack(alignment: alignment(side), spacing: 4) {
+    return VStack(alignment: seats.alignment(of: side), spacing: 4) {
       Text(name(side))
         .font(.footnote)
         .foregroundStyle(.palette(.secondaryText))
@@ -259,7 +239,7 @@ struct ScopaView: View {
   ) -> some View {
     let most = numbers.max() ?? 0
     let hasWinner = winnerOnly && numbers.count(where: { $0 == most }) == 1
-    let spoken = zip(sides, numbers).map { "\($0 == mySide ? "you" : name($0)) \($1)" }
+    let spoken = zip(sides, numbers).map { "\($0 == seats.mySide ? "you" : name($0)) \($1)" }
     return GridRow {
       Text(title)
         .accessibilityLabel("\(title): \(spoken.joined(separator: ", "))")

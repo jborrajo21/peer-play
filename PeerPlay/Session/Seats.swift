@@ -26,6 +26,29 @@ struct Seats: Equatable {
 
   func name(_ player: Player) -> String { names[player] ?? "The other player" }
 
+  // MARK: Pairs, in games that four play two against two
+
+  /// This player's side first, then the others in the order of their turns.
+  var sides: [Player] { [mySide] + players.sides.following(mySide) }
+  var mySide: Player { players.side(of: me) }
+
+  /// Whoever plays on a side, starting with this player.
+  func members(of side: Player) -> [Player] {
+    ([me] + others).filter { players.side(of: $0) == side }
+  }
+
+  /// Like "You", "Robin" or "You and Sam".
+  func name(ofSide side: Player) -> String {
+    members(of: side).map { $0 == me ? "You" : name($0) }.formatted(.list(type: .and))
+  }
+
+  /// For the sides next to each other.
+  func alignment(of side: Player) -> HorizontalAlignment {
+    side == mySide ? .leading : side == sides.last ? .trailing : .center
+  }
+
+  // MARK: Texts
+
   /// Whom to wait for before the next round.
   var waitingName: String { isPair ? name(me.other) : "the others" }
 

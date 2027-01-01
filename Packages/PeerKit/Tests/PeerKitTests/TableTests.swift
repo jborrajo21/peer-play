@@ -1,5 +1,6 @@
 import BlackjackRules
 import CrazyEightsRules
+import DominoesRules
 import Foundation
 import GameCore
 import LiarsDiceRules
@@ -526,6 +527,18 @@ func playAtTable<Rules: GameRules>(
       if view.result != nil { return view.isReady ? nil : .nextRound }
       guard view.round > 0, !view.isDone else { return nil }
       return view.canHit && generator.chance(0.4) ? .hit : .stand
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S30-04: a match and a rematch of Dominoes finish at a table", arguments: [3, 4])
+  func dominoes(count: Int) async throws {
+    let outcomes = try await playAtTable(
+      of: count, .dominoes, DominoesRules.self, dropAfter: 12
+    ) { view, me, generator in
+      if view.result != nil { return view.isReady ? nil : .nextRound }
+      guard view.round > 0, view.turn == me else { return nil }
+      return generator.pick(view.plays) ?? (view.pileCount > 0 ? .draw : .pass)
     }
     #expect(outcomes.count == 2)
   }

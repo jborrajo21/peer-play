@@ -103,7 +103,7 @@ extension DominoesRules: ComputerPlayable {
       let isPossible = { (tile: Tile) in !missing.contains(tile.low) && !missing.contains(tile.high)
       }
       tiles = tiles.filter(isPossible) + tiles.filter { !isPossible($0) }
-      let count = min(view.opponentTileCount, tiles.count)
+      let count = min(view.tileCounts[player.other] ?? 0, tiles.count)
       var pile = Array(tiles[count...])
       generator.shuffle(&pile)
       return State(

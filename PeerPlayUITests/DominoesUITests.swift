@@ -75,4 +75,55 @@ final class DominoesUITests: XCTestCase {
     XCTAssertTrue(hand.firstMatch.waitForExistence(timeout: 10))
     XCTAssertTrue(app.staticTexts["Round 2 · First to 50 points · 14 in the pile"].exists)
   }
+
+  @MainActor
+  func test_S30_05_aRoundOfThreeAndOfTwoPairs() {
+    for (arguments, names) in [
+      (["-players", "3"], ["You", "Robin", "Sam"]),
+      (["-players", "4", "-playAsGuest", "dominoes"], ["You and Alex", "Sam and Robin"]),
+    ] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-loopback"] + arguments
+      app.launch()
+      if arguments.count == 2 { choose("dominoes", in: app) }
+      let hand = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'hand-'"))
+      let table = app.descendants(matching: .any)["table"].firstMatch
+      let action = app.buttons["draw-or-pass"]
+      let result = app.staticTexts["round-result"]
+      XCTAssertTrue(hand.firstMatch.waitForExistence(timeout: 20))
+      XCTAssertEqual(hand.count, 7)
+      for name in names {
+        let label = NSPredicate(format: "label BEGINSWITH %@", name + ",")
+        XCTAssertTrue(app.staticTexts.matching(label).firstMatch.exists, name)
+      }
+      keepScreenshot("Dominoes start of \(arguments[1])")
+      let deadline = Date.now.addingTimeInterval(200)
+      var turns = 0
+      while !result.exists, Date.now < deadline {
+        if action.exists {
+          if action.isEnabled { action.tap() }
+          continue
+        }
+        let myTurn = NSPredicate(format: "identifier == 'status' AND label ENDSWITH 'Your turn'")
+        guard app.staticTexts.matching(myTurn).firstMatch.exists else { continue }
+        let value = table.value as? String ?? ""
+        let words = value.split(separator: " ")
+        let ends = value.hasPrefix("Empty") ? [] : [words[0], words[5]]
+        let fitting = hand.allElementsBoundByIndex.map(\.identifier).first { tile in
+          ends.isEmpty || tile.split(separator: "-").dropFirst().contains { ends.contains($0) }
+        }
+        guard let fitting else { continue }
+        app.buttons[fitting].tap()
+        let chosen = NSPredicate(format: "identifier == %@ AND selected == true", fitting)
+        if app.buttons.matching(chosen).firstMatch.exists {
+          table.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.95)).tap()
+        }
+        _ = app.buttons[fitting].waitForNonExistence(timeout: 5)
+        turns += 1
+        if turns == 4 { keepScreenshot("Dominoes table of \(arguments[1])") }
+      }
+      XCTAssertTrue(result.exists)
+      keepScreenshot("Dominoes result of \(arguments[1])")
+    }
+  }
 }
