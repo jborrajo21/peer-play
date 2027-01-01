@@ -55,4 +55,59 @@ final class SessionUITests: XCTestCase {
     XCTAssertTrue(field.waitForExistence(timeout: 20))
     XCTAssertEqual(field.value as? String, "Cleo")
   }
+
+  @MainActor
+  func test_S26_08_suggestionsShowWhoMadeThem() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-loopback", "-players", "3", "-suggests", "liarsDice", "-openTable", "YES",
+    ]
+    app.launch()
+    let row = app.buttons["game-liarsDice"]
+    XCTAssertTrue(row.waitForExistence(timeout: 20))
+    let isSuggested = NSPredicate(format: "label CONTAINS 'Suggested by Robin and Sam'")
+    wait(for: [expectation(for: isSuggested, evaluatedWith: row)], timeout: 10)
+    XCTAssertTrue(app.descendants(matching: .any)["table-code"].firstMatch.exists)
+    keepScreenshot("Suggested by others")
+
+    // As a guest, every game can be tapped, and tapped again to take it back.
+    app.terminate()
+    app.launchArguments = ["-loopback", "-playAsGuest", "none"]
+    app.launch()
+    let chess = app.buttons["game-chess"]
+    XCTAssertTrue(chess.waitForExistence(timeout: 20))
+    XCTAssertTrue(chess.isEnabled)
+    chess.tap()
+    let isMine = NSPredicate(format: "label CONTAINS 'Suggested by you'")
+    wait(for: [expectation(for: isMine, evaluatedWith: chess)], timeout: 10)
+    keepScreenshot("Suggested by you")
+    app.buttons["game-checkers"].tap()
+    wait(
+      for: [expectation(for: isMine, evaluatedWith: app.buttons["game-checkers"])], timeout: 10)
+    XCTAssertFalse(chess.label.contains("Suggested"))
+    app.buttons["game-checkers"].tap()
+    let isNot = NSCompoundPredicate(notPredicateWithSubpredicate: isMine)
+    wait(
+      for: [expectation(for: isNot, evaluatedWith: app.buttons["game-checkers"])], timeout: 10)
+  }
+
+  @MainActor
+  func test_S26_06_goingOnWithoutSomeone() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-loopback", "-players", "3"]
+    app.launch()
+    XCTAssertTrue(app.navigationBars["Playing with Robin and Sam"].waitForExistence(timeout: 20))
+    app.buttons["game-liarsDice"].tap()
+    XCTAssertTrue(app.buttons["roll"].waitForExistence(timeout: 10))
+    app.buttons["Drop connection"].tap()
+    let waiting = app.staticTexts["waiting"]
+    XCTAssertTrue(waiting.waitForExistence(timeout: 5))
+    XCTAssertEqual(waiting.label, "Waiting for Sam")
+    keepScreenshot("Waiting for Sam")
+    app.buttons["go-on"].tap()
+    let alert = app.alerts["Sam left"]
+    XCTAssertTrue(alert.waitForExistence(timeout: 5))
+    alert.buttons["OK"].tap()
+    XCTAssertTrue(app.buttons["game-liarsDice"].waitForExistence(timeout: 5))
+  }
 }

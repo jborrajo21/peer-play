@@ -84,7 +84,7 @@ private struct Hall {
       if total > 1 || (total == 0 && !mayBeNone) { problem = "\(total) balls at step \(steps)" }
       if matches[0].score != last {
         let new = matches[0].score
-        let gained = Player.allCases.map { new.of($0) - last.of($0) }
+        let gained = Player.pair.map { new.of($0) - last.of($0) }
         if gained.sorted() != [0, 1] { problem = "\(gained) points at once" }
         points += 1
         last = new

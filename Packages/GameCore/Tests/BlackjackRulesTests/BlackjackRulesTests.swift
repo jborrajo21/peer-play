@@ -91,13 +91,13 @@ func results(
   var state = round(host: host, guest: guest, next: next)
   try play([(.host, moves[hostMove]!)], on: &state)
   try play([(.guest, moves[guestMove]!)], on: &state)
-  for player in Player.allCases where !state.done.contains(player) {
+  for player in Player.pair where !state.done.contains(player) {
     try play([(player, .stand)], on: &state)
   }
   let result = try #require(state.result)
   #expect(result.winner == winner && result.points == points)
   #expect(result.hands == state.cards)
-  for player in Player.allCases {
+  for player in Player.pair {
     #expect(state.scores[player] == (player == winner ? points : 0))
   }
   #expect(Rules.isPossible(state))
@@ -220,8 +220,8 @@ func seeds() throws {
       #expect(!text.localizedCaseInsensitiveContains("seed"))
     }
     state.scores = [.host: 0, .guest: 0]
-    for player in Player.allCases { try Rules.apply(.stand, by: player, to: &state) }
-    for player in Player.allCases { try Rules.apply(.nextRound, by: player, to: &state) }
+    for player in Player.pair { try Rules.apply(.stand, by: player, to: &state) }
+    for player in Player.pair { try Rules.apply(.nextRound, by: player, to: &state) }
   }
   #expect(Set(used).count == 20 && deals.count == 20)
 }

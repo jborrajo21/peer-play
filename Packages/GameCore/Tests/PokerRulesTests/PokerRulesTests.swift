@@ -121,7 +121,7 @@ func order() throws {
   #expect(state.bets == [.host: 20, .guest: 10])
 
   // The first player has the button first.
-  for player in Player.allCases {
+  for player in Player.pair {
     var first = Rules.initial(seed: 1, firstPlayer: player)
     #expect(Rules.view(of: first, for: .guest).myCards.isEmpty)
     #expect(Rules.advance(&first, by: .zero, freshSeed: seed))
@@ -199,7 +199,7 @@ func randomMatches() throws {
         try Rules.apply(randomMove(in: state, &generator), by: state.turn!, to: &state)
       } else {
         if state.result != nil {
-          for player in Player.allCases { try Rules.apply(.nextHand, by: player, to: &state) }
+          for player in Player.pair { try Rules.apply(.nextHand, by: player, to: &state) }
         }
         #expect(Rules.advance(&state, by: .zero) { generator.next() })
       }
@@ -232,7 +232,7 @@ func leaks() throws {
         try Rules.apply(randomMove(in: state, &generator), by: state.turn!, to: &state)
       }
       if Rules.outcome(of: state) != nil { break }
-      for player in Player.allCases { try Rules.apply(.nextHand, by: player, to: &state) }
+      for player in Player.pair { try Rules.apply(.nextHand, by: player, to: &state) }
       #expect(Rules.advance(&state, by: .zero) { generator.next() })
     }
     for _ in 0..<generator.next(below: 12) where state.turn != nil {
@@ -283,7 +283,7 @@ func seeds() throws {
       #expect(!text.localizedCaseInsensitiveContains("seed"))
     }
     try Rules.apply(.fold, by: state.turn!, to: &state)
-    for player in Player.allCases { try Rules.apply(.nextHand, by: player, to: &state) }
+    for player in Player.pair { try Rules.apply(.nextHand, by: player, to: &state) }
   }
   #expect(Set(used).count == 20 && deals.count == 20)
 }

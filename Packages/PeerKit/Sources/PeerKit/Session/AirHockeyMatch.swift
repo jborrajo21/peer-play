@@ -167,7 +167,7 @@ public final class AirHockeyMatch: AnyMatch {
 
   /// Refuses numbers that no match reaches, which could overflow later.
   private static func checked(_ round: Round) throws -> Round {
-    let goals = Player.allCases.compactMap { round.score[$0] }
+    let goals = Player.pair.compactMap { round.score[$0] }
     guard (0...1_000_000).contains(round.number), goals.count == 2,
       goals.allSatisfy((0...goalsToWin).contains), goals != [goalsToWin, goalsToWin]
     else { throw PeerError.malformedMessage }

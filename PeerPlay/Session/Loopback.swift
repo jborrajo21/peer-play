@@ -21,26 +21,33 @@
   import WavelengthRules
 
   /// Plays against a scripted player inside this app. Used by UI tests: `-loopback`.
-  /// With `-playAsGuest <game>`, the scripted player hosts and starts that game.
+  /// With `-playAsGuest <game>`, a scripted player hosts and starts that game. With
+  /// `-players <3 or 4>`, there are more scripted players.
+  /// With `-openTable YES`, others could still join. With `-suggests <game>`, one of them
+  /// suggests that game, or hosts without starting any if the person is a guest.
   @MainActor
   final class Loopback {
     private(set) var host: Session!
-    private(set) var guest: Session!
-    private var ends: (FakeTransport, FakeTransport)?
-    private var waiting: [Player: CheckedContinuation<any ByteTransport, any Error>] = [:]
+    private var guests: [Session] = []
+    private var ends: [FakeTransport] = []
+    private var waitingHost: CheckedContinuation<any ByteTransport, any Error>?
+    private var waitingGuests: [CheckedContinuation<any ByteTransport, any Error>] = []
     private var readyAt = ContinuousClock.now
     private var bot: Task<Void, Never>?
     private var finishedAt: ContinuousClock.Instant?
     private let gameToHost = UserDefaults.standard.string(forKey: "playAsGuest")
       .flatMap(Game.init)
+    private let suggestion = UserDefaults.standard.string(forKey: "suggests").flatMap(Game.init)
+    private let isHosting = UserDefaults.standard.string(forKey: "playAsGuest") == nil
+    private let count = min(max(2, UserDefaults.standard.integer(forKey: "players")), 4)
 
     /// The person's side.
-    var mine: Session { gameToHost == nil ? host : guest }
-    private var theirs: Session { gameToHost == nil ? guest : host }
+    var mine: Session { isHosting ? host : guests[0] }
+    private var theirs: [Session] { isHosting ? guests : [host] + guests.dropFirst() }
 
     init(me: PlayerIdentity, games: [GameDefinition]) {
-      let robin = PlayerIdentity(id: UUID(), name: "Robin")
-      let isHosting = gameToHost == nil
+      let scripted = ["Robin", "Sam", "Alex"].map { PlayerIdentity(id: UUID(), name: $0) }
+      let isHosting = isHosting
       let code = SessionCode("000000")!
       let folder = URL.temporaryDirectory.appending(path: "loopback-\(UUID().uuidString)")
       let seed = UserDefaults.standard.string(forKey: "seed").flatMap(UInt64.init)
@@ -54,43 +61,55 @@
             return next
           }))
       }
-      func configuration(_ role: Player) -> Session.Configuration {
+      let count = count
+      func configuration(_ role: Player, _ name: String) -> Session.Configuration {
         var configuration = Session.Configuration(
           games: games, store: nil,
-          tallies: TallyStore(folder: folder.appending(path: role.rawValue))
+          tallies: TallyStore(folder: folder.appending(path: name))
         ) { [weak self] in
           guard let self else { throw CancellationError() }
           return try await connect(role)
         }
-        configuration.randomFirstPlayer = { isHosting ? .host : .guest }
+        configuration.maxPlayers = UserDefaults.standard.bool(forKey: "openTable") ? 4 : count
+        configuration.randomFirstPlayer = { _ in isHosting ? .host : .guest }
         if let seed { configuration.randomSeed = { seed } }
         return configuration
       }
       host = Session(
-        role: .host, code: code, me: isHosting ? me : robin,
-        configuration: configuration(.host))
-      guest = Session(
-        role: .guest, code: code, me: isHosting ? robin : me,
-        configuration: configuration(.guest))
+        role: .host, code: code, me: isHosting ? me : scripted[0],
+        configuration: configuration(.host, "host"))
+      let others = isHosting ? scripted : [me] + scripted.dropFirst()
+      guests = others.prefix(count - 1).map {
+        Session(
+          role: .guest, code: code, me: $0, configuration: configuration(.guest, $0.name))
+      }
     }
 
     func start() {
       host.start()
-      guest.start()
       bot = Task { [weak self] in
+        // One after the other, so that everyone always gets the same seat.
+        for (index, guest) in (self?.guests ?? []).enumerated() {
+          while let host = self?.host, host.members.count <= index {
+            try? await Task.sleep(for: .milliseconds(20))
+          }
+          guest.start()
+        }
         while !Task.isCancelled, let self {
-          if theirs.status == .connected {
-            if let match = theirs.match {
+          for player in theirs where player.status == .connected {
+            if let match = player.match {
               LoopbackBot.act(in: match)
-              finish(match)
-            } else if let gameToHost {
-              theirs.startMatch(of: gameToHost)
+            } else if let suggestion, player.suggestions[player.role] == nil {
+              player.suggest(suggestion)
+            } else if let gameToHost, player.members.count == count {
+              player.startMatch(of: gameToHost)
             }
           }
+          if let match = theirs[0].match { finish(match) }
           // In these games the scripted player moves all the time.
           let isRealTime =
-            theirs.match is AirHockeyMatch || theirs.match is PingPongMatch
-            || theirs.match is TiltMazeMatch
+            theirs[0].match is AirHockeyMatch || theirs[0].match is PingPongMatch
+            || theirs[0].match is TiltMazeMatch
           try? await Task.sleep(for: .milliseconds(isRealTime ? 10 : 200))
         }
       }
@@ -109,26 +128,30 @@
         let wait = UserDefaults.standard.double(forKey: key)
         return wait > 0 && finishedAt.duration(to: .now) >= .seconds(wait)
       }
-      if isTime("rematchAfter") { theirs.rematch() }
-      if isTime("leaveAfter") { theirs.leave() }
+      if isTime("rematchAfter") { theirs[0].rematch() }
+      if isTime("leaveAfter") { theirs[theirs.count - 1].leave() }
     }
 
     /// Breaks the connection. The phones find each other again after a few seconds.
     func drop() {
       readyAt = .now + .seconds(3)
-      ends?.0.drop()
+      ends.last?.drop()
     }
 
     private func connect(_ role: Player) async throws -> any ByteTransport {
       try await Task.sleep(until: readyAt, clock: .continuous)
       return try await withCheckedThrowingContinuation { continuation in
-        waiting[role] = continuation
-        guard let first = waiting[.host], let second = waiting[.guest] else { return }
-        waiting = [:]
+        if role == .host {
+          waitingHost = continuation
+        } else {
+          waitingGuests.append(continuation)
+        }
+        guard let host = waitingHost, !waitingGuests.isEmpty else { return }
+        waitingHost = nil
         let pair = FakeTransport.pair()
-        ends = pair
-        first.resume(returning: pair.0)
-        second.resume(returning: pair.1)
+        ends.append(pair.1)
+        host.resume(returning: pair.0)
+        waitingGuests.removeFirst().resume(returning: pair.1)
       }
     }
   }
@@ -222,7 +245,10 @@
     private static func liarsDice(
       _ view: LiarsDiceRules.PlayerView, _ me: Player
     ) -> LiarsDiceRules.Move? {
-      if view.reveal != nil { return view.isReady ? nil : .nextRound }
+      if let reveal = view.reveal {
+        let isOut = view.myDice.count - (reveal.loser == me ? 1 : 0) <= 0
+        return view.isReady || isOut ? nil : .nextRound
+      }
       guard view.turn == me else { return nil }
       guard let bid = view.bid else { return .bid(.init(count: 1, face: 3)) }
       if bid.count * 2 > view.totalDice || bid.count == view.totalDice { return .callLiar }

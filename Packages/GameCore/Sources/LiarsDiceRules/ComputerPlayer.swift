@@ -43,7 +43,7 @@ extension LiarsDiceRules: ComputerPlayable {
   /// player, who probably has some of the dice it names.
   private static func chance(of bid: Bid, _ view: PlayerView, believing claim: Bid?) -> Double {
     let mine = view.myDice.count { $0 == bid.face }
-    let hidden = view.opponentDiceCount
+    let hidden = view.totalDice - view.myDice.count
     let missing = bid.count - mine
     guard let claim, claim.face == bid.face, hidden > 0 else {
       return chance(of: missing, dice: hidden)

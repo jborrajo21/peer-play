@@ -407,7 +407,7 @@ import Testing
   }
 
   @Test(
-    "S2-15: the first player is random, then alternates on rematches", arguments: Player.allCases)
+    "S2-15: the first player is random, then alternates on rematches", arguments: Player.pair)
   func firstPlayers(first: Player) async throws {
     let (host, guest) = try await connectedPhones(first: first)
     try await startMatch(host, guest)
@@ -428,9 +428,9 @@ import Testing
     }
     let draws = (0..<200).map { _ in
       Session.Configuration(games: [], store: nil, tallies: nil, connect: { throw TimedOut() })
-        .randomFirstPlayer()
+        .randomFirstPlayer(Player.pair)
     }
-    #expect(Set(draws) == Set(Player.allCases))
+    #expect(Set(draws) == Set(Player.pair))
   }
 
   @Test("S2-16: a finished match counts once on each phone, and a quit match never")

@@ -151,7 +151,7 @@ final class Phone {
     configuration.retryDelay = .milliseconds(1)
     // Tests move time themselves.
     configuration.tickInterval = tickInterval
-    configuration.randomFirstPlayer = { first }
+    configuration.randomFirstPlayer = { _ in first }
     configuration.randomSeed = { 99 }
     if resume, case .loaded(let saved) = SessionStore(folder: folder).load() {
       session = try Session(saved: saved, me: me, configuration: configuration)

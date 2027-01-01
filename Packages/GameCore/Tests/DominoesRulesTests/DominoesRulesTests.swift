@@ -153,7 +153,7 @@ func leaks() throws {
     var state = Rules.initial(seed: 0, firstPlayer: .host)
     _ = Rules.advance(&state, by: .zero) { generator.next() }
     while state.result == nil {
-      for player in Player.allCases {
+      for player in Player.pair {
         var other = state
         var hidden = state.pile + (state.hands[player.other] ?? [])
         generator.shuffle(&hidden)

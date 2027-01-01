@@ -33,6 +33,7 @@ final class MenuUITests: XCTestCase {
     XCTAssertTrue(app.textFields["player-name"].waitForExistence(timeout: 20))
 
     XCTAssertFalse(app.buttons["Play online"].exists)
+    XCTAssertTrue(app.buttons["Play with others"].exists)
     XCTAssertFalse(app.buttons["Play against the computer"].exists)
     keepScreenshot("Menu")
 

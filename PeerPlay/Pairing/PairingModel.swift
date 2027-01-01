@@ -16,8 +16,8 @@ final class PairingModel {
   private(set) var phase = Phase.choosing
   private(set) var wifiSeemsOff = false
 
-  /// Called with the first connection, which becomes a session.
-  private let onConnect: (Player, PairingCode, UUID?, any ByteTransport) -> Void
+  /// Called with the first connection, which becomes a session. The host is still listening.
+  private let onConnect: (Player, PairingCode, UUID?, any ByteTransport, PeerHost?) -> Void
   private let playerName: String
   private var retry: (() -> Void)?
   private var isSuspended = false
@@ -27,7 +27,7 @@ final class PairingModel {
 
   init(
     playerName: String,
-    onConnect: @escaping (Player, PairingCode, UUID?, any ByteTransport) -> Void
+    onConnect: @escaping (Player, PairingCode, UUID?, any ByteTransport, PeerHost?) -> Void
   ) {
     self.playerName = playerName
     self.onConnect = onConnect
@@ -147,9 +147,11 @@ final class PairingModel {
   private func finish(
     _ role: Player, _ code: PairingCode, _ session: UUID?, _ transport: any ByteTransport
   ) {
+    let host = host
+    self.host = nil
     reset()
     phase = .choosing
-    onConnect(role, code, session, transport)
+    onConnect(role, code, session, transport, host)
   }
 
   private func reset() {

@@ -5,7 +5,7 @@ import SwiftUI
 
 struct LiarsDiceView: View {
   let match: Match<LiarsDiceRules>
-  let opponent: String
+  let seats: Seats
   @State private var hasRolled = false
 
   var body: some View {
@@ -13,7 +13,7 @@ struct LiarsDiceView: View {
       GamePage(spacing: 24) {
         Group {
           if let reveal = view.reveal {
-            RevealView(reveal: reveal, me: match.me, opponent: opponent)
+            RevealView(reveal: reveal, seats: seats)
             if match.outcome == nil { nextRound(view) }
           } else if view.round == 1, !hasRolled {
             rollButton("Shake or tap to roll") { hasRolled = true }
@@ -25,43 +25,63 @@ struct LiarsDiceView: View {
       }
       .sensoryFeedback(.impact(weight: .heavy), trigger: view.reveal) { $1 != nil }
       .onChange(of: view.bid) { _, bid in
-        guard let bid, view.turn == match.me else { return }
-        AccessibilityNotification.Announcement("\(opponent) bids \(bid.name)").post()
+        guard let bid, let bidder = view.bidder, bidder != match.me else { return }
+        AccessibilityNotification.Announcement("\(seats.name(bidder)) bids \(bid.name)").post()
       }
       .onChange(of: view.reveal) { _, reveal in
         guard let reveal, match.outcome == nil else { return }
-        AccessibilityNotification.Announcement(reveal.summary(me: match.me, opponent: opponent))
-          .post()
+        AccessibilityNotification.Announcement(reveal.summary(seats)).post()
       }
     } else {
       ProgressView()
     }
   }
 
+  /// Whose turn it is after this player's bid.
+  private func nextPlayer(_ view: LiarsDiceRules.PlayerView) -> Player {
+    seats.players.following(match.me).first { view.diceCounts[$0, default: 0] > 0 } ?? view.turn
+  }
+
   // MARK: Bidding
 
   @ViewBuilder private func playing(_ view: LiarsDiceRules.PlayerView) -> some View {
     let isMyTurn = view.turn == match.me && !match.isMovePending
-    Text(isMyTurn ? "Your turn" : "\(opponent)’s turn")
-      .font(.headline)
-      .accessibilityIdentifier("status")
-    VStack(spacing: 8) {
-      Text("\(opponent)’s dice")
-        .foregroundStyle(.palette(.secondaryText))
-      DiceRow(dice: Array(repeating: nil, count: view.opponentDiceCount))
-        .accessibilityElement()
-        .accessibilityLabel("\(opponent) has \(view.opponentDiceCount) covered dice")
+    Text(
+      match.isMovePending
+        ? seats.turn(of: nextPlayer(view)) : seats.turn(of: view.turn)
+    )
+    .font(.headline)
+    .accessibilityIdentifier("status")
+    if seats.isPair {
+      ForEach(seats.others, id: \.self) { player in
+        VStack(spacing: 8) {
+          Text("\(seats.name(player))’s dice")
+            .foregroundStyle(.palette(.secondaryText))
+          covered(player, view)
+        }
+      }
+    } else {
+      OthersGrid(seats: seats, turn: view.turn) { covered($0, view) }
     }
     VStack(spacing: 4) {
-      Text("Current bid")
-        .foregroundStyle(.palette(.secondaryText))
+      Text(
+        view.bidder.map { $0 == match.me ? "Your bid" : "\(seats.name($0))’s bid" }
+          ?? "Current bid"
+      )
+      .foregroundStyle(.palette(.secondaryText))
       Text(view.bid?.name ?? "None yet")
         .font(.largeTitle.bold())
         .accessibilityIdentifier("bid")
     }
-    CoveredDice(dice: view.myDice)
-      .id(view.round)
-      .playArea()
+    if view.myDice.isEmpty {
+      Text("You are out of dice")
+        .foregroundStyle(.palette(.secondaryText))
+        .playArea()
+    } else {
+      CoveredDice(dice: view.myDice)
+        .id(view.round)
+        .playArea()
+    }
     if isMyTurn {
       BidPicker(
         current: view.bid, totalDice: view.totalDice,
@@ -71,11 +91,20 @@ struct LiarsDiceView: View {
     }
   }
 
+  private func covered(_ player: Player, _ view: LiarsDiceRules.PlayerView) -> some View {
+    let count = view.diceCounts[player] ?? 0
+    return DiceRow(dice: Array(repeating: nil, count: count))
+      .accessibilityElement()
+      .accessibilityLabel("\(seats.name(player)) has \(count) covered dice")
+  }
+
   // MARK: Between rounds
 
   @ViewBuilder private func nextRound(_ view: LiarsDiceRules.PlayerView) -> some View {
-    if view.isReady {
-      ProgressView("Waiting for \(opponent) to roll…")
+    let isOut = view.myDice.count - (view.reveal?.loser == match.me ? 1 : 0) <= 0
+    if view.isReady || isOut {
+      ProgressView(
+        "Waiting for \(seats.isPair ? seats.name(match.me.other) : "the others") to roll…")
     } else {
       rollButton("Shake or tap to roll again") {
         if !match.isMovePending { match.play(.nextRound) }
@@ -193,17 +222,20 @@ private struct BidPicker: View {
 
 private struct RevealView: View {
   let reveal: LiarsDiceRules.Reveal
-  let me: Player
-  let opponent: String
+  let seats: Seats
 
   var body: some View {
     VStack(spacing: 20) {
-      Text(reveal.summary(me: me, opponent: opponent))
+      Text(reveal.summary(seats))
         .font(.headline)
         .multilineTextAlignment(.center)
         .accessibilityIdentifier("reveal")
-      hand(of: me.other, title: "\(opponent)’s dice")
-      hand(of: me, title: "Your dice")
+      ForEach(seats.others + [seats.me], id: \.self) { player in
+        if reveal.hands[player]?.isEmpty == false {
+          hand(
+            of: player, title: player == seats.me ? "Your dice" : "\(seats.name(player))’s dice")
+        }
+      }
     }
   }
 
@@ -293,9 +325,10 @@ extension LiarsDiceRules.Bid {
 }
 
 extension LiarsDiceRules.Reveal {
-  func summary(me: Player, opponent: String) -> String {
-    let bidderName = bidder == me ? "You" : opponent
-    let loserText = loser == me ? "You lose a die" : "\(opponent) loses a die"
+  func summary(_ seats: Seats) -> String {
+    let bidderName = bidder == seats.me ? "You" : seats.name(bidder)
+    let loserText =
+      loser == seats.me ? "You lose a die" : "\(seats.name(loser)) loses a die"
     return "\(bidderName) bid \(bid.name). There were \(actualCount). \(loserText)."
   }
 }

@@ -93,4 +93,54 @@ final class LiarsDiceUITests: XCTestCase {
       forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
     XCTAssertLessThan(dice.frame.minY, before - 50)
   }
+
+  @MainActor
+  func test_S26_09_wholeMatchesOfThreeAndFour() {
+    for (arguments, others) in [
+      (["-players", "3"], ["Robin", "Sam"]),
+      (["-players", "4", "-playAsGuest", "liarsDice"], ["Sam", "Alex", "Robin"]),
+    ] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-loopback", "-seed", "42"] + arguments
+      app.launch()
+      if arguments.count == 2 {
+        XCTAssertTrue(
+          app.navigationBars["Playing with Robin and Sam"].waitForExistence(timeout: 20))
+        // Only games for three are there, and none is greyed out.
+        XCTAssertFalse(app.buttons["game-chess"].exists)
+        XCTAssertTrue(app.buttons["game-liarsDice"].isEnabled)
+        keepScreenshot("Lobby of three")
+        choose("liarsDice", in: app)
+      }
+      let roll = app.buttons["roll"]
+      XCTAssertTrue(roll.waitForExistence(timeout: 20))
+      roll.tap()
+      for name in others {
+        XCTAssertTrue(
+          app.descendants(matching: .any)["\(name) has 5 covered dice"].firstMatch
+            .waitForExistence(timeout: 5), name)
+      }
+      keepScreenshot("Table of \(others.count + 1)")
+      let result = app.staticTexts["result"]
+      let call = app.buttons["Call liar"]
+      let bid = app.buttons["place-bid"]
+      var hasReveal = false
+      let deadline = Date.now.addingTimeInterval(200)
+      while !result.exists, Date.now < deadline {
+        if roll.exists {
+          if !hasReveal { keepScreenshot("Reveal of \(others.count + 1)") }
+          hasReveal = true
+          roll.tap()
+        } else if call.exists {
+          call.tap()
+        } else if bid.exists {
+          bid.tap()
+        }
+        _ = result.waitForExistence(timeout: 0.3)
+      }
+      XCTAssertTrue(result.exists)
+      keepScreenshot("Result of \(others.count + 1)")
+      XCTAssertFalse(app.staticTexts["tally"].exists)
+    }
+  }
 }

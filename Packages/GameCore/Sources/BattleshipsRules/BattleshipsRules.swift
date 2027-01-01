@@ -69,7 +69,7 @@ public enum BattleshipsRules: GameRules {
   }
 
   public static func outcome(of state: State) -> Outcome? {
-    for player in Player.allCases
+    for player in Player.pair
     where sunkShips(of: player, in: state).count == Fleet.lengths.count {
       return .win(player.other)
     }

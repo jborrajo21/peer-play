@@ -48,7 +48,7 @@ private struct Table {
 }
 
 @MainActor @Suite struct TiltMazeTests {
-  @Test(arguments: Player.allCases) func theMazeIsWonTogether(first: Player) async throws {
+  @Test(arguments: Player.pair) func theMazeIsWonTogether(first: Player) async throws {
     let table = try await Table(first: first, delay: .milliseconds(2))
     #expect(table.matches[0].level == table.matches[1].level)
     var most = 0
@@ -65,7 +65,7 @@ private struct Table {
 
   @Test("S10-05: a disconnect returns the marble to its last crossing and keeps the keys")
   func disconnects() async throws {
-    for first in Player.allCases {
+    for first in Player.pair {
       let table = try await Table(first: first, delay: .milliseconds(2))
       // Before any crossing, the marble returns to the start.
       let start = table.matches[0].level!.start
@@ -107,7 +107,7 @@ private struct Table {
 
   @Test("S10-05: a key found as the connection breaks still counts on both phones")
   func aKeyIsNotLost() async throws {
-    for first in Player.allCases {
+    for first in Player.pair {
       let table = try await Table(first: first)
       let finder = table.matches.first { $0.me == first }!
       let board = try #require(finder.board)

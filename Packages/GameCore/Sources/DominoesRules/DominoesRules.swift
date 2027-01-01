@@ -121,7 +121,7 @@ public enum DominoesRules: GameRules {
       let host = (hands[.host] ?? []).reduce(0) { $0 + $1.pips }
       let guest = (hands[.guest] ?? []).reduce(0) { $0 + $1.pips }
       // An empty hand wins even against one with only the double blank.
-      let isEmpty = Player.allCases.filter { (hands[$0] ?? []).isEmpty }
+      let isEmpty = Player.pair.filter { (hands[$0] ?? []).isEmpty }
       winner = isEmpty.first ?? (host == guest ? nil : host < guest ? .host : .guest)
       points = abs(host - guest)
     }
@@ -215,7 +215,7 @@ public enum DominoesRules: GameRules {
 
   public static func outcome(of state: State) -> Outcome? {
     // Only one player gets points in a round, so never both at once.
-    Player.allCases.first { state.scores[$0, default: 0] >= pointsToWin }.map { .win($0) }
+    Player.pair.first { state.scores[$0, default: 0] >= pointsToWin }.map { .win($0) }
   }
 
   /// Deals once both players are ready.
@@ -231,11 +231,11 @@ public enum DominoesRules: GameRules {
   }
 
   public static func isPossible(_ state: State) -> Bool {
-    let hands = Player.allCases.map { state.hands[$0] ?? [] }
+    let hands = Player.pair.map { state.hands[$0] ?? [] }
     let tiles = state.pile + hands.flatMap { $0 } + state.row.tiles.map(\.tile)
     guard (0...1_000_000).contains(state.round),
-      Player.allCases.allSatisfy({ (0...1_000).contains(state.scores[$0] ?? -1) }),
-      Player.allCases.count(where: { state.scores[$0, default: 0] >= pointsToWin }) < 2
+      Player.pair.allSatisfy({ (0...1_000).contains(state.scores[$0] ?? -1) }),
+      Player.pair.count(where: { state.scores[$0, default: 0] >= pointsToWin }) < 2
     else { return false }
     guard state.round > 0 else {
       return tiles.isEmpty && state.result == nil && state.ready.count == 2

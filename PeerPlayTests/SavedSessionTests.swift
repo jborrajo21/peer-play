@@ -71,7 +71,8 @@ import Testing
           id: UUID(), role: .host, code: "123456", opponent: Difficulty.easy.computer,
           match: SavedMatch(
             id: id, game: .checkers, firstPlayer: .host, hostState: Data("nonsense".utf8)),
-          lastFinished: finished ? FinishedMatch(id: id, game: .checkers, outcome: .draw) : nil))
+          lastFinished: finished
+            ? FinishedMatch(id: id, game: .checkers, outcome: .draw, players: []) : nil))
     }
     try save(finished: true)
     var app = AppModel(folder: folder)

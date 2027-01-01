@@ -82,7 +82,9 @@ final class AppModel {
     me = identities.rename(me, to: name)
   }
 
-  func startSession(role: Player, code: SessionCode, id: UUID?, transport: any ByteTransport) {
+  func startSession(
+    role: Player, code: SessionCode, id: UUID?, transport: any ByteTransport, host: PeerHost? = nil
+  ) {
     saved = nil
     let session = Session(
       role: role, code: code, me: me, id: id,
@@ -90,7 +92,7 @@ final class AppModel {
         role: role, code: code,
         sessionID: { [weak self] in
           self?.session?.id
-        }))
+        }, host: host))
     self.session = session
     session.start(with: transport)
   }
@@ -217,7 +219,8 @@ final class AppModel {
   #endif
 
   private func configuration(
-    role: Player, code anyCode: SessionCode, sessionID: @escaping @MainActor () -> UUID?
+    role: Player, code anyCode: SessionCode, sessionID: @escaping @MainActor () -> UUID?,
+    host: PeerHost? = nil
   ) -> Session.Configuration {
     let code: PairingCode
     switch anyCode {
@@ -225,13 +228,23 @@ final class AppModel {
     case .online(let online): return configuration(role: role, code: online)
     }
     let name = me.name
-    return Session.Configuration(games: games, store: store, tallies: tallies) {
+    var host = host
+    var listener: NearbyListener?
+    var configuration = Session.Configuration(games: games, store: store, tallies: tallies) {
       guard let id = sessionID() else { throw PeerError.unknownSession }
-      return switch role {
-      case .host: try await NearbyConnector.host(code: code, name: name, session: id)
-      case .guest: try await NearbyConnector.join(session: id, code: code)
-      }
+      guard role == .host else { return try await NearbyConnector.join(session: id, code: code) }
+      let current =
+        listener ?? NearbyListener(code: code, name: name, session: id, continuing: host)
+      (listener, host) = (current, nil)
+      return try await current.next()
     }
+    configuration.stopConnecting = {
+      listener?.stop()
+      host?.stop()
+      (listener, host) = (nil, nil)
+    }
+    configuration.maxPlayers = Player.allCases.count
+    return configuration
   }
 }
 

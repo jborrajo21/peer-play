@@ -88,7 +88,7 @@ func levels() {
       return
     }
     #expect(crossings >= 2, "seed \(seed)")
-    for player in Player.allCases {
+    for player in Player.pair {
       #expect(crossingsToExit(level, ignoring: [player]) == nil, "seed \(seed), \(player)")
     }
     different.insert(drawing(level))
@@ -144,7 +144,7 @@ func walls() {
   var bounces = 0
   for seed in 0..<20 {
     let level = MazeLevel(seed: UInt64(seed), firstPlayer: .host)
-    for player in Player.allCases {
+    for player in Player.pair {
       var board = MarbleBoard(level: level, player: player)
       board.setGate(open: seed.isMultiple(of: 2))
       board.hasKey = false

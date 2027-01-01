@@ -44,7 +44,7 @@ func aRound() throws {
   let other = try #require(Scale.all.first { !state.choices.contains($0) })
   expectRefused(.choose(first), by: .host, in: state)
   expectRefused(.choose(other), by: .guest, in: state)
-  for player in Player.allCases {
+  for player in Player.pair {
     expectRefused(.guess(Place(1)), by: player, in: state)
     expectRefused(.nextRound, by: player, in: state)
   }
@@ -110,7 +110,7 @@ func randomMatches() throws {
       let data = try JSONEncoder().encode(state)
       #expect(try JSONDecoder().decode(Rules.State.self, from: data) == state)
       guard round < Rules.roundCount else { break }
-      for player in Player.allCases { try Rules.apply(.nextRound, by: player, to: &state) }
+      for player in Player.pair { try Rules.apply(.nextRound, by: player, to: &state) }
     }
     let outcome = try #require(Rules.outcome(of: state))
     #expect(outcome == (total >= 18 ? .teamWin : .teamLoss))

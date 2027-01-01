@@ -191,7 +191,7 @@ func leaks() throws {
   }
 }
 
-@Test(arguments: Player.allCases) func theFirstPlayerFiresFirst(first: Player) throws {
+@Test(arguments: Player.pair) func theFirstPlayerFiresFirst(first: Player) throws {
   let state = try started(first: first)
   #expect(Rules.view(of: state, for: .host).turn == first)
   expectRefused(.fire(Cell(x: 0, y: 0)), by: first.other, in: state)
@@ -204,7 +204,7 @@ func randomGames() throws {
     var generator = SplitMix64(seed: UInt64(seed))
     var state = Rules.initial(seed: 0, firstPlayer: seed.isMultiple(of: 2) ? .host : .guest)
     var cells = [Player.host: Cell.all, .guest: Cell.all]
-    for player in Player.allCases {
+    for player in Player.pair {
       try Rules.apply(.placeFleet(Fleet.random(using: &generator)), by: player, to: &state)
       generator.shuffle(&cells[player]!)
     }

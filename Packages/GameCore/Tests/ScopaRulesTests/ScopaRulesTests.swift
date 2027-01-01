@@ -184,7 +184,7 @@ func ending() throws {
   #expect(try Rules.outcome(of: finished((6, 9))) == nil)
   var tie = try finished((8, 10), guestHasSettebello: true)
   #expect(Rules.outcome(of: tie) == nil)
-  for player in Player.allCases { try Rules.apply(.nextRound, by: player, to: &tie) }
+  for player in Player.pair { try Rules.apply(.nextRound, by: player, to: &tie) }
   expectRefused(.nextRound, by: .host, in: tie)
   #expect(Rules.advance(&tie, by: .zero) { 1 })
   // The players take turns to start.
@@ -208,7 +208,7 @@ func randomMatches() throws {
         #expect(state.table.count == 4 && state.deck.count == 30)
       }
       if state.result != nil {
-        for player in Player.allCases { try Rules.apply(.nextRound, by: player, to: &state) }
+        for player in Player.pair { try Rules.apply(.nextRound, by: player, to: &state) }
       } else {
         let view = Rules.view(of: state, for: state.turn)
         let play = generator.pick(view.plays)
