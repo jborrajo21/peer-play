@@ -656,10 +656,12 @@ The host picks the first player at random for the first match, and the other pla
 - Tilting is measured from the top of the picture, not of the iPad.
 - iPads cannot vibrate, so in Reactor a lamp shows the pulse there.
 - Texts say "device" instead of "phone".
+- The code is typed on the page. In an alert, Join did nothing on an iPad with iPadOS 17.
 
 - [x] S25-01 [auto] UI test: on the smallest and the largest iPad, upright and sideways, every game is in the middle, below the bar and fits without scrolling (Reactor's modules may scroll)
 - [x] S25-02 [auto] UI test: in both directions, boards take at least 45% of the window's shorter side, and every button and slider is inside the window
 - [x] S25-03 [auto] UI test: the home page's rows stay narrow, and the questions for the level and for quitting work on an iPad
 - [x] S25-04 [auto] Every iPhone keeps its sizes, and on an iPad the page fits the window and grows with it
 - [x] S25-05 [auto] Tilting means the same whichever way round the iPad is held
+- [x] S25-07 [auto] UI test: a guest picks a host, types the code on the page and joins; anything but six digits cannot be sent
 - [ ] S25-06 [device] An iPad and an iPhone finish a match offline, and Tilt Maze works with the iPad upright and sideways

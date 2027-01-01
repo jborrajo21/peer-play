@@ -5,6 +5,7 @@ struct PairingView: View {
   @State private var model: PairingModel
   @State private var chosenHost: NearbyHost?
   @State private var typedCode = ""
+  @FocusState private var isTyping: Bool
   @Environment(\.scenePhase) private var scenePhase
 
   init(app: AppModel) {
@@ -36,7 +37,9 @@ struct PairingView: View {
     }
     .onChange(of: model.phase) { _, phase in
       switch phase {
-      case .failed(let error): AccessibilityNotification.Announcement(error.title).post()
+      case .failed(let error):
+        chosenHost = nil
+        AccessibilityNotification.Announcement(error.title).post()
       default: break
       }
     }
@@ -44,21 +47,6 @@ struct PairingView: View {
       model.cancel()
       UIApplication.shared.isIdleTimerDisabled = false
     }
-    .alert("Enter the code", isPresented: isEnteringCode, presenting: chosenHost) { host in
-      TextField("6 digits", text: $typedCode)
-        .keyboardType(.numberPad)
-      Button("Join") {
-        if let code = PairingCode(typedCode) { model.join(host, code: code) }
-      }
-      .disabled(PairingCode(typedCode) == nil)
-      Button("Cancel", role: .cancel) {}
-    } message: { _ in
-      Text("It’s shown on the other device.")
-    }
-  }
-
-  private var isEnteringCode: Binding<Bool> {
-    Binding(get: { chosenHost != nil }, set: { if !$0 { chosenHost = nil } })
   }
 
   @ViewBuilder private var content: some View {
@@ -99,19 +87,54 @@ struct PairingView: View {
     }
   }
 
-  private func browsing(_ hosts: [NearbyHost]) -> some View {
-    Section {
-      ForEach(hosts) { host in
-        Button(host.name) {
-          typedCode = ""
-          chosenHost = host
+  @ViewBuilder private func browsing(_ hosts: [NearbyHost]) -> some View {
+    if let chosenHost {
+      enteringCode(of: chosenHost)
+    } else {
+      Section {
+        ForEach(hosts) { host in
+          Button(host.name) {
+            typedCode = ""
+            chosenHost = host
+          }
         }
+        ProgressView("Looking for devices nearby…")
+        Button("Cancel", role: .cancel, action: model.cancel)
+      } footer: {
+        Text(
+          "On the other device, tap Host a match. Keep both devices close, with Wi-Fi switched on.")
       }
-      ProgressView("Looking for devices nearby…")
-      Button("Cancel", role: .cancel, action: model.cancel)
+    }
+  }
+
+  /// On the page and not in an alert, whose Join button was reported to do nothing on iPadOS 17.
+  private func enteringCode(of host: NearbyHost) -> some View {
+    Section {
+      TextField("6 digits", text: $typedCode)
+        .font(.title.monospacedDigit().bold())
+        .keyboardType(.numberPad)
+        .focused($isTyping)
+        .onAppear { isTyping = true }
+        // An iPad's keyboard has letters too.
+        .onChange(of: typedCode) { _, typed in
+          let digits = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(6))
+          if digits != typed { typedCode = digits }
+        }
+        .accessibilityLabel("Code on \(host.name)")
+        .accessibilityIdentifier("code-field")
+      Button("Join") {
+        guard let code = PairingCode(typedCode) else { return }
+        isTyping = false
+        chosenHost = nil
+        model.join(host, code: code)
+      }
+      .disabled(PairingCode(typedCode) == nil)
+      .accessibilityIdentifier("join")
+      Button("Cancel", role: .cancel) { chosenHost = nil }
+    } header: {
+      Text(host.name)
     } footer: {
-      Text(
-        "On the other device, tap Host a match. Keep both devices close, with Wi-Fi switched on.")
+      Text("It’s shown on the other device.")
     }
   }
 

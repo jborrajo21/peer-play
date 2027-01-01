@@ -45,4 +45,33 @@ final class PairingUITests: XCTestCase {
     XCTAssertTrue(advice.waitForExistence(timeout: 10))
     XCTAssertTrue(advice.label.contains("Switch Wi-Fi on"))
   }
+
+  @MainActor
+  func test_S25_07_joiningWithACode() {
+    // Nobody answers there, but the app can find it.
+    let host = NetService(
+      domain: "local.", type: "_duogames._tcp.", name: "Robin nearby", port: 49999)
+    host.publish()
+    defer { host.stop() }
+    let app = XCUIApplication()
+    app.launch()
+    app.buttons["Connect to a device"].tap()
+    app.buttons["Join a match"].tap()
+    let row = app.buttons["Robin nearby"]
+    XCTAssertTrue(row.waitForExistence(timeout: 20))
+    row.tap()
+    let field = app.textFields["code-field"]
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    let join = app.buttons["join"]
+    field.tap()
+    field.typeText("12 a345")
+    XCTAssertEqual(field.value as? String, "12345")
+    XCTAssertFalse(join.isEnabled)
+    field.typeText("67")
+    XCTAssertEqual(field.value as? String, "123456")
+    keepScreenshot("Join with a code")
+    join.tap()
+    XCTAssertTrue(app.staticTexts["Connecting…"].waitForExistence(timeout: 5))
+    app.buttons["Cancel"].tap()
+  }
 }
