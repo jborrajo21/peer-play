@@ -225,6 +225,10 @@ extension LiarsDiceRules.State {
         && LiarsDiceRules.tableSizes.contains { Set(Player.table(of: $0)) == Set(dice.keys) },
       .dice)
     try values.require((bid == nil) == (bidder == nil), .bidder)
+    let named = [turn] + [bidder, reveal?.loser].compactMap { $0 } + ready
+    try values.require(
+      named.allSatisfy { dice[$0] != nil } && (reveal != nil || dice[turn]?.isEmpty == false), .turn
+    )
   }
 }
 

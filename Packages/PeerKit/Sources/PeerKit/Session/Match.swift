@@ -71,6 +71,19 @@ public final class Match<Rules: GameRules>: AnyMatch {
     var rules: Rules.State
     /// How many moves of each guest were accepted.
     var guestMoves: [Player: Int] = [:]
+
+    init(rules: Rules.State) { self.rules = rules }
+
+    init(from decoder: any Decoder) throws {
+      let values = try decoder.container(keyedBy: CodingKeys.self)
+      rules = try values.decode(Rules.State.self, forKey: .rules)
+      // One number when there was only one guest.
+      if let moves = try? values.decode(Int.self, forKey: .guestMoves) {
+        guestMoves = [.guest: moves]
+      } else {
+        guestMoves = try values.decode([Player: Int].self, forKey: .guestMoves)
+      }
+    }
   }
 
   private struct GuestMove: Codable {

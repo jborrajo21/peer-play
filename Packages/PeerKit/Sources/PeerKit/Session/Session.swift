@@ -214,7 +214,8 @@ public final class Session {
             await use(link)
           }
         } else if isHost, !needsGuests {
-          configuration.stopConnecting()
+          // Others may have called already, while this phone welcomes the last one.
+          if greeting == nil { configuration.stopConnecting() }
           await withCheckedContinuation { wake = $0 }
         } else {
           ready = await nextTransport()
@@ -408,14 +409,15 @@ public final class Session {
     guard let match, let outcome = match.outcome else { return }
     // Results are kept between two only.
     guard match.players.count == 2 else { return save() }
-    let finished = FinishedMatch(id: match.id, game: match.game, outcome: outcome)
+    let finished = FinishedMatch(
+      id: match.id, game: match.game, outcome: outcome, players: members.map(\.id))
     lastFinished = finished
     save()
     record(finished)
   }
 
   private func record(_ finished: FinishedMatch) {
-    guard let opponent, members.count == 2 else { return }
+    guard let opponent, members.count == 2, finished.players == members.map(\.id) else { return }
     try? configuration.tallies?.record(
       finished.outcome, for: role, match: finished.id, game: finished.game, against: opponent.id)
   }
@@ -426,10 +428,16 @@ public final class Session {
     if case .ended = status { true } else { false }
   }
 
-  /// The host looks for one guest at a time.
+  /// The host looks for one guest at a time. At a table for more than two it also answers those
+  /// who get no seat, but not while things move, because that could slow down the connection.
   private var needsGuests: Bool {
-    greeting == nil && (members.count < 2 || !absent.isEmpty || hasFreeSeats)
+    guard greeting == nil else { return false }
+    return members.count < 2 || !absent.isEmpty
+      || (configuration.maxPlayers > 2
+        && !(match.map { Self.movingGames.contains($0.game) } ?? false))
   }
+
+  private static let movingGames: Set<Game> = [.airHockey, .pingPong]
 
   /// Call when `needsGuests` may have changed.
   private func changed() {
@@ -572,13 +580,12 @@ public final class Session {
       if let index = members.dropFirst().firstIndex(where: { $0.id == hello.player.id }) {
         player = players[index]
         members[index] = hello.player
-      } else if members.count < 2 || hasFreeSeats, hello.player.id != me.id {
+      } else if members.count < 2 || hasFreeSeats {
         members.append(hello.player)
         player = players[members.count - 1]
         if members.count > 2 { lastFinished = nil }
       } else {
-        let isNew = configuration.maxPlayers > 2 && hello.resuming == nil
-        throw isNew ? PeerError.tableFull : .unknownSession
+        throw configuration.maxPlayers > 2 ? PeerError.tableFull : .unknownSession
       }
     } else {
       if let host = members.first {

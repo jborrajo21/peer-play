@@ -39,11 +39,11 @@ struct MenuView: View {
         Section {
           NameField(app: app)
         } footer: {
-          Text("The other player sees this name. Changing it keeps your results.")
+          Text("The others see this name. Changing it keeps your results.")
         }
         Section {
           if let saved = app.saved {
-            Button("Resume with \(saved.opponent.name)", action: app.resumeSavedSession)
+            Button("Resume with \(saved.others)", action: app.resumeSavedSession)
             Button(
               "Forget that session", role: .destructive, action: app.forgetSavedSession)
           }
@@ -53,7 +53,7 @@ struct MenuView: View {
           if app.discardedSolo {
             Text("Your saved game against the computer couldn’t be opened, so it was removed.")
           }
-          NavigationLink("Connect to a device") { PairingView(app: app) }
+          NavigationLink("Play with others") { PairingView(app: app) }
           if app.showsOnline {
             NavigationLink("Play online") { OnlineView(app: app) }
           }

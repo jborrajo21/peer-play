@@ -2,7 +2,7 @@ import GameCore
 import PeerKit
 import SwiftUI
 
-/// Everything shown while two phones are playing together.
+/// Everything shown while phones are playing together.
 struct SessionView: View {
   let app: AppModel
   let session: Session
@@ -46,7 +46,7 @@ struct SessionView: View {
       guard app.solo == nil else { return }
       switch status {
       case .waiting:
-        AccessibilityNotification.Announcement("Waiting for other player").post()
+        AccessibilityNotification.Announcement(session.waitingText).post()
       case .connected: AccessibilityNotification.Announcement("Connected").post()
       case .ended: break
       }
@@ -56,7 +56,16 @@ struct SessionView: View {
     } message: {
       Text(endMessage)
     }
+    .alert(
+      "\(session.departed?.name ?? "Someone") left", isPresented: .constant(hasDeparture)
+    ) {
+      Button("OK", action: session.dismissDeparture)
+    } message: {
+      Text("The match is over. You can start another one.")
+    }
   }
+
+  private var hasDeparture: Bool { session.departed != nil && !hasEnded }
 
   private var hasEnded: Bool {
     if case .ended = session.status { true } else { false }
@@ -71,7 +80,7 @@ struct SessionView: View {
     if case .ended(let error?) = session.status {
       return error.advice(isOnline: session.code.isOnline)
     }
-    return "The other player left. Connect again to keep playing."
+    return "\(session.opponentName) left. Connect again to keep playing."
   }
 }
 
@@ -85,7 +94,7 @@ private struct WaitingView: View {
     VStack(spacing: 16) {
       ProgressView()
         .controlSize(.large)
-      Text("Waiting for other player")
+      Text(session.waitingText)
         .font(.title2.bold())
         .accessibilityIdentifier("waiting")
       Text(advice)
@@ -93,6 +102,11 @@ private struct WaitingView: View {
       if session.role == .host {
         Text("If they need to join again, the code is \(session.code.text).")
           .multilineTextAlignment(.center)
+      }
+      if session.canGoOnWithoutAbsent {
+        Button("Go on without \(session.absentText)", action: session.goOnWithoutAbsent)
+          .buttonStyle(.game)
+          .accessibilityIdentifier("go-on")
       }
       Button("Leave", role: .destructive) { isLeaving = true }
         .buttonStyle(.game)
@@ -114,10 +128,10 @@ private struct WaitingView: View {
       return "Check this device’s internet connection. PeerPlay keeps trying."
     }
     if session.code.isOnline {
-      return "Open PeerPlay on both devices, with an internet connection. "
+      return "Open PeerPlay on all devices, with an internet connection. "
         + "If they have left, tap Leave."
     }
-    return "Open PeerPlay on both devices and keep them close, with Wi-Fi switched on. "
+    return "Open PeerPlay on all devices and keep them close, with Wi-Fi switched on. "
       + "If they have left, tap Leave."
   }
 }
@@ -130,8 +144,17 @@ private struct LobbyView: View {
 
   var body: some View {
     List {
+      if session.hasFreeSeats, !session.code.isOnline {
+        Section {
+          LabeledContent("Code", value: session.code.text)
+            .monospacedDigit()
+            .accessibilityIdentifier("table-code")
+        } footer: {
+          Text("Up to four can play. Others can still join with this code.")
+        }
+      }
       Section {
-        if session.role == .guest { Text("The host chooses the game.") }
+        if !session.isHost { Text("Tap a game to suggest it to the host.") }
         GameList(games: games, session: session)
       } header: {
         Text("Games")
@@ -154,12 +177,12 @@ private struct LobbyView: View {
       }
     }
     .readableRows()
-    .navigationTitle(session.opponent.map { "Playing with \($0.name)" } ?? "Connecting…")
+    .navigationTitle(session.othersText.map { "Playing with \($0)" } ?? "Connecting…")
     .navigationBarTitleDisplayMode(.inline)
   }
 
   private var games: [Game] {
-    app.games.map(\.game).filter { !session.code.isOnline || Game.online.contains($0) }
+    app.games.map(\.game).filter(session.canPlay)
   }
 
   private func measure() async {
@@ -173,7 +196,25 @@ private struct LobbyView: View {
   }
 }
 
-/// The games of a session. Only the host can start one.
+extension Session {
+  var absentText: String {
+    absent.compactMap(name).formatted(.list(type: .and))
+  }
+
+  fileprivate var waitingText: String {
+    members.count > 2 && !absent.isEmpty
+      ? "Waiting for \(absentText)" : "Waiting for other player"
+  }
+
+  /// Like "Suggested by Robin and you", or nil.
+  fileprivate func suggestionText(for game: Game) -> String? {
+    let others = players.filter { $0 != role && suggestions[$0] == game }.compactMap(name)
+    let names = others + (suggestions[role] == game ? ["you"] : [])
+    return names.isEmpty ? nil : "Suggested by \(names.formatted(.list(type: .and)))"
+  }
+}
+
+/// The games of a session. The host starts one, and guests suggest one.
 struct GameList: View {
   let games: [Game]
   let session: Session
@@ -181,11 +222,15 @@ struct GameList: View {
   var body: some View {
     ForEach(games, id: \.self) { game in
       Button {
-        session.startMatch(of: game)
+        if session.isHost {
+          session.startMatch(of: game)
+        } else {
+          session.suggest(session.suggestions[session.role] == game ? nil : game)
+        }
       } label: {
-        GameRow(game: game, value: session.tallyText(in: game))
+        GameRow(
+          game: game, value: session.tallyText(in: game), note: session.suggestionText(for: game))
       }
-      .disabled(session.role == .guest)
       .accessibilityElement(children: .combine)
       .accessibilityIdentifier("game-\(game.rawValue)")
     }
@@ -197,6 +242,7 @@ struct GameRow: View {
   let game: Game
   /// Nil if there is nothing to say. An empty one would also silence the title for VoiceOver.
   let value: String?
+  var note: String?
 
   var body: some View {
     if let value {
@@ -212,7 +258,14 @@ struct GameRow: View {
 
   private var title: some View {
     Label {
-      Text(game.title)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(game.title)
+        if let note {
+          Text(note)
+            .font(.subheadline)
+            .foregroundStyle(.palette(.accent))
+        }
+      }
     } icon: {
       Group {
         if game == .dominoes {

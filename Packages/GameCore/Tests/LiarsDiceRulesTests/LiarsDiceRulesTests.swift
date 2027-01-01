@@ -281,4 +281,14 @@ func randomTables() throws {
   state.dice[.fourth] = [1]
   let data = try JSONEncoder().encode(state)
   #expect(throws: DecodingError.self) { try JSONDecoder().decode(Rules.State.self, from: data) }
+  let good = Rules.initial(seed: 1, firstPlayer: .host, players: 3)
+  for damage: (inout Rules.State) -> Void in [
+    { $0.turn = .fourth }, { ($0.bid, $0.bidder) = (Bid(count: 1, face: 1), .fourth) },
+    { $0.ready = [.fourth] }, { $0.dice[.host] = [] },
+  ] {
+    var copy = good
+    damage(&copy)
+    let data = try JSONEncoder().encode(copy)
+    #expect(throws: DecodingError.self) { try JSONDecoder().decode(Rules.State.self, from: data) }
+  }
 }

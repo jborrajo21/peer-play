@@ -193,19 +193,44 @@ func playAtTable<Rules: GameRules>(
       #expect(session.name(of: .third) == "P2")
     }
     #expect(!table.host.hasFreeSeats)
-    #expect(await eventually { !table.meeting.isHostWaiting })
+    let fifth = table.add()
+    #expect(await eventually { fifth.status == .ended(.tableFull) })
+    try await table.everyoneKnows(4)
 
-    // Nobody can come to a full table, or to one where a match is going on.
+    // Somebody leaves, but during a match nobody else can come.
     table.sessions[3].leave()
     try await table.everyoneKnows(3)
-    #expect(await eventually { table.meeting.isHostWaiting })
     table.host.startMatch(of: .liarsDice)
-    #expect(await eventually { !table.meeting.isHostWaiting })
+    let match = table.host.match?.id
+    let late = table.add()
+    #expect(await eventually { late.status == .ended(.tableFull) })
+    #expect(table.host.match?.id == match && table.host.status == .connected)
     table.host.quitMatch()
-    #expect(await eventually { table.meeting.isHostWaiting })
-    table.add()
+    let fourth = table.add()
     try await table.everyoneKnows(4)
-    #expect(table.sessions[4].role == .fourth)
+    #expect(fourth.role == .fourth)
+  }
+
+  @Test("S26-03: the host goes on listening while it welcomes a guest")
+  func listensWhileWelcoming() async throws {
+    var configuration = Session.Configuration(
+      games: [GameDefinition(.liarsDice, rules: LiarsDiceRules.self)], store: nil, tallies: nil,
+      connect: { [table] in try await table.meeting.connect(0) })
+    configuration.maxPlayers = 4
+    var stops = 0
+    configuration.stopConnecting = { stops += 1 }
+    let host = Session(
+      role: .host, code: Phone.code, me: PlayerIdentity(id: UUID(), name: "Host"),
+      configuration: configuration)
+    host.start()
+    // This one never says who it is.
+    let silent = try await table.meeting.connect(1)
+    #expect(await eventually { !table.meeting.isHostWaiting })
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(stops == 0)
+    silent.close()
+    host.leave()
+    #expect(stops == 1)
   }
 
   @Test("S26-03: a guest who comes too late is refused and the others play on")
@@ -356,6 +381,48 @@ func playAtTable<Rules: GameRules>(
     table.sessions[2].leave()
     try await table.everyoneKnows(2)
     #expect(table.host.canPlay(.checkers))
+  }
+
+  @Test("S26-07: a result is kept by the two who played, and not by others at the table")
+  func results() async throws {
+    try await table.seat(2)
+    defer { table.leave() }
+    func finish(_ count: Int) async throws {
+      table.host.startMatch(of: .liarsDice)
+      func match(_ session: Session) -> Match<LiarsDiceRules>? {
+        session.match as? Match<LiarsDiceRules>
+      }
+      #expect(
+        await eventually(within: .seconds(30)) {
+          for session in table.sessions {
+            guard let match = match(session), match.outcome == nil, !match.isMovePending,
+              let view = match.view
+            else { continue }
+            if view.reveal != nil {
+              if !view.isReady, !view.myDice.isEmpty { match.play(.nextRound) }
+            } else if view.turn == match.me {
+              match.play(view.bid == nil ? .bid(.init(count: 1, face: 3)) : .callLiar)
+            }
+          }
+          return table.sessions.allSatisfy { match($0)?.outcome != nil }
+        })
+      table.host.quitMatch()
+      #expect(await eventually { table.sessions.allSatisfy { $0.match == nil } })
+    }
+    func games(_ number: Int, against other: Int) -> Int {
+      let tally = TallyStore(folder: table.folders[number])
+        .tally(against: table.sessions[other].me.id, in: .liarsDice)
+      return tally.wins + tally.losses + tally.draws
+    }
+    try await finish(2)
+    #expect(games(0, against: 1) == 1 && games(1, against: 0) == 1)
+    // The host's hello still carries that result, for a guest who missed it.
+    table.add()
+    try await table.everyoneKnows(3)
+    #expect(games(2, against: 0) == 0)
+    try await finish(3)
+    #expect(games(0, against: 1) == 1 && games(0, against: 2) == 0)
+    #expect(games(1, against: 0) == 1 && games(2, against: 0) == 0)
   }
 
   @Test("S26-08: everyone sees what a guest suggests, until it is taken back or a match starts")

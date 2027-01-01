@@ -46,12 +46,13 @@ struct MatchScreen<Content: View>: View {
       .confirmationDialog("Quit this match?", isPresented: $isQuitting, titleVisibility: .visible) {
         Button("Quit match", role: .destructive, action: session.quitMatch)
       } message: {
-        Text(isSolo ? "It won’t count." : "It won’t count for either player.")
+        Text(isSolo ? "It won’t count." : "It won’t count for anyone.")
       }
       .sensoryFeedback(trigger: match.outcome) { _, outcome in
         switch outcome {
         case .win(session.role), .teamWin: .success
-        case .win, .teamLoss: .error
+        case .winners(let winners) where winners.contains(session.role): .success
+        case .win, .teamLoss, .winners: .error
         case .draw: .warning
         case nil: nil
         }
@@ -117,20 +118,45 @@ struct MatchScreen<Content: View>: View {
   private func title(for outcome: Outcome) -> String {
     switch outcome {
     case .win(session.role): "You won"
-    case .win: "\(session.opponentName) won"
+    case .win(let winner): "\(session.name(of: winner) ?? session.opponentName) won"
+    case .winners(let winners):
+      winners.contains(session.role)
+        ? "You and \(names(winners.filter { $0 != session.role })) won"
+        : "\(names(winners)) won"
     case .draw: "It’s a draw"
     case .teamWin: "You did it together"
     case .teamLoss: "You lost this one together"
     }
+  }
+
+  private func names(_ players: [Player]) -> String {
+    players.compactMap(session.name).formatted(.list(type: .and))
   }
 }
 
 extension Session {
   var opponentName: String { opponent?.name ?? "The other player" }
 
+  /// Like "Robin and Sam", or nil before anyone is known.
+  var othersText: String? {
+    let others = players.filter { $0 != role }.compactMap(name)
+    return others.isEmpty ? nil : others.formatted(.list(type: .and))
+  }
+
   /// Results against this opponent, or nil if there are none.
   func tallyText(in game: Game) -> String? {
     tally(in: game).text
+  }
+}
+
+extension SavedSession {
+  /// Everyone but this player.
+  var others: String {
+    guard let members, let index = Player.table(of: members.count).firstIndex(of: role) else {
+      return opponent.name
+    }
+    return members.enumerated().filter { $0.offset != index }.map(\.element.name)
+      .formatted(.list(type: .and))
   }
 }
 
@@ -164,7 +190,7 @@ struct MatchView: View {
         DotsAndBoxesView(
           match: match, myName: session.me.name, opponent: session.opponentName)
       case let match as Match<LiarsDiceRules>:
-        LiarsDiceView(match: match, opponent: session.opponentName)
+        LiarsDiceView(match: match, seats: seats)
       case let match as Match<DominoesRules>:
         DominoesView(match: match, opponent: session.opponentName)
       case let match as Match<PoolRules>:
@@ -193,6 +219,8 @@ struct MatchView: View {
     }
     .id(match.id)
   }
+
+  private var seats: Seats { Seats(session, match) }
 
   /// Only chess, and only if something was played.
   private var review: (() -> Void)? {

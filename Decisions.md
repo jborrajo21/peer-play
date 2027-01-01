@@ -319,3 +319,18 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | After a match | The board keeps its size, and sideways the page can scroll behind the result | The board should not move, as on small iPhones |
 | Pulse in Reactor | A lamp on iPads, as they cannot vibrate | Otherwise the module could only be solved with Show pattern |
 | Texts | "Device" instead of "phone", also on iPhones | It is right for each pair of devices |
+
+## Stage 26: A table for four, and Liar’s Dice
+
+| Question | Decision | Why |
+|---|---|---|
+| How many? | Up to four in every game that allows more than two | Scopa, Dominoes and Pool end at four, and four names and hands still fit a phone |
+| How do others join? | The code stays in the list of games until a match starts | Two players tap nothing extra |
+| Who leaves? | The match ends and the rest stay together | In most games a hand or a turn order would be missing |
+| Who is missing? | Everyone waits, and the host can go on without them | One empty battery should not end the evening for three |
+| Games for another number of players | Not in the list | The owner wants nothing greyed out |
+| Results with more than two | Not kept | "3 won, 1 lost" means nothing against several people |
+| Computer players at a table | Not now | Not asked for, and everybody has a device |
+| Protocol version | 3 | Older copies of the app do not know seats. All devices need this version |
+| A match that was in progress before this update | In the games that now have room for more than two, except Crazy Eights and Liar’s Dice, it cannot be continued, and the app says so as for any save it cannot read. All others go on | Those saves now name their players. Reading the old form as well would need code in every game for a single update |
+| Who comes too late? | They are told that there is no seat, except during Air Hockey and Ping Pong, when the host cannot be found until the match is over | Listening for others could make the movement stutter |

@@ -12,8 +12,13 @@ public final class NearbyListener {
     self.init(code: code, reach: .nearby(name: name, session: session))
   }
 
-  init(code: PairingCode, reach: PeerHost.Reach) {
-    (self.code, self.reach) = (code, reach)
+  /// Goes on with a host that has accepted its first guest. Others may be on their way to it.
+  public init(code: PairingCode, name: String, session: UUID, continuing host: PeerHost?) {
+    (self.code, reach, self.host) = (code, .nearby(name: name, session: session), host)
+  }
+
+  init(code: PairingCode, reach: PeerHost.Reach, continuing host: PeerHost? = nil) {
+    (self.code, self.reach, self.host) = (code, reach, host)
   }
 
   var port: UInt16? { host?.port?.rawValue }

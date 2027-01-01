@@ -1,8 +1,8 @@
 # PeerPlay specification
 
-Seventeen two-player games for two iPhones or iPads in the same room, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
+Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **25**
+Current stage: **26**
 
 ## 1. How this spec works
 
@@ -59,8 +59,8 @@ Example: `/loop Follow the loop rules in SPEC.md section 1. Stop when rule 7 say
 - **No third-party packages.**
 - **Native iOS look:** standard controls, system fonts, light and dark mode. English only. The Home Screen name is PeerPlay.
 - **Personal use:** installed from Xcode on the owner's phones with a free Apple account. Installs expire after 7 days, so reinstall before a round of device checks. No App Store or TestFlight work.
-- **Two players.** The host holds the true state. A modified host app could cheat; that is accepted.
-- **Out of scope:** more than two players, finding strangers online, the real-time games online, Android, accounts, real money, reaction duel, hot/cold hunt.
+- **Two players**, or up to four in some games (from Stage 26 on). The host holds the true state. A modified host app could cheat; that is accepted.
+- **Out of scope:** more than four players, finding strangers online, the real-time games online, Android, accounts, real money, reaction duel, hot/cold hunt.
 
 ## 3. Architecture
 
@@ -665,3 +665,27 @@ The host picks the first player at random for the first match, and the other pla
 - [x] S25-05 [auto] Tilting means the same whichever way round the iPad is held
 - [x] S25-07 [auto] UI test: a guest picks a host, types the code on the page, and the app starts to connect; anything but six digits cannot be sent
 - [ ] S25-06 [device] An iPad and an iPhone finish a match offline, Tilt Maze and Reactor's Level work with the iPad upright and sideways, and an iPad with iPadOS 17 joins with a code
+
+## Stage 26: A table for four, and Liar’s Dice
+
+**Goal:** up to four devices play together. Liar’s Dice is the first game for it. Requested by the owner, who also asked for suggestions and for "Play with others".
+
+- One device hosts, and each guest connects to it with the same code. The list of games appears as soon as one guest is there, so for two nothing changes. Until a match starts, others can still join. Whoever comes too late is told so, except during Air Hockey and Ping Pong, when the host cannot be found.
+- Everyone has a seat, in the order in which they came. Turns go round the table in that order, and in a rematch the next player begins.
+- The list shows only games for as many players as there are, and none is greyed out. The host starts one. A guest’s tap shows everyone "Suggested by" and the name, and a second tap takes it back.
+- When someone’s connection drops, everyone waits for them. The host can go on without them. When a guest leaves, the match ends and the others stay together. When the host leaves, it is over for all.
+- Results are kept between two only.
+- Liar’s Dice: whoever has no dice left is out and the turn passes them by. The last one with dice wins. Whoever lost a die begins the next round, or the next player if it was their last.
+- The code is typed in a small window again, as the owner asked, but not in an alert, whose button may have been the problem on iPadOS 17.
+- The computer does not take seats at a table. Alone, there is still one opponent.
+
+- [ ] S26-01 [auto] Liar’s Dice: bids go round the table past those without dice, and the last bidder or the caller loses a die
+- [ ] S26-02 [auto] 2,000 random matches of 3 and 4 end with one winner, no view tells the dice of others, and damaged data is refused
+- [ ] S26-03 [auto] Up to four join with the same code and learn names and seats. Another one, or one who comes during a match, is told that there is no seat
+- [ ] S26-04 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [ ] S26-05 [auto] Everyone waits for a missing guest, who gets the same seat back, also after the app was closed, and a host that was closed finds all guests again
+- [ ] S26-06 [auto] When a guest leaves, the others stay together in new seats, and the host can go on without a missing one
+- [ ] S26-07 [auto] Only games for as many players can start, and results are kept between two only
+- [ ] S26-08 [auto] Everyone sees what a guest suggests and who it was, until it is taken back or a match starts
+- [ ] S26-09 [auto] UI test: whole matches of Liar’s Dice for 3 as the host and for 4 as a guest
+- [ ] S26-10 [device] Three devices finish a match of Liar’s Dice offline, one of them leaves and comes back, and an iPad with iPadOS 17 joins through the small window
