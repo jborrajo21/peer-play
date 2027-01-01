@@ -104,4 +104,52 @@ final class PoolUITests: XCTestCase {
     XCTAssertGreaterThanOrEqual(shots(), 3)
     keepScreenshot("Pool later")
   }
+
+  @MainActor
+  func test_S34_04_twoAgainstTwo() {
+    let app = XCUIApplication()
+    app.launchArguments = ["-loopback", "-seed", "5", "-players", "4"]
+    app.launch()
+    choose("pool", in: app)
+    let table = app.descendants(matching: .any)["table"].firstMatch
+    let power = app.descendants(matching: .any)["power"].firstMatch
+    let status = app.staticTexts["status"]
+    func value() -> String { table.value as? String ?? "" }
+    XCTAssertTrue(table.waitForExistence(timeout: 20))
+    for name in ["You and Sam", "Robin and Alex"] {
+      XCTAssertTrue(app.descendants(matching: .any)[name].firstMatch.exists, name)
+    }
+    expectation(for: NSPredicate { _, _ in value().hasPrefix("aiming at") }, evaluatedWith: nil)
+    waitForExpectations(timeout: 10)
+    power.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(
+      forDuration: 0.05,
+      thenDragTo: power.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+    // All the others shoot before it is this player's turn again.
+    var turns: [String] = []
+    let deadline = Date.now.addingTimeInterval(200)
+    while Date.now < deadline, !app.staticTexts["result"].exists {
+      let label = status.exists ? status.label : ""
+      if let name = ["Robin", "Sam", "Alex"].first(where: { label.hasSuffix("\($0)’s turn") }),
+        turns.last != name
+      {
+        turns.append(name)
+      }
+      if turns.count >= 3, value().hasPrefix("aiming at") { break }
+      if turns.isEmpty, value().hasPrefix("aiming at") {
+        // The break pocketed a ball, so this player goes on.
+        power.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(
+          forDuration: 0.05,
+          thenDragTo: power.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+      }
+    }
+    XCTAssertEqual(Array(turns.prefix(3)), ["Robin", "Sam", "Alex"])
+    keepScreenshot("Pool two against two")
+    app.terminate()
+
+    // Not for three. Connect Four is for two only, and Dots and Boxes for three too.
+    app.launchArguments = ["-loopback", "-players", "3"]
+    app.launch()
+    XCTAssertTrue(app.buttons["game-dotsAndBoxes"].waitForExistence(timeout: 20))
+    XCTAssertFalse(app.buttons["game-pool"].exists)
+  }
 }

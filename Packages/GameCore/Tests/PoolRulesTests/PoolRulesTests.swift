@@ -279,3 +279,86 @@ func damaged() throws {
   expectImpossible(state) { $0.balls[3] = $0.balls[8] }
   expectImpossible(state) { $0.last = nil }
 }
+
+// MARK: Two against two
+
+@Test("S34-01: turns go round the table, and a pair shares its group and the 8")
+func pairs() throws {
+  func table(
+    _ places: [Int: Vector], solids: Player? = .host, turn: Player
+  ) -> Rules.State {
+    var state = position(places, solids: solids, turn: turn)
+    state.players = Player.table(of: 4)
+    return state
+  }
+  let near: [Int: Vector] = [0: Vector(0.3, 0.3), 2: Vector(0.15, 0.15)]
+
+  // The third has the solids with the host, goes on after an own ball, and then it is the fourth.
+  var state = table(
+    away.merging(near) { $1 }.merging([3: Vector(0.9, 1.5)]) { $1 }, turn: .third)
+  let view = Rules.view(of: state, for: .guest)
+  #expect(view.targets == [2, 3] && view.group(of: .host) == .solids)
+  #expect(view.group(of: .third) == .solids && view.group(of: .fourth) == .stripes)
+  try shoot(&state, at: corner, power: 0.2)
+  #expect(state.last?.pocketed == [2] && state.turn == .third)
+  try shoot(&state, at: Vector(0.9, 1.5), power: 0)
+  #expect(state.turn == .fourth && state.last?.foul != nil && state.placing == .anywhere)
+  expectRefused(.shoot(.init(angle: 0, power: 1), cueBall: nil), by: .guest, in: state)
+  try shoot(&state, at: Vector(0.5, 0.5), power: 0, cueBall: Vector(0.5, 0.8))
+  #expect(state.turn == .host)
+
+  // The first ball decides for both.
+  var open = table(away.merging(near) { $1 }, solids: nil, turn: .fourth)
+  try shoot(&open, at: corner, power: 0.2)
+  #expect(open.solids == .guest && open.turn == .fourth && Rules.isPossible(open))
+
+  let last: [Int: Vector] = [0: Vector(0.3, 0.3), 8: Vector(0.15, 0.15), 10: Vector(0.1, 1.7)]
+  var won = table(last, turn: .third)
+  try shoot(&won, at: corner, power: 0.2)
+  #expect(Rules.outcome(of: won) == .winners([.host, .third]) && Rules.isPossible(won))
+  // The stripes still have the 10.
+  var lost = table(last, turn: .fourth)
+  try shoot(&lost, at: corner, power: 0.2)
+  #expect(Rules.outcome(of: lost) == .winners([.host, .third]))
+}
+
+@Test("S34-02: 300 random matches of four finish, always in a possible position")
+func randomPairs() async throws {
+  let winners = try await withThrowingTaskGroup(of: Outcome?.self) { group in
+    for seed in 0..<300 {
+      group.addTask {
+        var generator = SplitMix64(seed: UInt64(seed))
+        let first = Player.allCases[seed % 4]
+        var state = Rules.initial(seed: generator.next(), firstPlayer: first, players: 4)
+        #expect(state.turn == first)
+        var shots = 0
+        while Rules.outcome(of: state) == nil {
+          let place = state.placing == .none ? nil : state.balls[0]
+          let shot = PoolTable.Shot(angle: generator.fraction() * 7, power: generator.fraction())
+          let player = state.turn
+          try Rules.apply(.shoot(shot, cueBall: place), by: player, to: &state)
+          #expect([player, state.players.next(after: player)].contains(state.turn))
+          _ = Rules.advance(&state, by: .seconds(60)) { 0 }
+          shots += 1
+          try #require(Rules.isPossible(state) && shots < 3_000)
+        }
+        return Rules.outcome(of: state)
+      }
+    }
+    return try await group.reduce(into: []) { $0.append($1) }
+  }
+  #expect(winners.count { $0 == .winners([.host, .third]) } > 90)
+  #expect(winners.count { $0 == .winners([.guest, .fourth]) } > 90)
+
+  var state = Rules.initial(seed: 1, firstPlayer: .host, players: 4)
+  try shoot(&state, at: PoolTable.footSpot, power: 1)
+  #expect(Rules.isPossible(state))
+  for damage: (inout Rules.State) -> Void in [
+    { $0.players = Player.table(of: 3) }, { $0.players = [] }, { $0.solids = .third },
+    { ($0.players, $0.turn) = (Player.pair, .fourth) },
+  ] {
+    var copy = state
+    damage(&copy)
+    #expect(!Rules.isPossible(copy))
+  }
+}

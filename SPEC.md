@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **33**
+Current stage: **34**
 
 ## 1. How this spec works
 
@@ -798,3 +798,18 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S33-05 [auto] All four colours have enough contrast in light and dark, also next to the last line
 - [ ] S33-06 [auto] UI test: whole games of three as the host and of four as a guest
 - [ ] S33-07 [device] Three play a match on their own devices and hit the lines they want
+
+## Stage 34: Pool, two against two
+
+**Goal:** 8-ball at the table of Stage 26, for four in pairs. Requested by the owner.
+
+- Partners sit opposite, as in Scopa. They share the solids or the stripes, and win or lose with the 8 together.
+- Turns go round the table, so the pairs take turns and so do the players of a pair. Whoever pockets an own ball goes on alone.
+- After a foul, the next player puts the cue ball anywhere. All other rules are those for two.
+- There is no game for three.
+
+- [ ] S34-01 [auto] Turns go round the table, a pair shares its group, and the 8 wins or loses for both
+- [ ] S34-02 [auto] 300 random matches of four finish, always in a possible position, and damaged saves are refused
+- [ ] S34-03 [auto] A match and a rematch between two pairs finish over links that break
+- [ ] S34-04 [auto] UI test: four shots go round the table, and Pool is there for four but not for three
+- [ ] S34-05 [device] Four finish a match on their own devices

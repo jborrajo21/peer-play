@@ -5,7 +5,7 @@ import SwiftUI
 
 struct PoolView: View {
   let match: Match<PoolRules>
-  let opponent: String
+  let seats: Seats
   @State private var angle = -Double.pi / 2
   @State private var power = 0.0
   /// Where this player put the cue ball for the next shot.
@@ -53,9 +53,10 @@ struct PoolView: View {
     if let view = match.view {
       VStack(spacing: 10) {
         HStack(alignment: .top) {
-          player(match.me, view)
-          Spacer(minLength: 8)
-          player(match.me.other, view)
+          ForEach(seats.sides, id: \.self) { side in
+            group(of: side, view)
+            if side == seats.mySide { Spacer(minLength: 8) }
+          }
         }
         .padding(.horizontal, Spacing.text)
         Text(status(view))
@@ -113,12 +114,12 @@ struct PoolView: View {
 
   // MARK: Players
 
-  private func player(_ player: Player, _ view: PoolRules.PlayerView) -> some View {
-    let isMe = player == match.me
+  private func group(of side: Player, _ view: PoolRules.PlayerView) -> some View {
+    let isMe = side == seats.mySide
     // While balls roll, nobody should know the result yet.
-    let left = view.isRolling ? nil : view.left(of: player)
+    let left = view.isRolling ? nil : view.left(of: side)
     return VStack(alignment: isMe ? .leading : .trailing, spacing: 3) {
-      Text(isMe ? "You" : opponent).lineLimit(1)
+      Text(seats.name(ofSide: side)).lineLimit(1).minimumScaleFactor(0.7)
       HStack(spacing: 2) {
         ForEach(left.map { $0.isEmpty ? [8] : $0 } ?? [], id: \.self) { number in
           Canvas { context, size in
@@ -133,8 +134,8 @@ struct PoolView: View {
       .frame(minHeight: 18 * page.scale)
     }
     .accessibilityElement()
-    .accessibilityLabel(isMe ? "You" : opponent)
-    .accessibilityValue(describeGroup(of: player, view))
+    .accessibilityLabel(seats.name(ofSide: side))
+    .accessibilityValue(describeGroup(of: side, view))
     .accessibilityIdentifier(isMe ? "my-balls" : "opponent-balls")
   }
 
@@ -321,7 +322,7 @@ struct PoolView: View {
   private func status(_ view: PoolRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
     if view.isRolling { return " " }
-    let turn = view.turn == match.me ? "Your turn" : "\(opponent)’s turn"
+    let turn = seats.turn(of: view.turn)
     guard let foul = view.last?.foul else { return turn }
     let reason =
       switch foul {
@@ -335,7 +336,7 @@ struct PoolView: View {
 
   private func describeLast(_ view: PoolRules.PlayerView) -> String? {
     guard let last = view.last else { return nil }
-    let name = last.player == match.me ? "You" : opponent
+    let name = last.player == match.me ? "You" : seats.name(last.player)
     let balls = last.pocketed.filter { $0 != 0 }.map(String.init)
     return balls.isEmpty
       ? "\(name) pocketed nothing" : "\(name) pocketed the \(balls.joined(separator: " and the "))"
