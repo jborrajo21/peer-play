@@ -1,7 +1,10 @@
 import GameCore
 
-/// 8-ball: pocket the seven balls of your group, and then the 8.
+/// 8-ball: pocket the seven balls of your group, and then the 8. Four play in pairs, who share a
+/// group, and take turns with the other pair.
 public enum PoolRules: GameRules {
+  public static let tableSizes = [2, 4]
+
   public enum Group: String, Codable, Sendable {
     /// 1 to 7 and 9 to 15.
     case solids, stripes
@@ -46,13 +49,16 @@ public enum PoolRules: GameRules {
     var turn: Player
     var isBreak = true
     var placing = Placing.behindLine
-    /// Who has the solids. Nil while the table is open.
+    /// The side that has the solids. Nil while the table is open.
     var solids: Player?
     var last: Record?
     /// The balls of the last shot still roll for this many seconds on the screens. Until then,
     /// nobody can play and nobody has won.
     var rolling = 0.0
+    /// The side that has won.
     var winner: Player?
+    /// In the order of their turns.
+    var players = Player.pair
   }
 
   public enum Move: Codable, Equatable, Sendable {
@@ -66,14 +72,16 @@ public enum PoolRules: GameRules {
     public let turn: Player
     public let isBreak: Bool
     public let placing: Placing
+    /// The side that has the solids.
     public let solids: Player?
+    public let players: [Player]
     public let last: Record?
     /// While the last shot is shown.
     public let isRolling: Bool
 
     /// Nil while the table is open.
     public func group(of player: Player) -> Group? {
-      solids.map { $0 == player ? .solids : .stripes }
+      solids.map { $0 == players.side(of: player) ? .solids : .stripes }
     }
 
     /// The balls that a player still has to pocket before the 8. Nil while the table is open.
@@ -82,7 +90,9 @@ public enum PoolRules: GameRules {
     }
 
     /// The balls that the player may hit first.
-    public var targets: [Int] { PoolRules.targets(of: turn, balls, solids: solids) }
+    public var targets: [Int] {
+      PoolRules.targets(of: players.side(of: turn), balls, solids: solids)
+    }
 
     /// Whether the cue ball may be put here now.
     public func canPlace(at place: Vector) -> Bool {
@@ -90,9 +100,9 @@ public enum PoolRules: GameRules {
     }
   }
 
-  static func targets(of player: Player, _ balls: PoolTable.Balls, solids: Player?) -> [Int] {
+  static func targets(of side: Player, _ balls: PoolTable.Balls, solids: Player?) -> [Int] {
     let numbers =
-      solids.map { Array(($0 == player ? Group.solids : .stripes).numbers) }
+      solids.map { Array(($0 == side ? Group.solids : .stripes).numbers) }
       ?? balls.numbers.filter { $0 != 0 && $0 != 8 }
     let own = numbers.filter { balls[$0] != nil }
     return own.isEmpty ? [8] : own
@@ -107,6 +117,10 @@ public enum PoolRules: GameRules {
   }
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {
+    initial(seed: seed, firstPlayer: firstPlayer, players: 2)
+  }
+
+  public static func initial(seed: UInt64, firstPlayer: Player, players: Int) -> State {
     var generator = SplitMix64(seed: seed)
     // The 8 is in the middle, and the corners at the back have one ball of each group.
     var solids = Array(1...7)
@@ -137,7 +151,7 @@ public enum PoolRules: GameRules {
           + Vector(generator.error(0.000_2), generator.error(0.000_2))
       }
     }
-    return State(balls: .init(positions), turn: firstPlayer)
+    return State(balls: .init(positions), turn: firstPlayer, players: Player.table(of: players))
   }
 
   public static func apply(_ move: Move, by player: Player, to state: inout State) throws {
@@ -157,12 +171,14 @@ public enum PoolRules: GameRules {
   public static func view(of state: State, for player: Player) -> PlayerView {
     PlayerView(
       balls: state.balls, turn: state.turn, isBreak: state.isBreak, placing: state.placing,
-      solids: state.solids, last: state.last, isRolling: state.rolling > 0)
+      solids: state.solids, players: state.players, last: state.last, isRolling: state.rolling > 0)
   }
 
   /// Only once the last shot has been shown, or the result would give it away.
   public static func outcome(of state: State) -> Outcome? {
-    state.rolling > 0 ? nil : state.winner.map { .win($0) }
+    guard state.rolling == 0, let side = state.winner else { return nil }
+    let winners = state.players.filter { state.players.side(of: $0) == side }
+    return winners.count == 1 ? .win(side) : .winners(winners)
   }
 
   public static func advance(
@@ -175,6 +191,11 @@ public enum PoolRules: GameRules {
   }
 
   public static func isPossible(_ state: State) -> Bool {
+    let players = state.players
+    guard tableSizes.contains(players.count), players == Player.table(of: players.count),
+      players.contains(state.turn), state.last.map({ players.contains($0.player) }) ?? true,
+      [state.solids, state.winner].compactMap({ $0 }).allSatisfy(players.sides.contains)
+    else { return false }
     let balls = state.balls
     let numbers = balls.numbers
     guard let cue = balls[0], (0...(PoolTable.longestShot + 1)).contains(state.rolling),
@@ -199,7 +220,10 @@ public enum PoolRules: GameRules {
 extension PoolRules.State {
   mutating func shoot(_ shot: PoolTable.Shot, from start: PoolTable.Balls) {
     let player = turn
-    let targets = PoolRules.targets(of: player, start, solids: solids)
+    let side = players.side(of: player)
+    // Nobody but the two sides can have a group or win.
+    let others = side.other
+    let targets = PoolRules.targets(of: side, start, solids: solids)
     let run = PoolTable.run(shot, on: start)
     let foul: PoolRules.Foul? =
       if run.pocketed.contains(0) {
@@ -225,20 +249,20 @@ extension PoolRules.State {
       if isBreak {
         balls[8] = balls.freePlace(near: PoolTable.footSpot, for: 8)
       } else {
-        winner = foul == nil && targets == [8] ? player : player.other
+        winner = foul == nil && targets == [8] ? side : others
       }
     }
     var goesOn = false
     if foul == nil {
       if !isBreak, solids == nil, let group = pocketed.first.flatMap(PoolRules.Group.init) {
-        solids = group == .solids ? player : player.other
+        solids = group == .solids ? side : others
       }
-      let own = solids.map { $0 == player ? PoolRules.Group.solids : .stripes }
+      let own = solids.map { $0 == side ? PoolRules.Group.solids : .stripes }
       goesOn = pocketed.contains { own == nil || PoolRules.Group(of: $0) == own }
     }
     placing = foul == nil ? .none : .anywhere
     if balls[0] == nil { balls[0] = balls.freePlace(near: PoolTable.headSpot, for: 0) }
     isBreak = false
-    if !goesOn { turn = player.other }
+    if !goesOn { turn = players.next(after: player) }
   }
 }

@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **33**
+Current stage: **34**
 
 ## 1. How this spec works
 
@@ -679,15 +679,15 @@ The host picks the first player at random for the first match, and the other pla
 - The code is typed in a small window again, as the owner asked, but not in an alert, whose button may have been the problem on iPadOS 17.
 - The computer does not take seats at a table. Alone, there is still one opponent.
 
-- [ ] S26-01 [auto] Liar’s Dice: bids go round the table past those without dice, and the last bidder or the caller loses a die
-- [ ] S26-02 [auto] 2,000 random matches of 3 and 4 end with one winner, no view tells the dice of others, and damaged data is refused
-- [ ] S26-03 [auto] Up to four join with the same code and learn names and seats. Another one, or one who comes during a match, is told that there is no seat
-- [ ] S26-04 [auto] A match and a rematch of 3 and 4 finish over links that break
-- [ ] S26-05 [auto] Everyone waits for a missing guest, who gets the same seat back, also after the app was closed, and a host that was closed finds all guests again
-- [ ] S26-06 [auto] When a guest leaves, the others stay together in new seats, and the host can go on without a missing one
-- [ ] S26-07 [auto] Only games for as many players can start, and results are kept between two only
-- [ ] S26-08 [auto] Everyone sees what a guest suggests and who it was, until it is taken back or a match starts
-- [ ] S26-09 [auto] UI test: whole matches of Liar’s Dice for 3 as the host and for 4 as a guest
+- [x] S26-01 [auto] Liar’s Dice: bids go round the table past those without dice, and the last bidder or the caller loses a die
+- [x] S26-02 [auto] 2,000 random matches of 3 and 4 end with one winner, no view tells the dice of others, and damaged data is refused
+- [x] S26-03 [auto] Up to four join with the same code and learn names and seats. Another one, or one who comes during a match, is told that there is no seat
+- [x] S26-04 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [x] S26-05 [auto] Everyone waits for a missing guest, who gets the same seat back, also after the app was closed, and a host that was closed finds all guests again
+- [x] S26-06 [auto] When a guest leaves, the others stay together in new seats, and the host can go on without a missing one
+- [x] S26-07 [auto] Only games for as many players can start, and results are kept between two only
+- [x] S26-08 [auto] Everyone sees what a guest suggests and who it was, until it is taken back or a match starts
+- [x] S26-09 [auto] UI test: whole matches of Liar’s Dice for 3 as the host and for 4 as a guest
 - [ ] S26-10 [device] Three devices finish a match of Liar’s Dice offline, one of them leaves and comes back, and an iPad with iPadOS 17 joins through the small window
 
 ## Stage 27: Scopa for three and four
@@ -700,11 +700,11 @@ The host picks the first player at random for the first match, and the other pla
 - Cards, coins and the primiera each give a point to the side with more than every other side. If two have the most, nobody gets it.
 - The side with 11 points after a round and more than any other wins, as with two.
 
-- [ ] S27-01 [auto] Three: turns, hands and the points of a round are right, also when two share the most, and a tie goes on
-- [ ] S27-02 [auto] Four: a pair shares cards, scopas and points, and wins together
-- [ ] S27-03 [auto] 2,000 random matches of 3 and 4 finish with every side winning some, no view tells other hands or the deck, and damaged saves are refused
-- [ ] S27-04 [auto] A match and a rematch of 3 and 4 finish over links that break
-- [ ] S27-05 [auto] UI test: a round of three as the host and of two pairs as a guest, with everyone’s result
+- [x] S27-01 [auto] Three: turns, hands and the points of a round are right, also when two share the most, and a tie goes on
+- [x] S27-02 [auto] Four: a pair shares cards, scopas and points, and wins together
+- [x] S27-03 [auto] 2,000 random matches of 3 and 4 finish with every side winning some, no view tells other hands or the deck, and damaged saves are refused
+- [x] S27-04 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [x] S27-05 [auto] UI test: a round of three as the host and of two pairs as a guest, with everyone’s result
 - [ ] S27-06 [device] Three play a match of Scopa on their own devices and accept how it looks
 
 ## Stage 28: Crazy Eights for three and four
@@ -714,10 +714,10 @@ The host picks the first player at random for the first match, and the other pla
 - The rules are those for two. Turns go round the table, and three or four players get five cards each instead of seven.
 - The first with no cards left wins. If nobody can play or draw any more, whoever has the fewest cards wins, or several together.
 
-- [ ] S28-01 [auto] Turns go round, the match ends with the right winners, also when everyone is stuck, and everything that is refused for two is refused for more
-- [ ] S28-02 [auto] 2,000 random matches of 3 and 4 finish with all 52 cards, nobody’s view tells other hands or the draw pile, and damaged saves are refused
-- [ ] S28-03 [auto] A match and a rematch of 3 and 4 finish over links that break
-- [ ] S28-04 [auto] UI test: whole matches of three as the host and of four as a guest
+- [x] S28-01 [auto] Turns go round, the match ends with the right winners, also when everyone is stuck, and everything that is refused for two is refused for more
+- [x] S28-02 [auto] 2,000 random matches of 3 and 4 finish with all 52 cards, nobody’s view tells other hands or the draw pile, and damaged saves are refused
+- [x] S28-03 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [x] S28-04 [auto] UI test: whole matches of three as the host and of four as a guest
 - [ ] S28-05 [device] Three play a match on their own devices and accept how it looks
 
 ## Stage 29: Blackjack for three and four
@@ -728,10 +728,10 @@ The host picks the first player at random for the first match, and the other pla
 - The best hand wins the round. It gets a point, one more for a blackjack, and one more for each player who doubled. If the best hands are worth the same, nobody gets anything.
 - The first with seven points wins, as with two.
 
-- [ ] S29-01 [auto] The right player wins the right number of points, and only once everyone is done
-- [ ] S29-02 [auto] 2,000 random matches of 3 and 4 finish with one whole deck, nobody learns more than the first cards before the end of a round, and damaged saves are refused
-- [ ] S29-03 [auto] A match and a rematch of 3 and 4 finish over links that break
-- [ ] S29-04 [auto] UI test: a round of three as the host and of four as a guest, with everyone’s cards at the end
+- [x] S29-01 [auto] The right player wins the right number of points, and only once everyone is done
+- [x] S29-02 [auto] 2,000 random matches of 3 and 4 finish with one whole deck, nobody learns more than the first cards before the end of a round, and damaged saves are refused
+- [x] S29-03 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [x] S29-04 [auto] UI test: a round of three as the host and of four as a guest, with everyone’s cards at the end
 - [ ] S29-05 [device] Three play a match on their own devices and accept how it looks
 
 ## Stage 30: Dominoes for three and four
@@ -744,11 +744,11 @@ The host picks the first player at random for the first match, and the other pla
 - If nobody can go on, the side with the fewest pips wins, and gets the difference to each other side. If two sides have the fewest, nobody gets points.
 - The first side with 100 points wins. With two it is 50, as before.
 
-- [ ] S30-01 [auto] Three: turns, drawing, passing and the points of a round are right
-- [ ] S30-02 [auto] Four: no pile, and a pair wins rounds and the match together
-- [ ] S30-03 [auto] 2,000 random matches of 3 and 4 finish with all 28 dominoes, no view tells other hands or the pile, and damaged saves are refused
-- [ ] S30-04 [auto] A match and a rematch of 3 and 4 finish over links that break
-- [ ] S30-05 [auto] UI test: a round of three as the host and of two pairs as a guest
+- [x] S30-01 [auto] Three: turns, drawing, passing and the points of a round are right
+- [x] S30-02 [auto] Four: no pile, and a pair wins rounds and the match together
+- [x] S30-03 [auto] 2,000 random matches of 3 and 4 finish with all 28 dominoes, no view tells other hands or the pile, and damaged saves are refused
+- [x] S30-04 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [x] S30-05 [auto] UI test: a round of three as the host and of two pairs as a guest
 - [ ] S30-06 [device] Four play a match on their own devices and accept how it looks
 
 ## Stage 31: Poker for three and four
@@ -761,12 +761,12 @@ The host picks the first player at random for the first match, and the other pla
 - Whoever has no chips left is out and watches. The last one with chips wins.
 - At the end of a hand everyone’s cards turn over, as with two.
 
-- [ ] S31-01 [auto] Three and four: blinds, the button and the turns are right, and whoever has folded is skipped
-- [ ] S31-02 [auto] Side pots, split pots, odd chips and short all-ins are right
-- [ ] S31-03 [auto] Whoever has no chips gets no cards, the button skips them, and the last one with chips wins
-- [ ] S31-04 [auto] 2,000 random matches of 3 and 4 finish with all chips, every pot matches a count chip by chip, no view tells other hands or the deck, and damaged saves are refused
-- [ ] S31-05 [auto] A match and a rematch of 3 and 4 finish over links that break
-- [ ] S31-06 [auto] UI test: a showdown of three as the host and a fold of four as a guest
+- [x] S31-01 [auto] Three and four: blinds, the button and the turns are right, and whoever has folded is skipped
+- [x] S31-02 [auto] Side pots, split pots, odd chips and short all-ins are right
+- [x] S31-03 [auto] Whoever has no chips gets no cards, the button skips them, and the last one with chips wins
+- [x] S31-04 [auto] 2,000 random matches of 3 and 4 finish with all chips, every pot matches a count chip by chip, no view tells other hands or the deck, and damaged saves are refused
+- [x] S31-05 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [x] S31-06 [auto] UI test: a showdown of three as the host and a fold of four as a guest
 - [ ] S31-07 [device] Three play a match on their own devices and accept how it looks
 
 ## Stage 32: Wavelength for three and four
@@ -777,10 +777,10 @@ The host picks the first player at random for the first match, and the other pla
 - The guide goes round the table. Four play 8 rounds and three play 9, so that everyone is the guide as often.
 - All win together with 18 points, or 20 after 9 rounds.
 
-- [ ] S32-01 [auto] Only the guide sees the target and picks a scale, only the next player guesses, and the guide goes round the table
-- [ ] S32-02 [auto] 2,000 random matches of 3 and 4 end after the right number of rounds with the right result, and damaged saves are refused
-- [ ] S32-03 [auto] A match and a rematch of 3 and 4 finish over links that break
-- [ ] S32-04 [auto] UI test: a player of three is the guide, sets the needle and watches, and sees the target only when they should
+- [x] S32-01 [auto] Only the guide sees the target and picks a scale, only the next player guesses, and the guide goes round the table
+- [x] S32-02 [auto] 2,000 random matches of 3 and 4 end after the right number of rounds with the right result, and damaged saves are refused
+- [x] S32-03 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [x] S32-04 [auto] UI test: a player of three is the guide, sets the needle and watches, and sees the target only when they should
 - [ ] S32-05 [device] Three play a match on their own devices and enjoy talking about the clues
 
 ## Stage 33: Dots and Boxes for three and four
@@ -791,10 +791,26 @@ The host picks the first player at random for the first match, and the other pla
 - Three or four play on a larger board: 7 by 7 dots, so 36 boxes and 84 lines. With two it stays as it is.
 - Whoever has the most boxes at the end wins. If several have the most, they win together.
 
-- [ ] S33-01 [auto] The larger board has 84 lines around 36 boxes, each a side of the right ones, and two still play on 25
-- [ ] S33-02 [auto] Turns go round the table, and a box gives another turn
-- [ ] S33-03 [auto] 2,000 random games of 3 and 4 end with every box taken and the right winners, and damaged saves are refused
-- [ ] S33-04 [auto] A match and a rematch of 3 and 4 finish over links that break
-- [ ] S33-05 [auto] All four colours have enough contrast in light and dark, also next to the last line
-- [ ] S33-06 [auto] UI test: whole games of three as the host and of four as a guest
+- [x] S33-01 [auto] The larger board has 84 lines around 36 boxes, each a side of the right ones, and two still play on 25
+- [x] S33-02 [auto] Turns go round the table, and a box gives another turn
+- [x] S33-03 [auto] 2,000 random games of 3 and 4 end with every box taken and the right winners, and damaged saves are refused
+- [x] S33-04 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [x] S33-05 [auto] All four colours have enough contrast in light and dark, also next to the last line
+- [x] S33-06 [auto] UI test: whole games of three as the host and of four as a guest
 - [ ] S33-07 [device] Three play a match on their own devices and hit the lines they want
+
+## Stage 34: Pool, two against two
+
+**Goal:** 8-ball at the table of Stage 26, for four in pairs. Requested by the owner.
+
+- Partners sit opposite, as in Scopa. They share the solids or the stripes, and win or lose with the 8 together.
+- Turns go round the table, so the pairs take turns and so do the players of a pair. Whoever pockets an own ball goes on alone.
+- After a foul, the next player puts the cue ball anywhere. All other rules are those for two.
+- There is no game for three.
+
+- [x] S34-01 [auto] Turns go round the table, a pair shares its group, and the 8 wins or loses for both
+- [x] S34-02 [auto] 300 random matches of four finish, always in a possible position, and damaged saves are refused
+- [x] S34-03 [auto] A match and a rematch between two pairs finish over links that break
+- [x] S34-04 [auto] UI test: four shots go round the table, and Pool is there for four but not for three
+- [ ] S34-05 [device] Four finish a match on their own devices
+- [x] S34-06 [auto] UI test: every game for four fits with four players, also on the smallest iPhone and iPad

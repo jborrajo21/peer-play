@@ -21,7 +21,7 @@ cd "$(dirname "$0")/.." || exit 1
 
 APP=PeerPlay
 SERVICE=_duogames._tcp
-STEP_TIMEOUT=1200 # seconds, so a deadlocked test cannot hang a loop
+STEP_TIMEOUT=2700 # seconds, so a deadlocked test cannot hang a loop
 OUT=.build/validate
 SPEC=SPEC.md
 
@@ -207,8 +207,9 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
     ONLY=(-only-testing:"${APP}Tests" -only-testing:"${APP}UITests/MenuUITests"
       -only-testing:"${APP}UITests/SoloUITests/test_S15_07_everyGameStarts")
     for test in layout lightAndDark largestText; do
-      name=$(grep -oE "func test_[A-Za-z0-9_]*_$test\(" "${APP}UITests/DesignUITests.swift" | sed -E 's/func (.*)\(/\1/')
-      ONLY+=(-only-testing:"${APP}UITests/DesignUITests/$name")
+      for name in $(grep -oE "func test_[A-Za-z0-9_]*_$test\(" "${APP}UITests/DesignUITests.swift" | sed -E 's/func (.*)\(/\1/'); do
+        ONLY+=(-only-testing:"${APP}UITests/DesignUITests/$name")
+      done
     done
     for module in $(printf '%s' "$MODULES" | tr '|' ' '); do
       for file in "${APP}UITests/$module"*UITests.swift; do
@@ -292,11 +293,11 @@ if [ $FAST -eq 0 ] && [ -d "$APP.xcodeproj" ]; then
   }
   if [ "${STAGE:-0}" -ge 12 ] && [ $FAILED -eq 0 ]; then
     # One after the other: two simulators that start at once are too slow for UI tests.
-    test_layout iPhone-SE-3rd-generation DesignUITests/test_S12_01_S12_02_S12_04_layout
+    test_layout iPhone-SE-3rd-generation DesignUITests/test_S12_01_S12_02_S12_04_layout TablesUITests
     test_layout iPhone-17-Pro-Max DesignUITests/test_S12_01_S12_02_S12_04_layout
   fi
   if [ "${STAGE:-0}" -ge 25 ] && [ $FAILED -eq 0 ]; then
-    test_layout iPad-mini-A17-Pro IPadUITests PairingUITests ReactorUITests
+    test_layout iPad-mini-A17-Pro IPadUITests PairingUITests ReactorUITests TablesUITests
     test_layout iPad-Pro-13-inch-M5-12GB IPadUITests
   fi
 

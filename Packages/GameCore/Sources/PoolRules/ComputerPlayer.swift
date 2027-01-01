@@ -145,10 +145,10 @@ extension PoolRules: ComputerPlayable {
     func result(_ angle: Double) -> Double {
       var state = State(
         balls: view.balls, turn: view.turn, isBreak: false, placing: view.placing,
-        solids: view.solids)
+        solids: view.solids, players: view.players)
       state.balls[0] = place
       state.shoot(.init(angle: angle, power: shot.power, spin: shot.spin), from: state.balls)
-      if let winner = state.winner { return winner == view.turn ? 20 : -20 }
+      if let winner = state.winner { return winner == view.players.side(of: view.turn) ? 20 : -20 }
       if state.last?.foul != nil { return -3 }
       let own = state.last?.pocketed.count { view.targets.contains($0) } ?? 0
       guard state.turn == view.turn else { return -0.5 }

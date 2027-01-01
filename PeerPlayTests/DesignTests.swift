@@ -21,7 +21,7 @@ import Testing
     return (max(a, b) + 0.05) / (min(a, b) + 0.05)
   }
 
-  @Test("S12-06: colours have light and dark values with enough contrast in both")
+  @Test("S12-06, S33-05: colours have light and dark values with enough contrast in both")
   func contrast() {
     #expect(abs(contrast(0x000000, 0xFFFFFF) - 21) < 0.01)
     #expect(abs(contrast(0x777777, 0xFFFFFF) - 4.48) < 0.01)

@@ -15,7 +15,7 @@ final class DesignUITests: XCTestCase {
   }
 
   @MainActor
-  func test_S12_01_S12_02_S12_04_layout() {
+  func test_S12_01_S12_02_S12_04_layout() throws {
     for game in Self.games {
       let app = open(game)
       let window = app.windows.firstMatch.frame
@@ -29,10 +29,7 @@ final class DesignUITests: XCTestCase {
         XCTAssertLessThanOrEqual(area.maxY, window.maxY, "\(game) does not fit")
       }
       // No control outside the play area may lie on top of it.
-      let inside = Set(
-        playArea(app).descendants(matching: .button).allElementsBoundByIndex.map(\.frame.debugged))
-      for button in app.buttons.allElementsBoundByIndex
-      where !inside.contains(button.frame.debugged) {
+      for button in try controls([.button], in: app, except: "play-area") {
         let overlap = button.frame.intersection(area)
         XCTAssertTrue(
           overlap.isNull || overlap.height < 1 || overlap.width < 1,
@@ -83,11 +80,23 @@ final class DesignUITests: XCTestCase {
     XCTAssertGreaterThan(share.frame.midX, app.windows.firstMatch.frame.midX)
   }
 
+  // In two parts, because each game is opened twice: an app that runs does not follow the test's
+  // change of appearance.
   @MainActor
-  func test_S12_08_lightAndDark() {
+  func test_S12_08_firstHalf_lightAndDark() {
+    checkAppearance(of: everyGame.prefix(everyGame.count / 2))
+  }
+
+  @MainActor
+  func test_S12_08_secondHalf_lightAndDark() {
+    checkAppearance(of: everyGame.dropFirst(everyGame.count / 2))
+  }
+
+  @MainActor
+  private func checkAppearance(of games: ArraySlice<String>) {
     for (appearance, name) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
       XCUIDevice.shared.appearance = appearance
-      for game in Self.games {
+      for game in Self.games where games.contains(game) {
         let app = open(game)
         let screenshot = XCUIScreen.main.screenshot()
         keep(screenshot, named: "Look \(game) \(name)")
@@ -129,8 +138,4 @@ final class DesignUITests: XCTestCase {
       app.terminate()
     }
   }
-}
-
-extension CGRect {
-  fileprivate var debugged: String { debugDescription }
 }

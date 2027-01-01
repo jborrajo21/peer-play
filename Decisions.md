@@ -389,3 +389,10 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | How large is the board? | 36 boxes for three or four | Everyone gets about as many as with two, and lines are still easy to hit on a small phone |
 | Teams of two with four players? | No, everyone for themselves | The boxes are few enough for that |
 | Two have the most boxes | They win together | 36 boxes can end level, and another game would take long |
+
+## Stage 34: Pool, two against two
+
+| Question | Decision | Why |
+|---|---|---|
+| Whose turn is it after a pair’s turn? | The next player at the table, who belongs to the other pair | Everyone plays, and nobody has to remember who shot last |
+| Three players | Pool is not offered | There are only two groups of balls |

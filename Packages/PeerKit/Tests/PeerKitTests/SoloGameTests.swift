@@ -158,7 +158,8 @@ import Testing
       })
     let match = try #require(hockey.session.match as? AirHockeyMatch)
     hockey.isPaused = true
-    try await Task.sleep(for: .milliseconds(200))
+    // What was sent before may take a while to arrive when many tests run.
+    try await Task.sleep(for: .seconds(1))
     let paddle = match.opponentPaddle
     try await Task.sleep(for: .milliseconds(200))
     #expect(match.opponentPaddle == paddle)

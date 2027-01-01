@@ -12,6 +12,8 @@ private final class Bench {
   var seeds: [UInt64]
   var time = 1_000.0
   var ahead = [Player.host: 0.0, .guest: 7_000]
+  /// How often a phone has looked at its clock.
+  private(set) var reads = 0
 
   init(seeds: [UInt64]) { self.seeds = seeds }
 
@@ -19,7 +21,10 @@ private final class Bench {
   func tools(for player: Player) -> ReactorMatch.Tools {
     .init(
       randomSeed: { self.seeds.isEmpty ? 0 : self.seeds.removeFirst() },
-      now: { self.time + self.ahead[player]! })
+      now: {
+        self.reads += 1
+        return self.time + self.ahead[player]!
+      })
   }
 }
 
@@ -258,11 +263,14 @@ private struct Pair {
       let index = 3
       /// The expert presses, and after `gap` seconds the operator does too.
       func press(_ gap: Double) async throws -> Bool {
-        pair.tick(1)  // Compares the clocks.
-        try await Task.sleep(for: .milliseconds(50))
+        // Messages take longer while other tests run, and the time may only move on after them.
+        let reads = pair.bench.reads
+        pair.tick(1)  // Compares the clocks: this phone, the other one, and this one again.
+        try #require(await eventually { pair.bench.reads >= reads + 3 })
+        let before = pair.operating.reactor
         pair.expert.pressExpertKey()
         pair.bench.time += gap
-        try await Task.sleep(for: .milliseconds(50))
+        try #require(await eventually { pair.operating.reactor != before })
         solve(index, of: pair.operating)
         return pair.operating.reactor!.solved.contains(index)
       }

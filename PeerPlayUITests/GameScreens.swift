@@ -51,13 +51,15 @@ extension XCTestCase {
     row.tap()
   }
 
-  /// Everything of these kinds on the screen. Asking each element for its frame takes far longer.
+  /// Everything of these kinds on the screen, except inside the element with that identifier.
+  /// Asking each element for its frame takes far longer.
   @MainActor
   func controls(
-    _ kinds: Set<XCUIElement.ElementType>, in app: XCUIApplication
+    _ kinds: Set<XCUIElement.ElementType>, in app: XCUIApplication, except hidden: String? = nil
   ) throws -> [(label: String, frame: CGRect)] {
     func find(_ element: any XCUIElementSnapshot) -> [(label: String, frame: CGRect)] {
-      (kinds.contains(element.elementType) ? [(element.label, element.frame)] : [])
+      if let hidden, element.identifier == hidden { return [] }
+      return (kinds.contains(element.elementType) ? [(element.label, element.frame)] : [])
         + element.children.flatMap(find)
     }
     let found = find(try app.snapshot()).filter { !$0.frame.isEmpty }
