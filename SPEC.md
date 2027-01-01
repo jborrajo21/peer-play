@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **29**
+Current stage: **30**
 
 ## 1. How this spec works
 
@@ -733,3 +733,20 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S29-03 [auto] A match and a rematch of 3 and 4 finish over links that break
 - [ ] S29-04 [auto] UI test: a round of three as the host and of four as a guest, with everyone’s cards at the end
 - [ ] S29-05 [device] Three play a match on their own devices and accept how it looks
+
+## Stage 30: Dominoes for three and four
+
+**Goal:** Dominoes at the table of Stage 26. Requested by the owner.
+
+- Everyone gets seven dominoes. Three play for themselves and draw from the seven that are left.
+- Four have all 28, so nobody draws: whoever is stuck passes. They play in pairs, with partners opposite as in Scopa.
+- Whoever has no dominoes left wins the round for their side, which gets the pips of all the others’ hands. The partner’s do not count.
+- If nobody can go on, the side with the fewest pips wins, and gets the difference to each other side. If two sides have the fewest, nobody gets points.
+- The first side with 100 points wins. With two it is 50, as before.
+
+- [ ] S30-01 [auto] Three: turns, drawing, passing and the points of a round are right
+- [ ] S30-02 [auto] Four: no pile, and a pair wins rounds and the match together
+- [ ] S30-03 [auto] 2,000 random matches of 3 and 4 finish with all 28 dominoes, no view tells other hands or the pile, and damaged saves are refused
+- [ ] S30-04 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [ ] S30-05 [auto] UI test: a round of three as the host and of two pairs as a guest
+- [ ] S30-06 [device] Four play a match on their own devices and accept how it looks

@@ -1,9 +1,16 @@
 import GameCore
 
-/// The draw game for two: match the ends of the row, and draw while nothing fits.
+/// The draw game: match the ends of the row, and draw while nothing fits. Two or three play for
+/// themselves. Four play in pairs and have all dominoes, and the points of a pair are kept under
+/// the one who came first.
 public enum DominoesRules: GameRules {
-  /// Whoever has this many points after a round wins.
+  /// With two, whoever has this many points after a round wins.
   public static let pointsToWin = 50
+  public static let tableSizes = [2, 3, 4]
+
+  /// A round is worth more when more dominoes are left.
+  public static func pointsToWin(for players: Int) -> Int { players == 2 ? pointsToWin : 100 }
+
   static let handSize = 7
 
   /// A domino. The lower number comes first.
@@ -92,11 +99,11 @@ public enum DominoesRules: GameRules {
     case draw
     /// Only possible if nothing fits and the pile is empty.
     case pass
-    /// Asks for the next round. It is dealt once both players have.
+    /// Asks for the next round. It is dealt once everyone has.
     case nextRound
   }
 
-  /// What a player did, which both can see.
+  /// What a player did, which everyone can see.
   public enum Action: Codable, Equatable, Sendable {
     case played(Tile, at: End)
     /// Drew this many in a row.
@@ -112,24 +119,39 @@ public enum DominoesRules: GameRules {
   public struct Result: Codable, Equatable, Sendable {
     /// What each player still had.
     public let hands: [Player: [Tile]]
-    /// Nil if both had the same number of pips left.
+    /// The side that won. Nil if the best had the same number of pips left.
     public let winner: Player?
     public let points: Int
 
     init(hands: [Player: [Tile]]) {
       self.hands = hands
-      let host = (hands[.host] ?? []).reduce(0) { $0 + $1.pips }
-      let guest = (hands[.guest] ?? []).reduce(0) { $0 + $1.pips }
-      // An empty hand wins even against one with only the double blank.
-      let isEmpty = Player.pair.filter { (hands[$0] ?? []).isEmpty }
-      winner = isEmpty.first ?? (host == guest ? nil : host < guest ? .host : .guest)
-      points = abs(host - guest)
+      let players = Player.table(of: hands.count)
+      var pips: [Player: Int] = [:]
+      for player in players {
+        pips[players.side(of: player), default: 0] += (hands[player] ?? []).reduce(0) {
+          $0 + $1.pips
+        }
+      }
+      // An empty hand wins even against one with only the double blank. What the partner still has
+      // does not count then.
+      if let isOut = players.first(where: { (hands[$0] ?? []).isEmpty }) {
+        let side = players.side(of: isOut)
+        winner = side
+        points = pips.filter { $0.key != side }.values.reduce(0, +)
+        return
+      }
+      let fewest = pips.values.min() ?? 0
+      let best = players.sides.filter { pips[$0] == fewest }
+      winner = best.count == 1 ? best[0] : nil
+      points = best.count == 1 ? pips.values.reduce(0) { $0 + $1 - fewest } : 0
     }
   }
 
   public struct State: Codable, Equatable, Sendable {
     /// Counts from 1. Zero before the first deal.
     var round = 0
+    /// In the order of their turns.
+    var players = Player.pair
     var scores: [Player: Int] = [.host: 0, .guest: 0]
     /// Face down, in random order. No seed is ever kept.
     var pile: [Tile] = []
@@ -148,7 +170,7 @@ public enum DominoesRules: GameRules {
     public let scores: [Player: Int]
     public let turn: Player
     public let myHand: [Tile]
-    public let opponentTileCount: Int
+    public let tileCounts: [Player: Int]
     public let pileCount: Int
     public let row: Row
     /// Everything that happened in this round.
@@ -156,7 +178,6 @@ public enum DominoesRules: GameRules {
     /// At the end of a round.
     public let result: Result?
     public let isReady: Bool
-    public let opponentIsReady: Bool
 
     /// Every way to play the dominoes in the hand.
     public var plays: [Move] {
@@ -165,8 +186,15 @@ public enum DominoesRules: GameRules {
   }
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {
+    initial(seed: seed, firstPlayer: firstPlayer, players: 2)
+  }
+
+  public static func initial(seed: UInt64, firstPlayer: Player, players count: Int) -> State {
+    let players = Player.table(of: count)
     // Each round needs its own seed, so even the first one waits for `advance`.
-    State(turn: firstPlayer, first: firstPlayer)
+    return State(
+      players: players, scores: Dictionary(uniqueKeysWithValues: players.sides.map { ($0, 0) }),
+      turn: firstPlayer, ready: Set(players), first: firstPlayer)
   }
 
   public static func apply(_ move: Move, by player: Player, to state: inout State) throws {
@@ -199,7 +227,7 @@ public enum DominoesRules: GameRules {
     case .pass:
       guard isStuck, state.pile.isEmpty else { throw MoveError.notAllowed }
       state.steps.append(Step(player: player, action: .passed))
-      state.turn = player.other
+      state.turn = state.players.next(after: player)
       state.finishIfBlocked()
     case .nextRound: break
     }
@@ -208,21 +236,25 @@ public enum DominoesRules: GameRules {
   public static func view(of state: State, for player: Player) -> PlayerView {
     PlayerView(
       round: state.round, scores: state.scores, turn: state.turn,
-      myHand: state.hands[player] ?? [], opponentTileCount: state.hands[player.other]?.count ?? 0,
+      myHand: state.hands[player] ?? [], tileCounts: state.hands.mapValues(\.count),
       pileCount: state.pile.count, row: state.row, steps: state.steps, result: state.result,
-      isReady: state.ready.contains(player), opponentIsReady: state.ready.contains(player.other))
+      isReady: state.ready.contains(player))
   }
 
   public static func outcome(of state: State) -> Outcome? {
-    // Only one player gets points in a round, so never both at once.
-    Player.pair.first { state.scores[$0, default: 0] >= pointsToWin }.map { .win($0) }
+    // Only one side gets points in a round, so never two at once.
+    let goal = pointsToWin(for: state.players.count)
+    guard let side = state.players.sides.first(where: { state.scores[$0, default: 0] >= goal })
+    else { return nil }
+    let winners = state.players.filter { state.players.side(of: $0) == side }
+    return winners.count == 1 ? .win(side) : .winners(winners)
   }
 
-  /// Deals once both players are ready.
+  /// Deals once everyone is ready.
   public static func advance(
     _ state: inout State, by elapsed: Duration, freshSeed: () -> UInt64
   ) -> Bool {
-    guard state.ready.count == 2, outcome(of: state) == nil else { return false }
+    guard state.ready.count == state.players.count, outcome(of: state) == nil else { return false }
     var generator = SplitMix64(seed: freshSeed())
     var tiles = Tile.all
     generator.shuffle(&tiles)
@@ -231,14 +263,19 @@ public enum DominoesRules: GameRules {
   }
 
   public static func isPossible(_ state: State) -> Bool {
-    let hands = Player.pair.map { state.hands[$0] ?? [] }
+    let players = state.players
+    guard tableSizes.contains(players.count), players == Player.table(of: players.count),
+      ([state.turn, state.first] + state.ready + state.steps.map(\.player) + state.hands.keys)
+        .allSatisfy(players.contains), Set(state.scores.keys) == Set(players.sides)
+    else { return false }
+    let hands = players.map { state.hands[$0] ?? [] }
     let tiles = state.pile + hands.flatMap { $0 } + state.row.tiles.map(\.tile)
     guard (0...1_000_000).contains(state.round),
-      Player.pair.allSatisfy({ (0...1_000).contains(state.scores[$0] ?? -1) }),
-      Player.pair.count(where: { state.scores[$0, default: 0] >= pointsToWin }) < 2
+      players.sides.allSatisfy({ (0...1_000).contains(state.scores[$0] ?? -1) }),
+      state.scores.values.count(where: { $0 >= pointsToWin(for: players.count) }) < 2
     else { return false }
     guard state.round > 0 else {
-      return tiles.isEmpty && state.result == nil && state.ready.count == 2
+      return tiles.isEmpty && state.result == nil && state.ready.count == players.count
     }
     guard tiles.count == 28, Set(tiles) == Set(Tile.all), state.row.isPossible,
       state.stepsArePossible
@@ -253,7 +290,7 @@ extension DominoesRules.State {
   /// Whether these steps lead from the deal to this row and this pile.
   fileprivate var stepsArePossible: Bool {
     var played = DominoesRules.Row()
-    var left = DominoesRules.Tile.all.count - 2 * DominoesRules.handSize
+    var left = DominoesRules.Tile.all.count - players.count * DominoesRules.handSize
     for step in steps {
       switch step.action {
       case .played(let tile, let end):
@@ -273,12 +310,12 @@ extension DominoesRules.State {
     round += 1
     pile = shuffled
     (row, steps, result, ready) = (.init(), [], nil, [])
-    for player in [first, first.other] {
+    for player in [first] + players.following(first) {
       hands[player] = pile.suffix(DominoesRules.handSize)
       pile.removeLast(DominoesRules.handSize)
     }
     turn = first
-    first = first.other
+    first = players.next(after: first)
   }
 
   fileprivate mutating func play(
@@ -287,7 +324,7 @@ extension DominoesRules.State {
     hands[player, default: []].removeAll { $0 == tile }
     row.add(tile, at: end)
     steps.append(.init(player: player, action: .played(tile, at: end)))
-    turn = player.other
+    turn = players.next(after: player)
     if hands[player]?.isEmpty == true { finish() } else { finishIfBlocked() }
   }
 

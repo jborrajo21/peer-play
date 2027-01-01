@@ -208,3 +208,138 @@ func damaged() throws {
     $0.hands[.host] = []
   }
 }
+
+// MARK: More than two
+
+/// Like `round`, for more players. The host plays next.
+private func table(_ hands: [[Tile]], pile: [Tile] = [], played: [Tile]) -> Rules.State {
+  var state = Rules.initial(seed: 0, firstPlayer: .host, players: hands.count)
+  state.deal(Tile.all)
+  state.hands = Dictionary(uniqueKeysWithValues: zip(state.players, hands))
+  state.pile = pile
+  for tile in played { state.row.add(tile, at: .right) }
+  return state
+}
+
+@Test("S30-01: three play for themselves and draw")
+func three() throws {
+  var dealt = Rules.initial(seed: 0, firstPlayer: .third, players: 3)
+  #expect(Rules.advance(&dealt, by: .zero) { 5 })
+  #expect(dealt.hands.values.allSatisfy { $0.count == 7 } && dealt.pile.count == 7)
+  #expect(dealt.turn == .third && dealt.first == .host && Rules.isPossible(dealt))
+
+  var state = table(
+    [[t(2, 3), t(0, 1)], [t(6, 6)], [t(3, 5)]], pile: [t(4, 4)], played: [t(1, 2)])
+  try Rules.apply(.play(t(2, 3), at: .right), by: .host, to: &state)
+  expectRefused(.play(t(3, 5), at: .right), by: .third, in: state)
+  expectRefused(.pass, by: .guest, in: state)
+  try Rules.apply(.draw, by: .guest, to: &state)
+  try Rules.apply(.pass, by: .guest, to: &state)
+  #expect(state.turn == .third && state.result == nil)
+  try Rules.apply(.play(t(3, 5), at: .right), by: .third, to: &state)
+  // 1 of the host, and 12 and 8 of the guest.
+  #expect(state.result?.winner == .third && state.result?.points == 21)
+  #expect(state.scores == [.host: 0, .guest: 0, .third: 21])
+  for player in [Player.guest, .third] {
+    try Rules.apply(.nextRound, by: player, to: &state)
+    #expect(!Rules.advance(&state, by: .zero) { 1 })
+  }
+
+  // Blocked: 5 pips against 7 and 12.
+  let hands = [[t(2, 6), t(1, 4)], [t(3, 4)], [t(5, 5), t(1, 1)]]
+  var blocked = table(hands, played: [t(0, 2)])
+  try Rules.apply(.play(t(2, 6), at: .right), by: .host, to: &blocked)
+  #expect(blocked.result?.winner == .host && blocked.result?.points == 2 + 7)
+  // The two with the fewest have as many.
+  #expect(
+    Rules.Result(hands: [.host: [t(1, 4)], .guest: [t(2, 3)], .third: [t(6, 6)]]).winner == nil)
+  var tied = table([[t(2, 6), t(1, 4)], [t(2, 3)], [t(5, 5), t(1, 1)]], played: [t(0, 2)])
+  let scores = tied.scores
+  try Rules.apply(.play(t(2, 6), at: .right), by: .host, to: &tied)
+  #expect(tied.result?.winner == nil && tied.result?.points == 0 && tied.scores == scores)
+
+  state.scores = [.host: 60, .guest: 0, .third: 99]
+  #expect(Rules.outcome(of: state) == nil)
+  state.scores[.third] = 100
+  #expect(Rules.outcome(of: state) == .win(.third))
+}
+
+@Test("S30-02: four play in pairs, with all dominoes in their hands")
+func pairs() throws {
+  var dealt = Rules.initial(seed: 0, firstPlayer: .host, players: 4)
+  #expect(Rules.advance(&dealt, by: .zero) { 5 })
+  #expect(dealt.hands.values.allSatisfy { $0.count == 7 } && dealt.pile.isEmpty)
+  #expect(Set(dealt.scores.keys) == [.host, .guest] && Rules.isPossible(dealt))
+
+  // The partner's heavy hand does not matter when somebody goes out.
+  var out = table([[t(2, 3)], [t(0, 1)], [t(6, 6), t(5, 6)], [t(1, 1)]], played: [t(1, 2)])
+  try Rules.apply(.play(t(2, 3), at: .right), by: .host, to: &out)
+  #expect(out.result?.winner == .host && out.result?.points == 3)
+  #expect(out.scores == [.host: 3, .guest: 0])
+
+  // Blocked: 4 + 9 against 3 + 8.
+  let hands = [[t(2, 6), t(1, 3)], [t(0, 3)], [t(4, 5)], [t(4, 4)]]
+  var blocked = table(hands, played: [t(6, 6)])
+  try Rules.apply(.play(t(2, 6), at: .right), by: .host, to: &blocked)
+  #expect(blocked.result?.winner == .guest && blocked.result?.points == 2)
+
+  out.scores = [.host: 100, .guest: 20]
+  #expect(Rules.outcome(of: out) == .winners([.host, .third]))
+  out.scores = [.host: 99, .guest: 120]
+  #expect(Rules.outcome(of: out) == .winners([.guest, .fourth]))
+}
+
+@Test("S30-03: random matches of 3 and 4 finish, and hands and the pile stay hidden")
+func randomTables() throws {
+  var wins: [Outcome] = []
+  for seed in 0..<2_000 {
+    var generator = SplitMix64(seed: UInt64(seed))
+    let players = Player.table(of: 3 + seed % 2)
+    var state = Rules.initial(
+      seed: 0, firstPlayer: players[generator.next(below: players.count)], players: players.count)
+    var moves = 0
+    while Rules.outcome(of: state) == nil {
+      _ = Rules.advance(&state, by: .zero) { generator.next() }
+      if seed < 400 { try #require(Rules.isPossible(state)) }
+      let player =
+        state.result == nil ? state.turn : players.first { !state.ready.contains($0) }!
+      let view = Rules.view(of: state, for: player)
+      if seed.isMultiple(of: 20), state.result == nil {
+        // Deal everything again that this player has not seen.
+        var changed = state
+        var hidden = state.pile + players.filter { $0 != player }.flatMap { state.hands[$0]! }
+        generator.shuffle(&hidden)
+        for other in players where other != player {
+          let count = state.hands[other]!.count
+          changed.hands[other] = Array(hidden.prefix(count))
+          hidden.removeFirst(count)
+        }
+        changed.pile = hidden
+        #expect(Rules.view(of: changed, for: player) == view)
+      }
+      try Rules.apply(anyMove(view, &generator), by: player, to: &state)
+      moves += 1
+      try #require(moves < 5_000)
+    }
+    #expect(Rules.isPossible(state))
+    wins.append(try #require(Rules.outcome(of: state)))
+  }
+  for outcome: Outcome in [
+    .win(.host), .win(.guest), .win(.third), .winners([.host, .third]),
+    .winners([.guest, .fourth]),
+  ] { #expect(wins.count { $0 == outcome } > 250, "\(outcome)") }
+
+  var state = Rules.initial(seed: 1, firstPlayer: .host, players: 3)
+  _ = Rules.advance(&state, by: .zero) { 1 }
+  #expect(Rules.isPossible(state))
+  let damages: [(inout Rules.State) -> Void] = [
+    { $0.turn = .fourth }, { $0.players = Player.pair }, { $0.players = Player.table(of: 4) },
+    { $0.scores[.fourth] = 0 }, { $0.scores[.third] = nil }, { $0.hands[.third] = nil },
+    { $0.first = .fourth }, { $0.ready = [.fourth] },
+  ]
+  for damage in damages {
+    var copy = state
+    damage(&copy)
+    #expect(!Rules.isPossible(copy))
+  }
+}

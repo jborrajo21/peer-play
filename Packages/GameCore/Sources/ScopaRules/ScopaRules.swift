@@ -81,7 +81,7 @@ public enum ScopaRules: GameRules {
       (turn, lastTaker, self.first) = (first, first, first)
       ready = Set(players)
       scores = [:]
-      for side in ScopaRules.sides(of: players) { scores[side] = 0 }
+      for side in players.sides { scores[side] = 0 }
     }
   }
 
@@ -109,15 +109,6 @@ public enum ScopaRules: GameRules {
           ? [.play(card, taking: [])] : options.map { .play(card, taking: $0) }
       }
     }
-  }
-
-  /// Who plays against each other: everyone, or two pairs.
-  public static func sides(of players: [Player]) -> [Player] {
-    players.count == 4 ? Player.pair : players
-  }
-
-  public static func side(of player: Player, among players: [Player]) -> Player {
-    players.count == 4 ? player.captain : player
   }
 
   /// The best card of each suit that a side has taken. A primiera needs all four.
@@ -181,7 +172,7 @@ public enum ScopaRules: GameRules {
 
   public static func outcome(of state: State) -> Outcome? {
     guard let side = winner(with: state.scores) else { return nil }
-    let winners = state.players.filter { Self.side(of: $0, among: state.players) == side }
+    let winners = state.players.filter { state.players.side(of: $0) == side }
     return winners.count == 1 ? .win(side) : .winners(winners)
   }
 
@@ -211,7 +202,7 @@ public enum ScopaRules: GameRules {
       ([state.turn, state.first, state.lastTaker] + state.ready + state.hands.keys)
         .allSatisfy(state.players.contains)
     else { return false }
-    let sides = sides(of: state.players)
+    let sides = state.players.sides
     let hands = state.players.map { state.hands[$0] ?? [] }
     let taken = sides.flatMap { state.taken[$0] ?? [] }
     let cards = state.deck + hands.flatMap { $0 } + state.table + taken
@@ -253,7 +244,7 @@ extension ScopaRules.State {
     table = deck.suffix(4)
     deck.removeLast(4)
     (hands, taken, scopas, ready) = ([:], [:], [:], [])
-    for side in ScopaRules.sides(of: players) { (taken[side], scopas[side]) = ([], 0) }
+    for side in players.sides { (taken[side], scopas[side]) = ([], 0) }
     (lastPlay, result) = (nil, nil)
     (turn, lastTaker) = (first, first)
     first = players.next(after: first)
@@ -268,7 +259,7 @@ extension ScopaRules.State {
   }
 
   fileprivate mutating func play(_ card: Card, taking: [Card], by player: Player) {
-    let side = ScopaRules.side(of: player, among: players)
+    let side = players.side(of: player)
     hands[player, default: []].removeAll { $0 == card }
     let handsAreEmpty = hands.values.allSatisfy(\.isEmpty)
     let isLast = handsAreEmpty && deck.isEmpty
@@ -289,10 +280,10 @@ extension ScopaRules.State {
   }
 
   private mutating func finish() {
-    taken[ScopaRules.side(of: lastTaker, among: players), default: []] += table
+    taken[players.side(of: lastTaker), default: []] += table
     table = []
     var counts: [Player: ScopaRules.Count] = [:]
-    for side in ScopaRules.sides(of: players) {
+    for side in players.sides {
       counts[side] = .init(taken[side] ?? [], scopas: scopas[side] ?? 0)
     }
     for (side, count) in counts {

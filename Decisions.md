@@ -357,3 +357,11 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Is there a bank? | No, the best of all hands wins | The same game as with two |
 | The best two hands are worth the same | Nobody gets points | The same rule as with two |
 | Somebody else doubled | The winner gets that point too | Doubling stays a risk for whoever does it |
+
+## Stage 30: Dominoes for three and four
+
+| Question | Decision | Why |
+|---|---|---|
+| Four players | Two pairs, without a pile | The usual way to play with four |
+| How many points win? | 100 for three or four, and 50 for two as before | A round is worth about twice as much |
+| Somebody goes out, and their partner has many pips left | They do not count | Otherwise going out could lose the round |

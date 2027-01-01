@@ -10,14 +10,6 @@ public enum Player: String, Codable, CaseIterable, Sendable {
     Array(allCases.prefix(max(0, count)))
   }
 
-  /// Two against two, partners sit opposite each other. This one stands for both.
-  public var captain: Player {
-    switch self {
-    case .host, .third: .host
-    case .guest, .fourth: .guest
-    }
-  }
-
   /// The other one in a game for two.
   public var other: Player { self == .host ? .guest : .host }
 }
@@ -32,6 +24,15 @@ extension [Player] {
   public func following(_ player: Player) -> [Player] {
     guard let index = firstIndex(of: player) else { return self }
     return Array(self[(index + 1)...] + self[..<index])
+  }
+
+  /// Who plays against each other in games that four play in pairs. Partners sit opposite, and the
+  /// one who came first stands for both.
+  public var sides: [Player] { count == 4 ? Player.pair : self }
+
+  public func side(of player: Player) -> Player {
+    guard count == 4 else { return player }
+    return player == .host || player == .third ? .host : .guest
   }
 }
 
