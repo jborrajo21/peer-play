@@ -62,7 +62,8 @@ final class PairingUITests: XCTestCase {
     row.tap()
     let field = app.textFields["code-field"]
     XCTAssertTrue(field.waitForExistence(timeout: 5))
-    let join = app.buttons["join"]
+    // Not "join", because that is also the name of the Return key on an iPad.
+    let join = app.buttons["join-button"]
     field.tap()
     field.typeText("12 a345")
     XCTAssertEqual(field.value as? String, "12345")

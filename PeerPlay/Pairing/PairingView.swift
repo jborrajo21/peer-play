@@ -126,7 +126,7 @@ struct PairingView: View {
         .accessibilityIdentifier("code-field")
       Button("Join") { join(host) }
         .disabled(PairingCode(typedCode) == nil)
-        .accessibilityIdentifier("join")
+        .accessibilityIdentifier("join-button")
       Button("Cancel", role: .cancel) { chosenHost = nil }
     } header: {
       Text(host.name)
