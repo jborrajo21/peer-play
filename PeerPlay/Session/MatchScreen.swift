@@ -198,7 +198,7 @@ struct MatchView: View {
       case let match as Match<CrazyEightsRules>:
         CrazyEightsView(match: match, seats: seats)
       case let match as Match<PokerRules>:
-        PokerView(match: match, opponent: session.opponentName)
+        PokerView(match: match, seats: seats)
       case let match as Match<BlackjackRules>:
         BlackjackView(match: match, seats: seats)
       case let match as Match<ScopaRules>:

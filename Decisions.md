@@ -365,3 +365,11 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Four players | Two pairs, without a pile | The usual way to play with four |
 | How many points win? | 100 for three or four, and 50 for two as before | A round is worth about twice as much |
 | Somebody goes out, and their partner has many pips left | They do not count | Otherwise going out could lose the round |
+
+## Stage 31: Poker for three and four
+
+| Question | Decision | Why |
+|---|---|---|
+| Are folded cards shown at the end? | Yes, everyone’s | The owner asked for it with two |
+| Somebody runs out of chips | They watch until the match ends | Buying in again would never end the match |
+| Who gets an odd chip? | Whoever comes first after the button | The usual rule |

@@ -5,7 +5,7 @@ import SwiftUI
 
 struct PokerView: View {
   let match: Match<PokerRules>
-  let opponent: String
+  let seats: Seats
   @Environment(\.page) private var page
 
   var body: some View {
@@ -16,7 +16,11 @@ struct PokerView: View {
             .font(.footnote)
             .foregroundStyle(.palette(.secondaryText))
             .accessibilityIdentifier("blinds")
-          seat(match.me.other, view)
+          if seats.isPair {
+            seat(match.me.other, view)
+          } else {
+            OthersGrid(seats: seats, turn: view.turn) { small($0, view) }
+          }
           table(view).playArea()
           seat(match.me, view)
           Text(status(view))
@@ -27,7 +31,7 @@ struct PokerView: View {
           if view.result != nil {
             if match.outcome == nil { nextHand(view) }
           } else if view.turn == match.me, !match.isMovePending {
-            BettingControls(view: view, me: match.me) { match.play($0) }
+            BettingControls(view: view) { match.play($0) }
               // Starts again at the lowest raise for each decision.
               .id([view.handNumber, view.board.count, view.toCall])
           }
@@ -48,40 +52,83 @@ struct PokerView: View {
 
   private func seat(_ player: Player, _ view: PokerRules.PlayerView) -> some View {
     let isMe = player == match.me
-    let shown = isMe ? view.myCards : view.result?.hands?[player]
-    let bet = view.bets[player] ?? 0
     return VStack(spacing: 8) {
       HStack {
-        Text(isMe ? "You" : opponent)
+        Text(isMe ? "You" : seats.name(player))
           .fontWeight(view.turn == player ? .bold : .regular)
-        if view.button == player {
-          // Like the button on a real table.
-          Text("D")
-            .font(.caption.bold())
-            .padding(6)
-            .background(Circle().fill(.palette(.surface)))
-            .overlay { Circle().strokeBorder(.palette(.secondaryText)) }
-            .accessibilityLabel("Dealer")
-        }
+        if view.button == player { dealerButton.padding(.vertical, -4) }
         Spacer()
         Text("\(view.stacks[player] ?? 0) chips")
           .monospacedDigit()
           .accessibilityIdentifier(isMe ? "my-chips" : "opponent-chips")
       }
-      HStack(spacing: 8) {
-        ForEach(0..<2, id: \.self) { index in
-          FlippingCardView(
-            card: shown.flatMap { $0.indices.contains(index) ? $0[index] : nil },
-            width: page.isLarge ? 50 * page.scale : 64,
-            delay: Double(index) * 0.15)
-        }
-      }
-      // New cards are dealt, and not turned over.
-      .id(view.handNumber)
-      Text(bet > 0 ? "Bet \(bet)" : " ")
+      hand(player, view, width: page.isLarge ? 50 * page.scale : 64)
+      Text(note(player, view) ?? " ")
         .font(.subheadline.monospacedDigit())
-        .accessibilityHidden(bet == 0)
+        .accessibilityHidden(note(player, view) == nil)
     }
+  }
+
+  /// One of several others.
+  private func small(_ player: Player, _ view: PokerRules.PlayerView) -> some View {
+    VStack(spacing: 6) {
+      Text("\(view.stacks[player] ?? 0) chips")
+        .font(.footnote.monospacedDigit())
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .accessibilityIdentifier("chips-\(player.rawValue)")
+      hand(player, view, width: 36 * page.scale)
+      HStack(spacing: 4) {
+        if view.button == player { dealerButton }
+        Text(note(player, view) ?? " ")
+          .font(.footnote.monospacedDigit())
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
+          .accessibilityHidden(note(player, view) == nil)
+      }
+      .frame(minHeight: 26)
+    }
+  }
+
+  /// Like the button on a real table.
+  private var dealerButton: some View {
+    Text("D")
+      .font(.caption.bold())
+      .padding(6)
+      .background(Circle().fill(.palette(.surface)))
+      .overlay { Circle().strokeBorder(.palette(.secondaryText)) }
+      .accessibilityLabel("Dealer")
+  }
+
+  private func hand(
+    _ player: Player, _ view: PokerRules.PlayerView, width: CGFloat
+  ) -> some View {
+    let shown = player == match.me ? view.myCards : view.result?.hands[player]
+    return HStack(spacing: width / 8) {
+      ForEach(0..<2, id: \.self) { index in
+        FlippingCardView(
+          card: shown.flatMap { $0.indices.contains(index) ? $0[index] : nil },
+          width: width, delay: Double(index) * 0.15)
+      }
+    }
+    .opacity(view.folded.contains(player) ? 0.4 : 1)
+    // Whoever has no chips left gets no cards.
+    .opacity(view.dealt.contains(player) ? 1 : 0)
+    .accessibilityHidden(!view.dealt.contains(player))
+    // New cards are dealt, and not turned over.
+    .id(view.handNumber)
+  }
+
+  /// What matters about a player right now. With two, the status says the rest.
+  private func note(_ player: Player, _ view: PokerRules.PlayerView) -> String? {
+    if !seats.isPair {
+      if !view.dealt.contains(player) { return "Out" }
+      if view.folded.contains(player) { return "Folded" }
+      if let won = view.result?.winnings[player] { return "Wins \(won)" }
+      if view.stacks[player] == 0, view.result == nil { return "All in" }
+    }
+    let bet = view.bets[player] ?? 0
+    return bet > 0 ? "Bet \(bet)" : nil
   }
 
   private func table(_ view: PokerRules.PlayerView) -> some View {
@@ -108,7 +155,7 @@ struct PokerView: View {
 
   @ViewBuilder private func nextHand(_ view: PokerRules.PlayerView) -> some View {
     if view.isReady {
-      ProgressView("Waiting for \(opponent)…")
+      ProgressView("Waiting for \(seats.waitingName)…")
     } else {
       Button("Next hand") { match.play(.nextHand) }
         .buttonStyle(.gameProminent)
@@ -121,33 +168,51 @@ struct PokerView: View {
 
   private func status(_ view: PokerRules.PlayerView) -> String {
     if let result = view.result {
-      guard let winner = result.winner else { return "Split pot of \(result.pot)" }
-      let name = winner == match.me ? "You win" : "\(opponent) wins"
-      guard let value = result.values?[winner] else {
-        let loser = winner == match.me ? "\(opponent) folded" : "You folded"
-        return "\(loser). \(name) \(result.pot)."
+      if seats.isPair, result.winner == nil { return "Split pot of \(result.pot)" }
+      let winners = ([match.me] + seats.others).compactMap { player in
+        result.winnings[player].map { won in
+          let name = player == match.me ? "You win" : "\(seats.name(player)) wins"
+          let value = result.values?[player].map { " with \($0.category.name)" } ?? ""
+          return "\(name) \(won)\(value)."
+        }
       }
-      return "\(name) \(result.pot) with \(value.category.name)."
+      let fold = result.values == nil ? lastMove(view).map { ["\($0)."] } ?? [] : []
+      return (fold + winners).joined(separator: " ")
     }
-    guard view.turn == match.me, !match.isMovePending else { return "\(opponent)’s turn" }
-    switch view.lastMove {
-    case .check: return "\(opponent) checked. Your turn"
-    case .call: return "\(opponent) called. Your turn"
-    case .raise(let total): return "\(opponent) bet \(total). Your turn"
-    default: return "Your turn"
+    if match.isMovePending {
+      return seats.isPair ? seats.turn(of: match.me.other) : " "
+    }
+    guard let turn = view.turn else { return " " }
+    // With two, the last move before the other player’s turn is always this player’s.
+    guard view.lastPlayer != match.me, let last = lastMove(view) else {
+      return seats.turn(of: turn)
+    }
+    return "\(last). \(seats.turn(of: turn))"
+  }
+
+  /// Like "Robin called".
+  private func lastMove(_ view: PokerRules.PlayerView) -> String? {
+    guard let player = view.lastPlayer, let move = view.lastMove else { return nil }
+    let name = player == match.me ? "You" : seats.name(player)
+    return switch move {
+    case .fold: "\(name) folded"
+    case .check: "\(name) checked"
+    case .call: "\(name) called"
+    case .raise(let total): "\(name) bet \(total)"
+    case .nextHand: nil
     }
   }
 }
 
 private struct BettingControls: View {
   let view: PokerRules.PlayerView
-  let me: Player
   let onMove: (PokerRules.Move) -> Void
   @State private var amount = 0.0
 
   var body: some View {
     VStack(spacing: 12) {
-      ViewThatFits {
+      // Not by height, or a page that is a little too high would get even higher.
+      ViewThatFits(in: .horizontal) {
         HStack { buttons }
         VStack { buttons }
       }
@@ -192,7 +257,7 @@ private struct BettingControls: View {
   private func title(_ limits: ClosedRange<Int>) -> String {
     let total = total(limits)
     if total == limits.upperBound { return "All in" }
-    let isFirstBet = (view.bets[me.other] ?? 0) == 0
+    let isFirstBet = view.bets.values.allSatisfy { $0 == 0 }
     return isFirstBet ? "Bet \(total)" : "Raise to \(total)"
   }
 }
