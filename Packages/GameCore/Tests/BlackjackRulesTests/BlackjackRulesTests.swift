@@ -247,3 +247,100 @@ func seeds() throws {
     #expect(!Rules.isPossible(copy))
   }
 }
+
+// MARK: More than two
+
+@Test(
+  "S29-01: the best of several hands wins the right number of points",
+  arguments: [
+    (["10h 9h", "10d 8d", "10s 7s"], "sss", Player.host, 1),
+    (["10h 8h", "10d 9d", "10s 9s"], "sss", nil, 0),
+    (["10h 8h", "10d 9d", "As Ks", "10c 9c"], "ssss", .third, 2),
+    // The fourth doubles and gets the ten that comes next.
+    (["10h 8h", "10d 9d", "6s 7s", "6c 5c"], "sssd", .fourth, 2),
+    (["6h 7h", "10d 9d", "9s 2s"], "dsd", .third, 3),
+    // All above 21.
+    (["10h 9h", "10d 8d", "9s 7s"], "ddd", nil, 0),
+  ] as [([String], String, Player?, Int)])
+func tables(hands: [String], moves: String, winner: Player?, points: Int) throws {
+  let players = Player.table(of: hands.count)
+  let dealt = hands.map(cards)
+  let first = dealt.map { $0[0] } + dealt.map { $0[1] } + cards("10s Kd Qc")
+  var state = Rules.initial(seed: 0, firstPlayer: .host, players: hands.count)
+  let order = first.filter { card in !dealt.joined().contains(card) }
+  let top = Array(first.prefix(2 * hands.count)) + order
+  state.deal(Card.deck.filter { !top.contains($0) } + top.reversed())
+  #expect(players.map { state.cards[$0]! } == dealt)
+  for (player, move) in zip(players, moves) {
+    #expect(state.result == nil)
+    try Rules.apply(move == "s" ? .stand : .double, by: player, to: &state)
+  }
+  let result = try #require(state.result)
+  #expect(result.winner == winner && result.points == points)
+  for player in players { #expect(state.scores[player] == (player == winner ? points : 0)) }
+  #expect(Rules.isPossible(state))
+  for player in players {
+    #expect(!Rules.advance(&state, by: .zero) { 1 })
+    try Rules.apply(.nextRound, by: player, to: &state)
+  }
+  #expect(Rules.advance(&state, by: .zero) { 1 } && state.first == .third)
+}
+
+@Test("S29-02: random matches of 3 and 4 finish, and only the first cards are known")
+func randomTables() throws {
+  var wins: [Player: Int] = [:]
+  for seed in 0..<2_000 {
+    var generator = SplitMix64(seed: UInt64(seed))
+    let players = Player.table(of: 3 + seed % 2)
+    var state = Rules.initial(
+      seed: 0, firstPlayer: players[generator.next(below: players.count)], players: players.count)
+    var steps = 0
+    while Rules.outcome(of: state) == nil {
+      steps += 1
+      try #require(steps < 10_000)
+      _ = Rules.advance(&state, by: .zero) { generator.next() }
+      #expect(Rules.isPossible(state))
+      let player = players[generator.next(below: players.count)]
+      let moves: [Rules.Move] = [.hit, .stand, .double, .nextRound]
+      let before = state
+      do {
+        try Rules.apply(moves[generator.next(below: 4)], by: player, to: &state)
+      } catch {
+        #expect(state == before)
+      }
+      guard state.result == nil, seed.isMultiple(of: 20) else { continue }
+      // Deal everything again that this player has not seen, in other numbers.
+      var changed = state
+      var hidden =
+        state.deck
+        + players.filter { $0 != player }.flatMap { state.cards[$0]!.dropFirst() }
+      generator.shuffle(&hidden)
+      for other in players where other != player {
+        let count = 1 + generator.next(below: 4)
+        changed.cards[other] = [state.cards[other]![0]] + hidden.prefix(count)
+        hidden.removeFirst(count)
+        changed.doubled.formSymmetricDifference([other])
+      }
+      changed.deck = hidden
+      #expect(Rules.view(of: changed, for: player) == Rules.view(of: state, for: player))
+    }
+    if case .win(let player) = Rules.outcome(of: state) { wins[player, default: 0] += 1 }
+  }
+  #expect(wins.values.reduce(0, +) == 2_000)
+  #expect(wins.count == 4 && wins.values.allSatisfy { $0 > 150 })
+
+  var state = Rules.initial(seed: 1, firstPlayer: .host, players: 3)
+  _ = Rules.advance(&state, by: .zero) { 1 }
+  #expect(Rules.isPossible(state))
+  let damages: [(inout Rules.State) -> Void] = [
+    { $0.first = .fourth }, { $0.scores[.fourth] = 0 }, { $0.scores[.third] = nil },
+    { $0.cards[.third] = nil }, { $0.done = [.fourth] }, { $0.doubled = [.fourth] },
+    { $0.cards[.fourth] = [$0.deck.removeLast(), $0.deck.removeLast()] },
+    { $0.scores[.host] = 7 }, { $0.done = [.host, .guest, .third] },
+  ]
+  for damage in damages {
+    var copy = state
+    damage(&copy)
+    #expect(!Rules.isPossible(copy))
+  }
+}

@@ -36,7 +36,7 @@ extension BlackjackRules: ComputerPlayable {
     let opponent: [Double]
 
     init(_ view: PlayerView) {
-      let known = Set(view.myCards + [view.opponentFirstCard].compactMap { $0 })
+      let known = Set(view.myCards + view.firstCards.values)
       let unknown = Card.deck.filter { !known.contains($0) }
       let chances = (1...10).map { points in
         (
@@ -56,7 +56,7 @@ extension BlackjackRules: ComputerPlayable {
           play(low + points, hasAce || points == 1, count + 1, chance * next)
         }
       }
-      if let card = view.opponentFirstCard {
+      if let card = view.firstCards.values.first {
         play(card.lowPoints, card.rank == .ace, 1, 1)
       } else {
         play(0, false, 0, 1)

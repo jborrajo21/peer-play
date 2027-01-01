@@ -51,4 +51,35 @@ final class BlackjackUITests: XCTestCase {
     XCTAssertTrue(hasSeenResult)
     keepScreenshot("Blackjack end")
   }
+
+  @MainActor
+  func test_S29_04_roundsOfThreeAndFour() {
+    for (arguments, others) in [
+      (["-players", "3"], ["guest", "third"]),
+      (["-players", "4", "-playAsGuest", "blackjack"], ["third", "fourth", "host"]),
+    ] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-loopback", "-seed", "42"] + arguments
+      app.launch()
+      if arguments.count == 2 { choose("blackjack", in: app) }
+      let hiddenCards = app.descendants(matching: .any).matching(
+        NSPredicate(format: "label == 'Face-down card'"))
+      let stand = app.buttons["Stand"]
+      XCTAssertTrue(stand.waitForExistence(timeout: 20))
+      XCTAssertEqual(hiddenCards.count, others.count)
+      for other in others { XCTAssertTrue(app.staticTexts["total-\(other)"].exists, other) }
+      keepScreenshot("Blackjack of \(others.count + 1)")
+      stand.tap()
+      XCTAssertTrue(app.buttons["next-round"].waitForExistence(timeout: 10))
+      expectation(for: NSPredicate(format: "count == 0"), evaluatedWith: hiddenCards)
+      waitForExpectations(timeout: 5)
+      for other in others {
+        let total = app.staticTexts["total-\(other)"].label
+        XCTAssertTrue(total == "Blackjack" || Int(total) != nil, total)
+      }
+      keepScreenshot("Blackjack result of \(others.count + 1)")
+      app.buttons["next-round"].tap()
+      XCTAssertTrue(stand.waitForExistence(timeout: 10))
+    }
+  }
 }
