@@ -171,23 +171,23 @@ public enum ScopaRules: GameRules {
   }
 
   public static func isPossible(_ state: State) -> Bool {
-    let hands = Player.allCases.map { state.hands[$0] ?? [] }
-    let taken = Player.allCases.flatMap { state.taken[$0] ?? [] }
+    let hands = Player.pair.map { state.hands[$0] ?? [] }
+    let taken = Player.pair.flatMap { state.taken[$0] ?? [] }
     let cards = state.deck + hands.flatMap { $0 } + state.table + taken
     guard (0...1_000_000).contains(state.round),
-      Player.allCases.allSatisfy({ (0...1_000_000).contains(state.scores[$0] ?? -1) })
+      Player.pair.allSatisfy({ (0...1_000_000).contains(state.scores[$0] ?? -1) })
     else { return false }
     guard state.round > 0 else {
       return cards.isEmpty && state.result == nil && state.ready.count == 2
     }
     guard cards.count == 40, Set(cards) == Set(Card.italianDeck),
-      Player.allCases.allSatisfy({ (0...mostScopas).contains(state.scopas[$0] ?? -1) })
+      Player.pair.allSatisfy({ (0...mostScopas).contains(state.scopas[$0] ?? -1) })
     else { return false }
     if let result = state.result {
       return taken.count == 40
         && result
           == Dictionary(
-            uniqueKeysWithValues: Player.allCases.map {
+            uniqueKeysWithValues: Player.pair.map {
               ($0, Count(state.taken[$0] ?? [], scopas: state.scopas[$0] ?? 0))
             })
     }

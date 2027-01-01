@@ -131,7 +131,7 @@ public enum PokerRules: GameRules {
 
   public static func outcome(of state: State) -> Outcome? {
     guard state.result != nil else { return nil }
-    return Player.allCases.first { state.stacks[$0] == 0 }.map { .win($0.other) }
+    return Player.pair.first { state.stacks[$0] == 0 }.map { .win($0.other) }
   }
 
   /// Deals once both players are ready.
@@ -153,7 +153,7 @@ public enum PokerRules: GameRules {
       && (0...1_000_000).contains(state.handNumber)
       && (0...100_000_000).contains(state.minimumRaise)
       && (isDealt ? Set(cards).count == 52 && cards.count == 52 : cards.isEmpty)
-      && (!isDealt || Player.allCases.allSatisfy { state.cards[$0]?.count == 2 })
+      && (!isDealt || Player.pair.allSatisfy { state.cards[$0]?.count == 2 })
       && [0, 3, 4, 5].contains(state.board.count)
   }
 

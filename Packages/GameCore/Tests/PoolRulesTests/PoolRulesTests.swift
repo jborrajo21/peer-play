@@ -133,7 +133,7 @@ func refused() throws {
   }
   try Rules.apply(
     .shoot(.init(angle: -.pi / 2, power: 1), cueBall: Vector(0.45, 1.6)), by: .host, to: &state)
-  for player in Player.allCases {  // still rolling
+  for player in Player.pair {  // still rolling
     expectRefused(.shoot(shot, cueBall: nil), by: player, in: state)
   }
   #expect(!Rules.advance(&state, by: .milliseconds(100)) { 0 })

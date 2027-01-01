@@ -13,6 +13,7 @@ private func state(
   var state = Rules.initial(seed: 1, firstPlayer: turn)
   state.dice = [.host: host, .guest: guest]
   state.bid = bid
+  state.bidder = bid == nil ? nil : turn.other
   return state
 }
 
@@ -108,7 +109,7 @@ func elimination() throws {
     var total = 10
     while Rules.outcome(of: state) == nil {
       if state.reveal != nil {
-        for player in Player.allCases { try Rules.apply(.nextRound, by: player, to: &state) }
+        for player in Player.pair { try Rules.apply(.nextRound, by: player, to: &state) }
         #expect(state.totalDice == total - 1)
         total = state.totalDice
       } else if let bid = state.bid, bid.count == total || generator.next(below: 3) == 0 {
@@ -134,7 +135,7 @@ func leaks() throws {
     var state = Rules.initial(seed: generator.next(), firstPlayer: .host)
     for _ in 0..<generator.next(below: 25) where Rules.outcome(of: state) == nil {
       if state.reveal != nil {
-        for player in Player.allCases { try Rules.apply(.nextRound, by: player, to: &state) }
+        for player in Player.pair { try Rules.apply(.nextRound, by: player, to: &state) }
       } else if let bid = state.bid, bid.count == state.totalDice || generator.next(below: 4) == 0 {
         try Rules.apply(.callLiar, by: state.turn, to: &state)
       } else {
@@ -178,7 +179,7 @@ func leaks() throws {
     return try JSONSerialization.data(withJSONObject: fields)
   }
   for count in [-1, 6, Int.max] {
-    let data = try damaged(view, "opponentDiceCount", count)
+    let data = try damaged(view, "diceCounts", ["host", count, "guest", 5])
     #expect(throws: DecodingError.self) {
       try JSONDecoder().decode(Rules.PlayerView.self, from: data)
     }
@@ -189,7 +190,7 @@ func leaks() throws {
       try JSONDecoder().decode(Rules.PlayerView.self, from: data)
     }
   }
-  for (key, value) in [("count", 0), ("count", 11), ("count", .max), ("face", 0), ("face", 7)] {
+  for (key, value) in [("count", 0), ("count", 21), ("count", .max), ("face", 0), ("face", 7)] {
     let data = try damaged(Bid(count: 1, face: 1), key, value)
     #expect(throws: DecodingError.self) { try JSONDecoder().decode(Bid.self, from: data) }
   }
@@ -198,4 +199,86 @@ func leaks() throws {
   var empty = LiarsDiceRulesTests.state(host: [], guest: [3, 3], bid: Bid(count: 2, face: 3))
   try Rules.apply(.callLiar, by: .host, to: &empty)
   #expect(Rules.outcome(of: empty) == .win(.guest))
+}
+
+// MARK: More than two
+
+@Test("S26-01: bids go round the table, and the last bidder or the caller loses a die")
+func roundTheTable() throws {
+  var state = Rules.initial(seed: 3, firstPlayer: .third, players: 4)
+  #expect(state.totalDice == 20)
+  state.dice = [.host: [2, 2], .guest: [], .third: [3], .fourth: [3, 4, 5]]
+  try Rules.apply(.bid(Bid(count: 1, face: 3)), by: .third, to: &state)
+  try Rules.apply(.bid(Bid(count: 2, face: 3)), by: .fourth, to: &state)
+  try Rules.apply(.bid(Bid(count: 3, face: 3)), by: .host, to: &state)
+  // The guest is out.
+  #expect(state.turn == .third)
+  expectRefused(.bid(Bid(count: 4, face: 3)), by: .guest, in: state)
+
+  var missed = state
+  try Rules.apply(.callLiar, by: .third, to: &missed)
+  #expect(missed.reveal?.bidder == .host && missed.reveal?.loser == .host)
+  expectRefused(.nextRound, by: .guest, in: missed)
+  for player in [Player.host, .third, .fourth] {
+    #expect(missed.reveal != nil)
+    try Rules.apply(.nextRound, by: player, to: &missed)
+  }
+  #expect(missed.turn == .host && missed.dice[.host]?.count == 1)
+
+  // Whoever loses the last die is out, and the next player begins.
+  state.bid = Bid(count: 2, face: 3)
+  try Rules.apply(.callLiar, by: .third, to: &state)
+  #expect(state.reveal?.loser == .third && Rules.outcome(of: state) == nil)
+  expectRefused(.nextRound, by: .third, in: state)
+  for player in [Player.host, .fourth] { try Rules.apply(.nextRound, by: player, to: &state) }
+  #expect(state.turn == .fourth && state.dice[.third]?.isEmpty == true)
+}
+
+@Test("S26-02: random matches of 3 and 4 end with one winner, and no view tells other dice")
+func randomTables() throws {
+  var generator = SplitMix64(seed: 26)
+  for game in 0..<2_000 {
+    let count = 3 + game % 2
+    let players = Player.table(of: count)
+    var state = Rules.initial(
+      seed: generator.next(), firstPlayer: generator.pick(players) ?? .host, players: count)
+    var steps = 0
+    while Rules.outcome(of: state) == nil, steps < 5_000 {
+      steps += 1
+      if let reveal = state.reveal {
+        let counts = state.countsAfter(reveal)
+        for player in players where (counts[player] ?? 0) > 0 {
+          try Rules.apply(.nextRound, by: player, to: &state)
+        }
+        continue
+      }
+      let player = state.turn
+      #expect(state.dice[player]?.isEmpty == false)
+      let view = Rules.view(of: state, for: player)
+      var changed = state
+      for other in players where other != player {
+        changed.dice[other] = changed.dice[other]?.map { 7 - $0 }
+      }
+      #expect(Rules.view(of: changed, for: player) == view)
+      let bids = (1...view.totalDice).flatMap { count in (1...6).map { Bid(count: count, face: $0) }
+      }
+      .filter { Rules.isLegal($0, after: view.bid, totalDice: view.totalDice) }
+      let isCall = view.bid != nil && (bids.isEmpty || generator.chance(0.4))
+      try Rules.apply(
+        isCall ? .callLiar : .bid(bids[generator.next(below: min(6, bids.count))]),
+        by: player, to: &state)
+    }
+    guard case .win(let winner) = Rules.outcome(of: state) else {
+      Issue.record("game \(game) did not end")
+      return
+    }
+    let counts = state.countsAfter(try #require(state.reveal))
+    #expect(counts.allSatisfy { ($0.value > 0) == ($0.key == winner) })
+    #expect(try JSONDecoder().decode(Rules.State.self, from: JSONEncoder().encode(state)) == state)
+  }
+  // A hand for a seat that nobody has.
+  var state = Rules.initial(seed: 1, firstPlayer: .host)
+  state.dice[.fourth] = [1]
+  let data = try JSONEncoder().encode(state)
+  #expect(throws: DecodingError.self) { try JSONDecoder().decode(Rules.State.self, from: data) }
 }

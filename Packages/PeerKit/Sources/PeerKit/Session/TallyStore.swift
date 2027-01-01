@@ -46,7 +46,7 @@ public struct TallyStore {
     case .win(let winner):
       if winner == player { tally.wins += 1 } else { tally.losses += 1 }
     case .draw: tally.draws += 1
-    case .teamWin, .teamLoss: return
+    case .teamWin, .teamLoss, .winners: return
     }
     contents.tallies[opponent.uuidString, default: [:]][game.rawValue] = tally
     contents.counted = (contents.counted + [match]).suffix(Self.remembered)

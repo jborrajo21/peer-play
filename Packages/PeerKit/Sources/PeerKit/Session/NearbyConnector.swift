@@ -1,23 +1,52 @@
 import Foundation
 
-/// Finds the other phone of an existing session again.
-public enum NearbyConnector {
-  public static func host(
-    code: PairingCode, name: String, session: UUID
-  ) async throws -> any ByteTransport {
-    let host = try PeerHost(code: code, reach: .nearby(name: name, session: session))
-    host.start()
-    defer { host.stop() }
+/// Waits for guests, one after the other, under the same code. Stays visible to the next one
+/// while the last one is being welcomed.
+@MainActor
+public final class NearbyListener {
+  private let code: PairingCode
+  private let reach: PeerHost.Reach
+  private var host: PeerHost?
+
+  public convenience init(code: PairingCode, name: String, session: UUID) {
+    self.init(code: code, reach: .nearby(name: name, session: session))
+  }
+
+  init(code: PairingCode, reach: PeerHost.Reach) {
+    (self.code, self.reach) = (code, reach)
+  }
+
+  var port: UInt16? { host?.port?.rawValue }
+
+  /// The next guest who knows the code. Cancelling also stops listening.
+  public func next() async throws -> any ByteTransport {
+    let host = try host ?? PeerHost(code: code, reach: reach)
+    if self.host == nil {
+      self.host = host
+      host.start()
+    }
     for await event in host.events {
       switch event {
       case .ready: break
-      case .connected(let transport): return transport
-      case .failed(let error): throw error
+      case .connected(let transport):
+        if Task.isCancelled { transport.close() } else { return transport }
+      case .failed(let error):
+        stop()
+        throw error
       }
     }
+    stop()
     throw CancellationError()
   }
 
+  public func stop() {
+    host?.stop()
+    host = nil
+  }
+}
+
+/// Finds the host of an existing session again.
+public enum NearbyConnector {
   public static func join(session: UUID, code: PairingCode) async throws -> any ByteTransport {
     let browser = PeerBrowser()
     browser.start()

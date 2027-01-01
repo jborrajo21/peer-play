@@ -38,7 +38,7 @@ private func countPositions(_ state: Rules.State, depth: Int) -> Int {
   }
 }
 
-@Test("S4-01: move counts from the start are right", arguments: Player.allCases)
+@Test("S4-01: move counts from the start are right", arguments: Player.pair)
 func moveCounts(first: Player) {
   let start = Rules.initial(seed: 0, firstPlayer: first)
   #expect((1...5).map { countPositions(start, depth: $0) } == [7, 49, 302, 1_469, 7_361])

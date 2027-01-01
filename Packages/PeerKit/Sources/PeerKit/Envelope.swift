@@ -2,10 +2,10 @@ import Foundation
 
 public struct Envelope: Codable, Equatable, Sendable {
   public enum Kind: String, Codable, CaseIterable, Sendable {
-    case hello, start, move, snapshot, event, ping, pong, bye
+    case hello, roster, start, move, snapshot, event, ping, pong, bye
   }
 
-  public static let currentVersion = 2
+  public static let currentVersion = 3
 
   public var protocolVersion: Int
   public var sessionID: UUID

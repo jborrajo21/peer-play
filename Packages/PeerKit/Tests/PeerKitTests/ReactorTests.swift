@@ -91,7 +91,7 @@ private struct Pair {
 @MainActor @Suite struct ReactorTests {
   @Test("S11-05: solving everything wins, and three wrong answers lose, for both players")
   func winAndLose() async throws {
-    for first in Player.allCases {
+    for first in Player.pair {
       let pair = try await Pair(seeds: [1, 2, 3, 4], operator: first)
       pair.operating.start(.two)
       try await pair.untilRunning()
@@ -205,7 +205,7 @@ private struct Pair {
 
   @Test("S11-08: a disconnect pauses the timer and hides the modules")
   func disconnects() async throws {
-    for first in Player.allCases {
+    for first in Player.pair {
       var pair = try await Pair(operator: first)
       pair.operating.start(.one)
       try await pair.untilRunning()
@@ -251,7 +251,7 @@ private struct Pair {
 
   @Test("S11-07: 400 ms apart is accepted and 600 ms is not, on phones with different clocks")
   func keysTogether() async throws {
-    for first in Player.allCases {
+    for first in Player.pair {
       let pair = try await Pair(operator: first)
       pair.operating.start(.tutorial)
       try await pair.untilRunning()
@@ -282,7 +282,7 @@ private struct Pair {
 
   @Test("S11-08: a round that ends as the connection breaks ends for both players")
   func theResultIsNotLost() async throws {
-    for first in Player.allCases {
+    for first in Player.pair {
       let pair = try await Pair(seeds: [5, 6], operator: first)
       pair.operating.start(.one)
       try await pair.untilRunning()
@@ -299,7 +299,7 @@ private struct Pair {
 
   @Test("S11-08: a chosen level is on disk at once, on whichever phone chose it")
   func theStartIsSaved() async throws {
-    for first in Player.allCases {
+    for first in Player.pair {
       let pair = try await Pair(operator: first)
       pair.operating.start(.two)
       let phone = first == .host ? pair.host : pair.guest

@@ -145,7 +145,7 @@ public enum DotsAndBoxesRules: GameRules {
 
   /// The lines are in order, so they tell who has each box and whose turn it is.
   public static func isPossible(_ state: State) -> Bool {
-    Player.allCases.contains { first in
+    Player.pair.contains { first in
       var played = State(turn: first)
       return state.lines.allSatisfy {
         (try? apply(Move(line: $0), by: played.turn, to: &played)) != nil

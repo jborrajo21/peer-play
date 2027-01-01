@@ -126,7 +126,7 @@ func rallies() {
 
 @Test("S13-02: serves change after two points and from 10-10 after one; two ahead wins")
 func scoring() {
-  for first in Player.allCases {
+  for first in Player.pair {
     var score = PingPongScore(firstServer: first)
     var servers: [Player] = []
     for point in 0..<20 {

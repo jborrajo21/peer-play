@@ -204,7 +204,7 @@ public struct PingPongScore: Codable, Equatable, Sendable {
   }
 
   public var winner: Player? {
-    Player.allCases.first { of($0) >= Self.target && of($0) - of($0.other) >= 2 }
+    Player.pair.first { of($0) >= Self.target && of($0) - of($0.other) >= 2 }
   }
 
   /// Two serves each in turn, and one each from 10-10.

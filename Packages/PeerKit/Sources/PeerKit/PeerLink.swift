@@ -128,7 +128,7 @@ public actor PeerLink {
     case .ping: try send(.pong, payload: envelope.payload)
     case .pong: Int(String(decoding: envelope.payload, as: UTF8.self)).map { _ = pongs?.yield($0) }
     case .bye: finish(with: nil)
-    case .start, .move, .snapshot, .event: continuation.yield(.message(envelope))
+    case .roster, .start, .move, .snapshot, .event: continuation.yield(.message(envelope))
     }
   }
 

@@ -325,7 +325,7 @@ private struct TestRelay {
       store: SessionStore(folder: folder), tallies: TallyStore(folder: folder)
     ) { try await RelayConnector.connect(to: relay, code: code, role: role) }
     configuration.retryDelay = .milliseconds(10)
-    configuration.randomFirstPlayer = { .host }
+    configuration.randomFirstPlayer = { _ in .host }
     configuration.randomSeed = { 99 }
     if resume, case .loaded(let saved) = SessionStore(folder: folder).load() {
       return try Session(saved: saved, me: me, configuration: configuration)

@@ -94,7 +94,7 @@ public enum BlackjackRules: GameRules {
   }
 
   public static func outcome(of state: State) -> Outcome? {
-    Player.allCases.first { state.scores[$0, default: 0] >= pointsToWin }.map { .win($0) }
+    Player.pair.first { state.scores[$0, default: 0] >= pointsToWin }.map { .win($0) }
   }
 
   /// Deals once both players are ready.
@@ -110,13 +110,13 @@ public enum BlackjackRules: GameRules {
   public static func isPossible(_ state: State) -> Bool {
     let cards = state.deck + state.cards.values.flatMap { $0 }
     let isDealt = state.round > 0
-    let scores = Player.allCases.map { state.scores[$0] ?? -1 }
+    let scores = Player.pair.map { state.scores[$0] ?? -1 }
     return (0...1_000_000).contains(state.round)
       // A round is worth at most four points.
       && scores.allSatisfy((0..<pointsToWin + 4).contains)
       && scores.filter { $0 >= pointsToWin }.count < 2
       && (isDealt ? Set(cards).count == 52 && cards.count == 52 : cards.isEmpty)
-      && (!isDealt || Player.allCases.allSatisfy { (state.cards[$0]?.count ?? 0) >= 2 })
+      && (!isDealt || Player.pair.allSatisfy { (state.cards[$0]?.count ?? 0) >= 2 })
       && (state.result != nil) == (isDealt && state.done.count == 2)
       && (isDealt ? state.result != nil || state.ready.isEmpty : state.ready.count == 2)
   }

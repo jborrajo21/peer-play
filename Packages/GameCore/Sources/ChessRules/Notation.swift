@@ -45,7 +45,7 @@ public enum Notation {
       case .win(white): "1-0"
       case .win: "0-1"
       case .draw: "1/2-1/2"
-      case .teamWin, .teamLoss, nil: "*"
+      case .teamWin, .teamLoss, .winners, nil: "*"
       }
     func escaped(_ text: String) -> String {
       text.replacing("\\", with: "\\\\").replacing("\"", with: "\\\"")

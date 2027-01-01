@@ -100,7 +100,7 @@ func randomGames() throws {
       #expect(position.isLost == hasFour(state.grid, state.turn.other))
     }
     let outcome = try #require(Rules.outcome(of: state))
-    for player in Player.allCases {
+    for player in Player.pair {
       #expect(hasFour(state.grid, player) == (outcome == .win(player)))
     }
     if outcome == .draw { #expect(state.grid.isFull) }

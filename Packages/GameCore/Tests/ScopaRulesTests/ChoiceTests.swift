@@ -73,7 +73,7 @@ func randomTaps() throws {
     }
     _ = ScopaRules.advance(&state, by: .zero) { generator.next() }
     if state.result != nil {
-      for player in Player.allCases { try ScopaRules.apply(.nextRound, by: player, to: &state) }
+      for player in Player.pair { try ScopaRules.apply(.nextRound, by: player, to: &state) }
       continue
     }
     let view = ScopaRules.view(of: state, for: state.turn)

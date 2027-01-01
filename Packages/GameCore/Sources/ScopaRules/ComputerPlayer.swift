@@ -9,7 +9,7 @@ extension ScopaRules: ComputerPlayable {
     using generator: inout SplitMix64
   ) -> Move? {
     if view.result != nil {
-      let scores = Player.allCases.map { view.scores[$0] ?? 0 }
+      let scores = Player.pair.map { view.scores[$0] ?? 0 }
       let isOver = scores.max()! >= pointsToWin && scores[0] != scores[1]
       return view.isReady || isOver ? nil : .nextRound
     }
