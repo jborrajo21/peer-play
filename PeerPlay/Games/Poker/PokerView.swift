@@ -10,7 +10,8 @@ struct PokerView: View {
 
   var body: some View {
     if let view = match.view, view.handNumber > 0 {
-      GamePage(spacing: 14) {
+      // The buttons must fit below the others, also on a small iPhone.
+      GamePage(spacing: seats.isPair ? 14 : 7) {
         Group {
           Text("Hand \(view.handNumber) · Blinds \(view.smallBlind)/\(2 * view.smallBlind)")
             .font(.footnote)
@@ -62,7 +63,7 @@ struct PokerView: View {
           .monospacedDigit()
           .accessibilityIdentifier(isMe ? "my-chips" : "opponent-chips")
       }
-      hand(player, view, width: page.isLarge ? 50 * page.scale : 64)
+      hand(player, view, width: page.isLarge || !seats.isPair ? 50 * page.scale : 64)
       Text(note(player, view) ?? " ")
         .font(.subheadline.monospacedDigit())
         .accessibilityHidden(note(player, view) == nil)
@@ -77,7 +78,7 @@ struct PokerView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .accessibilityIdentifier("chips-\(player.rawValue)")
-      hand(player, view, width: 36 * page.scale)
+      hand(player, view, width: 32 * page.scale).fixedSize()
       HStack(spacing: 4) {
         if view.button == player { dealerButton }
         Text(note(player, view) ?? " ")
@@ -111,7 +112,7 @@ struct PokerView: View {
           width: width, delay: Double(index) * 0.15)
       }
     }
-    .opacity(view.folded.contains(player) ? 0.4 : 1)
+    .opacity(!seats.isPair && view.folded.contains(player) ? 0.4 : 1)
     // Whoever has no chips left gets no cards.
     .opacity(view.dealt.contains(player) ? 1 : 0)
     .accessibilityHidden(!view.dealt.contains(player))
@@ -131,6 +132,11 @@ struct PokerView: View {
     return bet > 0 ? "Bet \(bet)" : nil
   }
 
+  private var boardWidth: CGFloat? {
+    if !seats.isPair { return 240 * page.scale }
+    return page.isLarge ? 280 * page.scale : nil
+  }
+
   private func table(_ view: PokerRules.PlayerView) -> some View {
     VStack(spacing: 8) {
       HStack(spacing: 6) {
@@ -146,7 +152,7 @@ struct PokerView: View {
           }
         }
       }
-      .frame(maxWidth: page.isLarge ? 280 * page.scale : nil)
+      .frame(maxWidth: boardWidth)
       Text("Pot \(view.result?.pot ?? view.pot)")
         .font(.title3.bold().monospacedDigit())
         .accessibilityIdentifier("pot")

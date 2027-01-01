@@ -813,3 +813,4 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S34-03 [auto] A match and a rematch between two pairs finish over links that break
 - [ ] S34-04 [auto] UI test: four shots go round the table, and Pool is there for four but not for three
 - [ ] S34-05 [device] Four finish a match on their own devices
+- [ ] S34-06 [auto] UI test: every game for four fits with four players, also on the smallest iPhone and iPad

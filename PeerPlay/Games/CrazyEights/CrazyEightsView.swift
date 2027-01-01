@@ -12,7 +12,7 @@ struct CrazyEightsView: View {
 
   var body: some View {
     if let view = match.view {
-      GamePage(spacing: 20) {
+      GamePage(spacing: seats.isPair ? 20 : 14) {
         if seats.isPair {
           Text(cardsText(match.me.other, view))
             .foregroundStyle(.palette(.secondaryText))
@@ -56,7 +56,7 @@ struct CrazyEightsView: View {
         )
         .padding(.horizontal, Spacing.text)
         // Two rows of cards must fit below the others.
-        .frame(maxWidth: page.isLarge ? 320 * page.scale : nil)
+        .frame(maxWidth: page.isLarge || !seats.isPair ? 320 * page.scale : nil)
       }
       .confirmationDialog(
         "Choose the next suit", isPresented: isChoosingSuit, titleVisibility: .visible
@@ -86,7 +86,10 @@ struct CrazyEightsView: View {
     }
   }
 
-  private var pileWidth: CGFloat { page.isLarge ? 80 * page.scale : 104 }
+  private var pileWidth: CGFloat {
+    if !seats.isPair { return 68 * page.scale }
+    return page.isLarge ? 80 * page.scale : 104
+  }
 
   private var isChoosingSuit: Binding<Bool> {
     Binding(get: { eight != nil }, set: { if !$0 { eight = nil } })
