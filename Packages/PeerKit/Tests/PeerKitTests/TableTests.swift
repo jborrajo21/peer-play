@@ -7,6 +7,7 @@ import LiarsDiceRules
 import PokerRules
 import ScopaRules
 import Testing
+import WavelengthRules
 
 @testable import PeerKit
 
@@ -555,6 +556,19 @@ func playAtTable<Rules: GameRules>(
         return .raise(to: view.handNumber < 8 ? limits.lowerBound : limits.upperBound)
       }
       return view.toCall > 0 ? .call : .check
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S32-03: a match and a rematch of Wavelength finish at a table", arguments: [3, 4])
+  func wavelength(count: Int) async throws {
+    let outcomes = try await playAtTable(
+      of: count, .wavelength, WavelengthRules.self, dropAfter: 9
+    ) { view, me, generator in
+      if view.guess != nil { return view.isReady ? nil : .nextRound }
+      if view.guide == me { return generator.pick(view.choices).map { .choose($0) } }
+      guard view.guesser == me, view.scale != nil else { return nil }
+      return .guess(Place(generator.next(below: 101)))
     }
     #expect(outcomes.count == 2)
   }

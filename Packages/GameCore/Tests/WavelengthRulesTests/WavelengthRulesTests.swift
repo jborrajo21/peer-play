@@ -58,7 +58,7 @@ func aRound() throws {
   try Rules.apply(.nextRound, by: .host, to: &state)
   expectRefused(.nextRound, by: .host, in: state)
   #expect(!Rules.advance(&state, by: .seconds(1)) { 2 })
-  #expect(Rules.view(of: state, for: .guest).opponentIsReady)
+  #expect(Rules.view(of: state, for: .host).isReady && !Rules.view(of: state, for: .guest).isReady)
   try Rules.apply(.nextRound, by: .guest, to: &state)
   #expect(Rules.advance(&state, by: .zero) { 2 })
   // Players take turns, and no scale comes twice.
@@ -150,4 +150,83 @@ func damaged() throws {
   expectImpossible { $0.scale = Scale.all.first { !state.choices.contains($0) } }
   expectImpossible { $0.ready = [.host] }
   expectImpossible { ($0.scale, $0.guess) = (nil, Place(3)) }
+}
+
+// MARK: More than two
+
+@Test("S32-01: the next player sets the needle, and the guide goes round the table")
+func table() throws {
+  var state = Rules.initial(seed: 0, firstPlayer: .third, players: 4)
+  var guides: [Player] = []
+  for round in 1...8 {
+    #expect(Rules.advance(&state, by: .zero) { UInt64(round) })
+    let (guide, guesser) = (state.guide, state.guesser)
+    guides.append(guide)
+    #expect(guesser == state.players.next(after: guide))
+    for player in state.players where player != guide {
+      expectRefused(.choose(state.choices[0]), by: player, in: state)
+      #expect(Rules.view(of: state, for: player).choices.isEmpty)
+    }
+    try Rules.apply(.choose(state.choices[0]), by: guide, to: &state)
+    // The target stays hidden from everyone who could talk about it.
+    var other = state
+    other.target = Place(state.target.value == 40 ? 60 : 40)
+    for player in state.players where player != guide {
+      #expect(Rules.view(of: state, for: player) == Rules.view(of: other, for: player))
+    }
+    for player in state.players where player != guesser {
+      expectRefused(.guess(Place(1)), by: player, in: state)
+    }
+    try Rules.apply(.guess(state.target), by: guesser, to: &state)
+    #expect(state.players.allSatisfy { Rules.view(of: state, for: $0).target == state.target })
+    guard round < 8 else { break }
+    for player in state.players {
+      #expect(!Rules.advance(&state, by: .zero) { 1 })
+      try Rules.apply(.nextRound, by: player, to: &state)
+    }
+  }
+  #expect(guides == [.third, .fourth, .host, .guest, .third, .fourth, .host, .guest])
+  #expect(Rules.outcome(of: state) == .teamWin && state.points == 32)
+}
+
+@Test("S32-02: random matches of 3 and 4 finish after as many rounds for each guide")
+func randomTables() throws {
+  var results: [[Outcome]] = [[], []]
+  for seed in 0..<2_000 {
+    var generator = SplitMix64(seed: UInt64(seed))
+    let players = Player.table(of: 3 + seed % 2)
+    var state = Rules.initial(
+      seed: 0, firstPlayer: players[generator.next(below: players.count)], players: players.count)
+    var (total, guides): (Int, [Player: Int]) = (0, [:])
+    #expect(Rules.isPossible(state))
+    while Rules.outcome(of: state) == nil {
+      #expect(Rules.advance(&state, by: .zero) { generator.next() } && Rules.isPossible(state))
+      guides[state.guide, default: 0] += 1
+      try Rules.apply(.choose(state.choices[0]), by: state.guide, to: &state)
+      let guess = Place(state.target.value + generator.next(below: 41) - 20)
+      try Rules.apply(.guess(guess), by: state.guesser, to: &state)
+      total += Rules.points(for: guess, target: state.target)
+      #expect(state.points == total && Rules.isPossible(state))
+      if Rules.outcome(of: state) == nil {
+        for player in players { try Rules.apply(.nextRound, by: player, to: &state) }
+      }
+    }
+    #expect(guides.count == players.count && Set(guides.values).count == 1)
+    let outcome = try #require(Rules.outcome(of: state))
+    #expect(outcome == (total >= (players.count == 3 ? 20 : 18) ? .teamWin : .teamLoss))
+    results[seed % 2].append(outcome)
+  }
+  #expect(results.allSatisfy { $0.contains(.teamWin) && $0.contains(.teamLoss) })
+
+  var state = Rules.initial(seed: 0, firstPlayer: .host, players: 3)
+  _ = Rules.advance(&state, by: .zero) { 1 }
+  #expect(Rules.isPossible(state))
+  for damage: (inout Rules.State) -> Void in [
+    { $0.guide = .fourth }, { $0.players = [.host] }, { $0.players = [.guest, .host, .third] },
+    { $0.round = 10 }, { $0.ready = [.fourth] },
+  ] {
+    var copy = state
+    damage(&copy)
+    #expect(!Rules.isPossible(copy))
+  }
 }

@@ -297,6 +297,7 @@
     ) -> WavelengthRules.Move? {
       if view.guess != nil { return view.isReady ? nil : .nextRound }
       if view.guide == me { return view.choices.first.map { .choose($0) } }
+      guard view.guesser == me else { return nil }
       guard view.scale != nil else {
         guessing.round = 0
         return nil

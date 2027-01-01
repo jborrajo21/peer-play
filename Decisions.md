@@ -373,3 +373,11 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Are folded cards shown at the end? | Yes, everyone’s | The owner asked for it with two |
 | Somebody runs out of chips | They watch until the match ends | Buying in again would never end the match |
 | Who gets an odd chip? | Whoever comes first after the button | The usual rule |
+
+## Stage 32: Wavelength for three and four
+
+| Question | Decision | Why |
+|---|---|---|
+| Who sets the needle? | The player after the guide, once all have talked | One needle that several move at once would be confusing |
+| Do the others see it move? | No, only where it ends | They sit next to each other, and it keeps the links quiet |
+| Three players | 9 rounds and 20 points | With 8 rounds, two would be the guide more often than the third |
