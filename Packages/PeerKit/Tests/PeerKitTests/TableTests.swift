@@ -1,3 +1,4 @@
+import CrazyEightsRules
 import Foundation
 import GameCore
 import LiarsDiceRules
@@ -494,6 +495,24 @@ func playAtTable<Rules: GameRules>(
       view, me, _ in
       if view.result != nil { return view.isReady ? nil : .nextRound }
       return view.round > 0 && view.turn == me ? view.plays.first : nil
+    }
+    #expect(outcomes.count == 2)
+  }
+
+  @Test("S28-03: a match and a rematch of Crazy Eights finish at a table", arguments: [3, 4])
+  func crazyEights(count: Int) async throws {
+    let outcomes = try await playAtTable(
+      of: count, .crazyEights, CrazyEightsRules.self, dropAfter: 12
+    ) { view, me, generator in
+      guard view.turn == me else { return nil }
+      let playable = view.myHand.filter {
+        CrazyEightsRules.isPlayable($0, on: view.topCard, suit: view.suit)
+      }
+      if let card = playable.first {
+        let suit = card.rank == .eight ? Suit.allCases[generator.next(below: 4)] : nil
+        return .play(card, suit: suit)
+      }
+      return view.canDraw ? .draw : view.canPass ? .pass : nil
     }
     #expect(outcomes.count == 2)
   }

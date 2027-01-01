@@ -52,4 +52,44 @@ final class CrazyEightsUITests: XCTestCase {
     XCTAssertTrue(hasDrawn)
     XCTAssertTrue(hasPlayedAnEight)
   }
+
+  @MainActor
+  func test_S28_04_wholeMatchesOfThreeAndFour() {
+    for (arguments, others) in [
+      (["-players", "3"], ["Robin", "Sam"]),
+      (["-players", "4", "-playAsGuest", "crazyEights"], ["Sam", "Alex", "Robin"]),
+    ] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-loopback", "-seed", "42"] + arguments
+      app.launch()
+      if arguments.count == 2 { choose("crazyEights", in: app) }
+      let draw = app.buttons["draw"]
+      let pass = app.buttons["pass"]
+      let result = app.staticTexts["result"]
+      let playable = app.buttons.matching(
+        NSPredicate(format: "identifier BEGINSWITH 'card-' AND enabled == true"))
+      XCTAssertTrue(draw.waitForExistence(timeout: 20))
+      for name in others {
+        let label = NSPredicate(format: "label BEGINSWITH %@", "\(name) has ")
+        XCTAssertTrue(
+          app.descendants(matching: .any).matching(label).firstMatch.exists, name)
+      }
+      keepScreenshot("Crazy Eights of \(others.count + 1)")
+      let deadline = Date.now.addingTimeInterval(200)
+      while !result.exists, Date.now < deadline {
+        if playable.firstMatch.exists {
+          playable.firstMatch.tap()
+          let suit = app.buttons["Hearts"].firstMatch
+          if suit.waitForExistence(timeout: 0.5) { suit.tap() }
+        } else if draw.exists, draw.isEnabled {
+          draw.tap()
+        } else if pass.exists, pass.isEnabled {
+          pass.tap()
+        }
+        _ = result.waitForExistence(timeout: 0.3)
+      }
+      XCTAssertTrue(result.exists)
+      keepScreenshot("Crazy Eights result of \(others.count + 1)")
+    }
+  }
 }

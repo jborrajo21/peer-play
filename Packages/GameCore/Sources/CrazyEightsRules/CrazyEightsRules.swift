@@ -1,7 +1,10 @@
 import GameCore
 
 public enum CrazyEightsRules: GameRules {
-  static let handSize = 7
+  public static let tableSizes = [2, 3, 4]
+
+  /// Fewer cards for more players, so that a good part of the deck is left to draw.
+  static func handSize(for players: Int) -> Int { players == 2 ? 7 : 5 }
 
   public enum Action: Codable, Equatable, Sendable {
     case played(Card)
@@ -22,6 +25,11 @@ public enum CrazyEightsRules: GameRules {
     /// Passes in a row by players who could not draw.
     var stuckPasses = 0
     var lastAction: Action?
+    /// Whose action that was.
+    var lastPlayer: Player?
+
+    /// In the order of their turns.
+    var players: [Player] { Player.allCases.filter { hands[$0] != nil } }
 
     /// Whether any card is left to draw, counting discards that would be shuffled back in.
     var canDrawAny: Bool { !drawPile.isEmpty || discards.count > 1 }
@@ -35,7 +43,7 @@ public enum CrazyEightsRules: GameRules {
 
   public struct PlayerView: Codable, Equatable, Sendable {
     public let myHand: [Card]
-    public let opponentCardCount: Int
+    public let cardCounts: [Player: Int]
     public let topCard: Card
     /// The suit to follow. Differs from the top card's after an eight.
     public let suit: Suit
@@ -45,22 +53,31 @@ public enum CrazyEightsRules: GameRules {
     public let hasDrawn: Bool
     public let canDraw: Bool
     public let canPass: Bool
-    /// The other player's latest action, or this player's.
+    /// The latest action of anyone.
     public let lastAction: Action?
+    public let lastPlayer: Player?
   }
 
   public static func initial(seed: UInt64, firstPlayer: Player) -> State {
+    initial(seed: seed, firstPlayer: firstPlayer, players: 2)
+  }
+
+  public static func initial(seed: UInt64, firstPlayer: Player, players count: Int) -> State {
+    let players = Player.table(of: count)
+    let handSize = handSize(for: count)
     var generator = SplitMix64(seed: seed)
     var deck = Card.shuffledDeck(using: &generator)
     // An eight cannot start the discards, because nobody has named a suit.
-    while deck[deck.count - 2 * handSize - 1].rank == .eight { generator.shuffle(&deck) }
-    let first = Array(deck.suffix(handSize))
-    let second = Array(deck.dropLast(handSize).suffix(handSize))
-    deck.removeLast(2 * handSize)
+    while deck[deck.count - count * handSize - 1].rank == .eight { generator.shuffle(&deck) }
+    var hands: [Player: [Card]] = [:]
+    for player in [firstPlayer] + players.following(firstPlayer) {
+      hands[player] = deck.suffix(handSize)
+      deck.removeLast(handSize)
+    }
     let top = deck.removeLast()
     return State(
-      generator: generator, hands: [firstPlayer: first, firstPlayer.other: second],
-      drawPile: deck, discards: [top], suit: top.suit, turn: firstPlayer)
+      generator: generator, hands: hands, drawPile: deck, discards: [top], suit: top.suit,
+      turn: firstPlayer)
   }
 
   public static func isPlayable(_ card: Card, on top: Card, suit: Suit) -> Bool {
@@ -93,25 +110,41 @@ public enum CrazyEightsRules: GameRules {
       state.lastAction = .passed
       state.endTurn()
     }
+    state.lastPlayer = player
   }
 
   public static func view(of state: State, for player: Player) -> PlayerView {
     let isActive = state.turn == player && outcome(of: state) == nil
     return PlayerView(
       myHand: state.hands[player] ?? [],
-      opponentCardCount: state.hands[player.other]?.count ?? 0,
+      cardCounts: state.hands.mapValues(\.count),
       topCard: state.discards.last ?? Card(.two, of: state.suit), suit: state.suit,
       drawPileCount: state.drawPile.count, turn: state.turn, hasDrawn: state.hasDrawn,
       canDraw: isActive && !state.hasDrawn && state.canDrawAny,
-      canPass: isActive && canPass(in: state), lastAction: state.lastAction)
+      canPass: isActive && canPass(in: state), lastAction: state.lastAction,
+      lastPlayer: state.lastPlayer)
   }
 
   public static func outcome(of state: State) -> Outcome? {
+    let players = state.players
     let counts = state.hands.mapValues(\.count)
-    guard let host = counts[.host], let guest = counts[.guest] else { return nil }
-    let isOver = host == 0 || guest == 0 || state.stuckPasses >= 2
-    guard isOver else { return nil }
-    return host == guest ? .draw : .win(host < guest ? .host : .guest)
+    guard let fewest = counts.values.min(),
+      fewest == 0 || state.stuckPasses >= players.count
+    else { return nil }
+    let best = players.filter { counts[$0] == fewest }
+    if best.count == 1 { return .win(best[0]) }
+    return best.count == players.count ? .draw : .winners(best)
+  }
+
+  public static func isPossible(_ state: State) -> Bool {
+    let players = state.players
+    let cards = state.hands.values.flatMap { $0 } + state.drawPile + state.discards
+    return tableSizes.contains(players.count) && players == Player.table(of: players.count)
+      && players.contains(state.turn) && (state.lastPlayer.map(players.contains) ?? true)
+      && cards.count == 52 && Set(cards).count == 52 && !state.discards.isEmpty
+      && (0...players.count).contains(state.stuckPasses)
+      && (state.stuckPasses == 0 || !state.canDrawAny)
+      && state.discards.last.map { $0.rank == .eight || $0.suit == state.suit } == true
   }
 
   private static func canPass(in state: State) -> Bool { state.hasDrawn || !state.canDrawAny }
@@ -119,7 +152,7 @@ public enum CrazyEightsRules: GameRules {
 
 extension CrazyEightsRules.State {
   fileprivate mutating func endTurn() {
-    turn = turn.other
+    turn = players.next(after: turn)
     hasDrawn = false
   }
 

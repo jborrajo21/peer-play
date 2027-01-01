@@ -2,7 +2,7 @@
 
 Seventeen games for two iPhones or iPads in the same room, some of them for up to four, with no internet, router, hotspot or mobile data. Fourteen of them can also be played against the computer. Playing twelve of them over the internet is built, but hidden for now.
 
-Current stage: **27**
+Current stage: **28**
 
 ## 1. How this spec works
 
@@ -706,3 +706,16 @@ The host picks the first player at random for the first match, and the other pla
 - [ ] S27-04 [auto] A match and a rematch of 3 and 4 finish over links that break
 - [ ] S27-05 [auto] UI test: a round of three as the host and of two pairs as a guest, with everyone’s result
 - [ ] S27-06 [device] Three play a match of Scopa on their own devices and accept how it looks
+
+## Stage 28: Crazy Eights for three and four
+
+**Goal:** Crazy Eights at the table of Stage 26. Requested by the owner.
+
+- The rules are those for two. Turns go round the table, and three or four players get five cards each instead of seven.
+- The first with no cards left wins. If nobody can play or draw any more, whoever has the fewest cards wins, or several together.
+
+- [ ] S28-01 [auto] Turns go round, the match ends with the right winners, also when everyone is stuck, and everything that is refused for two is refused for more
+- [ ] S28-02 [auto] 2,000 random matches of 3 and 4 finish with all 52 cards, nobody’s view tells other hands or the draw pile, and damaged saves are refused
+- [ ] S28-03 [auto] A match and a rematch of 3 and 4 finish over links that break
+- [ ] S28-04 [auto] UI test: whole matches of three as the host and of four as a guest
+- [ ] S28-05 [device] Three play a match on their own devices and accept how it looks

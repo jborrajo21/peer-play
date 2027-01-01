@@ -5,7 +5,7 @@ import SwiftUI
 
 struct CrazyEightsView: View {
   let match: Match<CrazyEightsRules>
-  let opponent: String
+  let seats: Seats
   /// The eight being played, while its suit is chosen.
   @State private var eight: Card?
   @Environment(\.page) private var page
@@ -13,9 +13,21 @@ struct CrazyEightsView: View {
   var body: some View {
     if let view = match.view {
       GamePage(spacing: 20) {
-        Text(opponentText(view))
-          .foregroundStyle(.palette(.secondaryText))
-          .accessibilityIdentifier("opponent-cards")
+        if seats.isPair {
+          Text(cardsText(match.me.other, view))
+            .foregroundStyle(.palette(.secondaryText))
+            .accessibilityIdentifier("opponent-cards")
+        } else {
+          OthersGrid(seats: seats, turn: match.outcome == nil ? view.turn : nil) { player in
+            HStack(spacing: 8) {
+              CardView(card: nil, width: 22 * page.scale)
+              Text("\(view.cardCounts[player] ?? 0)").font(.title3.bold().monospacedDigit())
+            }
+            .accessibilityElement()
+            .accessibilityLabel(cardsText(player, view))
+          }
+          .padding(.horizontal, Spacing.text)
+        }
         table(view).playArea()
         VStack(spacing: 4) {
           Text(status(view))
@@ -63,8 +75,10 @@ struct CrazyEightsView: View {
       }
       .onChange(of: view.turn) { _, turn in
         eight = nil
-        guard turn == match.me, match.outcome == nil else { return }
-        let text = [lastAction(view), "Your turn"].compactMap { $0 }.joined(separator: ". ")
+        guard match.outcome == nil else { return }
+        let text = [lastAction(view), turn == match.me ? "Your turn" : nil].compactMap { $0 }
+          .joined(separator: ". ")
+        guard !text.isEmpty else { return }
         AccessibilityNotification.Announcement(text).post()
       }
     } else {
@@ -106,23 +120,28 @@ struct CrazyEightsView: View {
       && CrazyEightsRules.isPlayable(card, on: view.topCard, suit: view.suit)
   }
 
-  private func opponentText(_ view: CrazyEightsRules.PlayerView) -> String {
-    "\(opponent) has \(view.opponentCardCount) \(view.opponentCardCount == 1 ? "card" : "cards")"
+  private func cardsText(_ player: Player, _ view: CrazyEightsRules.PlayerView) -> String {
+    let count = view.cardCounts[player] ?? 0
+    return "\(seats.name(player)) has \(count) \(count == 1 ? "card" : "cards")"
   }
 
   private func status(_ view: CrazyEightsRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
-    return view.turn == match.me ? "Your turn" : "\(opponent)’s turn"
+    return seats.turn(of: view.turn)
   }
 
-  /// What the other player just did.
+  /// What another player just did.
   private func lastAction(_ view: CrazyEightsRules.PlayerView) -> String? {
-    guard view.turn == match.me, !view.hasDrawn else { return nil }
+    guard let player = view.lastPlayer, player != match.me,
+      !seats.isPair || view.turn == match.me
+    else { return nil }
+    let name = seats.name(player)
     switch view.lastAction {
     case .played(let card) where card.rank == .eight:
-      return "\(opponent) played the \(card.name) and chose \(view.suit.name)"
-    case .played(let card): return "\(opponent) played the \(card.name)"
-    case .drew, .passed: return "\(opponent) passed"
+      return "\(name) played the \(card.name) and chose \(view.suit.name)"
+    case .played(let card): return "\(name) played the \(card.name)"
+    case .drew: return "\(name) drew a card"
+    case .passed: return "\(name) passed"
     case nil: return nil
     }
   }
