@@ -187,8 +187,7 @@ struct MatchView: View {
       case let match as Match<ConnectFourRules>:
         ConnectFourView(match: match, opponent: session.opponentName)
       case let match as Match<DotsAndBoxesRules>:
-        DotsAndBoxesView(
-          match: match, myName: session.me.name, opponent: session.opponentName)
+        DotsAndBoxesView(match: match, seats: seats)
       case let match as Match<LiarsDiceRules>:
         LiarsDiceView(match: match, seats: seats)
       case let match as Match<DominoesRules>:

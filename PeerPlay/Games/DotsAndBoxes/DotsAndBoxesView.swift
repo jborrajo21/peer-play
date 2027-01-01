@@ -5,21 +5,21 @@ import SwiftUI
 
 struct DotsAndBoxesView: View {
   let match: Match<DotsAndBoxesRules>
-  let myName: String
-  let opponent: String
+  let seats: Seats
 
   var body: some View {
     if let view = match.view {
       GamePage(spacing: 20) {
         HStack(alignment: .firstTextBaseline) {
-          score("You", match.me, view)
-          Spacer()
-          score(opponent, match.me.other, view)
+          ForEach([match.me] + seats.others, id: \.self) { player in
+            if player != match.me { Spacer(minLength: 0) }
+            score(player, view)
+          }
         }
         .padding(.horizontal, Spacing.text)
         DotsBoard(
-          view: view, me: match.me, initials: [match.me: myName, match.me.other: opponent],
-          opponent: opponent
+          view: view, me: match.me, colours: colours,
+          initials: seats.others.reduce(into: [:]) { $0[$1] = seats.name($1) }
         ) { line in
           guard isMyTurn(view), !view.lines.contains(line) else { return }
           match.play(.init(line: line))
@@ -40,16 +40,25 @@ struct DotsAndBoxesView: View {
     }
   }
 
-  private func score(
-    _ name: String, _ player: Player, _ view: DotsAndBoxesRules.PlayerView
-  ) -> some View {
+  /// This player always has the same one.
+  private var colours: [Player: Palette] {
+    Dictionary(uniqueKeysWithValues: zip([match.me] + seats.others, Palette.players))
+  }
+
+  private func score(_ player: Player, _ view: DotsAndBoxesRules.PlayerView) -> some View {
     let isMe = player == match.me
-    return VStack(alignment: isMe ? .leading : .trailing, spacing: 2) {
-      Text(name).lineLimit(1)
+    let isNext = !seats.isPair && player == view.turn && match.outcome == nil
+    return VStack(
+      alignment: isMe ? .leading : player == seats.others.last ? .trailing : .center, spacing: 2
+    ) {
+      Text(isMe ? "You" : seats.name(player))
+        .fontWeight(isNext ? .bold : nil)
+        .lineLimit(1)
       Text("\(view.score(of: player))")
         .font(.title.bold().monospacedDigit())
-        .foregroundStyle(.palette(isMe ? .accent : .opponent))
-        .accessibilityIdentifier(isMe ? "my-boxes" : "opponent-boxes")
+        .foregroundStyle(.palette(colours[player] ?? .text))
+        .accessibilityIdentifier(
+          isMe ? "my-boxes" : player == seats.others[0] ? "opponent-boxes" : "boxes-\(player)")
     }
     .accessibilityElement(children: .combine)
   }
@@ -60,7 +69,10 @@ struct DotsAndBoxesView: View {
 
   private func status(_ view: DotsAndBoxesRules.PlayerView) -> String {
     if match.outcome != nil { return "Game over" }
-    return isMyTurn(view) ? "Your turn" : "\(opponent)’s turn"
+    if match.isMovePending, view.turn == match.me {
+      return seats.isPair ? seats.turn(of: match.me.other) : " "
+    }
+    return seats.turn(of: view.turn)
   }
 
   private func announce(
@@ -69,12 +81,12 @@ struct DotsAndBoxesView: View {
     // The result screen announces the end.
     guard match.outcome == nil, let line = now.lines.last, now.lines.count > before.lines.count
     else { return }
-    let mine = now.score(of: match.me) - before.score(of: match.me)
-    let theirs = now.score(of: match.me.other) - before.score(of: match.me.other)
+    let player = before.turn
+    let taken = now.score(of: player) - before.score(of: player)
+    let name = player == match.me ? "You" : seats.name(player)
     var parts: [String] = []
-    if before.turn != match.me { parts.append("\(opponent) drew \(line.name)") }
-    if mine > 0 { parts.append("You got \(mine == 1 ? "a box" : "2 boxes")") }
-    if theirs > 0 { parts.append("\(opponent) got \(theirs == 1 ? "a box" : "2 boxes")") }
+    if player != match.me { parts.append("\(name) drew \(line.name(on: now.grid))") }
+    if taken > 0 { parts.append("\(name) got \(taken == 1 ? "a box" : "2 boxes")") }
     parts.append(status(now))
     AccessibilityNotification.Announcement(parts.joined(separator: ". ")).post()
   }
@@ -83,30 +95,31 @@ struct DotsAndBoxesView: View {
 private struct DotsBoard: View {
   let view: DotsAndBoxesRules.PlayerView
   let me: Player
+  let colours: [Player: Palette]
   let initials: [Player: String]
-  let opponent: String
   let onTap: (DotsAndBoxesRules.Line) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Around the outer dots, in lengths of a line.
   private static let margin = 0.22
-  private static let length = CGFloat(DotsAndBoxesRules.size) + 2 * margin
+
+  private var grid: DotsAndBoxesRules.Grid { view.grid }
 
   var body: some View {
     GeometryReader { proxy in
-      let unit = proxy.size.width / Self.length
+      let unit = proxy.size.width / (CGFloat(grid.size) + 2 * Self.margin)
       ZStack(alignment: .topLeading) {
-        ForEach(0..<DotsAndBoxesRules.boxCount, id: \.self) { box($0, unit) }
-        ForEach(DotsAndBoxesRules.Line.all, id: \.self) { stroke($0, unit) }
-        ForEach(0..<(DotsAndBoxesRules.size + 1), id: \.self) { row in
-          ForEach(0..<(DotsAndBoxesRules.size + 1), id: \.self) { column in
+        ForEach(0..<grid.boxCount, id: \.self) { box($0, unit) }
+        ForEach(grid.lines, id: \.self) { stroke($0, unit) }
+        ForEach(0..<(grid.size + 1), id: \.self) { row in
+          ForEach(0..<(grid.size + 1), id: \.self) { column in
             Circle()
               .fill(.palette(.text))
               .frame(width: unit * 0.17, height: unit * 0.17)
               .position(point(row, column, unit))
           }
         }
-        ForEach(DotsAndBoxesRules.Line.all, id: \.self) { target($0, unit) }
+        ForEach(grid.lines, id: \.self) { target($0, unit) }
       }
       .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: view)
     }
@@ -119,15 +132,16 @@ private struct DotsBoard: View {
   }
 
   private func middle(of line: DotsAndBoxesRules.Line, _ unit: CGFloat) -> CGPoint {
-    let start = point(line.row, line.column, unit)
-    return line.isHorizontal
+    let dot = grid.start(of: line)
+    let start = point(dot.row, dot.column, unit)
+    return grid.isHorizontal(line)
       ? CGPoint(x: start.x + unit / 2, y: start.y) : CGPoint(x: start.x, y: start.y + unit / 2)
   }
 
   @ViewBuilder private func box(_ box: Int, _ unit: CGFloat) -> some View {
     if let owner = view.owners[box] {
-      let corner = point(box / DotsAndBoxesRules.size, box % DotsAndBoxesRules.size, unit)
-      let colour = Color(owner == me ? .accent : .opponent)
+      let corner = point(box / grid.size, box % grid.size, unit)
+      let colour = Color(colours[owner] ?? .text)
       Rectangle()
         .fill(colour.opacity(Palette.takenOpacity))
         .overlay {
@@ -152,11 +166,12 @@ private struct DotsBoard: View {
     let isDrawn = view.lines.contains(line)
     let isLast = view.lines.last == line
     let width = unit * (isDrawn ? 0.1 : 0.03)
+    let isHorizontal = grid.isHorizontal(line)
     return Capsule()
       .fill(.palette(isLast ? .gate : isDrawn ? .text : .line))
       .frame(
-        width: line.isHorizontal ? unit * 0.9 : width,
-        height: line.isHorizontal ? width : unit * 0.9
+        width: isHorizontal ? unit * 0.9 : width,
+        height: isHorizontal ? width : unit * 0.9
       )
       .position(middle(of: line, unit))
       .accessibilityHidden(true)
@@ -165,12 +180,14 @@ private struct DotsBoard: View {
   /// The part of the board that is nearer to this line than to any other: a square on its corner,
   /// and next to the edge also what lies outside the dots.
   private func corners(of line: DotsAndBoxesRules.Line, _ unit: CGFloat) -> [CGPoint] {
-    let size = DotsAndBoxesRules.size
+    let size = grid.size
+    let isHorizontal = grid.isHorizontal(line)
+    let dot = grid.start(of: line)
     let middle = middle(of: line, unit)
-    let (across, along) = line.isHorizontal ? (line.row, line.column) : (line.column, line.row)
+    let (across, along) = isHorizontal ? (dot.row, dot.column) : (dot.column, dot.row)
     /// Lengths of a line from the middle, along the line and across it.
     func corner(_ along: CGFloat, _ across: CGFloat) -> CGPoint {
-      let (x, y) = line.isHorizontal ? (along, across) : (across, along)
+      let (x, y) = isHorizontal ? (along, across) : (across, along)
       return CGPoint(x: middle.x + x * unit, y: middle.y + y * unit)
     }
     func side(_ direction: CGFloat, isEdge: Bool) -> [CGPoint] {
@@ -202,7 +219,7 @@ private struct DotsBoard: View {
     .accessibilityElement()
     .accessibilityAddTraits(.isButton)
     .accessibilityAction { onTap(line) }
-    .accessibilityLabel(line.name)
+    .accessibilityLabel(line.name(on: grid))
     .accessibilityValue(isDrawn ? "drawn" : describeSides(of: line))
     .accessibilityIdentifier("line-\(line.index)")
     .position(x: area.midX, y: area.midY)
@@ -211,8 +228,8 @@ private struct DotsBoard: View {
   /// What a player sees at a glance: how many sides the boxes next to it have.
   private func describeSides(of line: DotsAndBoxesRules.Line) -> String {
     let drawn = Set(view.lines)
-    let sides = line.boxes.map { box in
-      DotsAndBoxesRules.sides[box].count(where: drawn.contains)
+    let sides = grid.boxes(of: line).map { box in
+      grid.sides[box].count(where: drawn.contains)
     }
     return "free, next to \(sides.count == 1 ? "a box" : "boxes") with "
       + sides.map(String.init).joined(separator: " and ") + " sides"
@@ -232,7 +249,9 @@ private struct Polygon: Shape {
 
 extension DotsAndBoxesRules.Line {
   /// Like "the line right of dot 2 in row 1".
-  fileprivate var name: String {
-    "the line \(isHorizontal ? "right of" : "below") dot \(column + 1) in row \(row + 1)"
+  fileprivate func name(on grid: DotsAndBoxesRules.Grid) -> String {
+    let (row, column) = grid.start(of: self)
+    let side = grid.isHorizontal(self) ? "right of" : "below"
+    return "the line \(side) dot \(column + 1) in row \(row + 1)"
   }
 }

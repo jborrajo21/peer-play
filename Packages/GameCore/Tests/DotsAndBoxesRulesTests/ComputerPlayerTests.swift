@@ -3,6 +3,8 @@ import Testing
 
 @testable import DotsAndBoxesRules
 
+private let grid = DotsAndBoxesRules.Grid.small
+
 /// Plays whole games between two levels. Returns how many points the first one made, with half
 /// a point for a draw. Every move has to be allowed.
 private func points(
@@ -63,14 +65,14 @@ func levels() async {
 
 /// Everything drawn but these.
 private func position(free: [DotsAndBoxesRules.Line]) -> DotsPosition {
-  DotsPosition(drawn: DotsAndBoxesRules.Line.all.filter { !free.contains($0) }.map(\.index))
+  DotsPosition(drawn: grid.lines.filter { !free.contains($0) }.map(\.index))
 }
 
 @Test("S20-04: hard leaves the last two boxes of a row, if that wins the next row")
 func refusing() {
   // Two rows of five boxes, each open at both ends. The first one has been opened at its left.
-  let first = (1...5).map { DotsAndBoxesRules.Line.vertical(row: 0, column: $0) }
-  let second = (0...5).map { DotsAndBoxesRules.Line.vertical(row: 2, column: $0) }
+  let first = (1...5).map { grid.vertical(row: 0, column: $0) }
+  let second = (0...5).map { grid.vertical(row: 2, column: $0) }
   var free = first + second
   var state = position(free: free)
   #expect(state.gift == 5)
@@ -91,8 +93,8 @@ func refusing() {
 @Test("S20-04: single boxes are taken before those in a row")
 func order() {
   // Three boxes in a row at the top left, open only to each other, and a single one further down.
-  let row = [DotsAndBoxesRules.Line.vertical(row: 0, column: 1), .vertical(row: 0, column: 2)]
-  let single = DotsAndBoxesRules.Line.vertical(row: 4, column: 0)
+  let row = [grid.vertical(row: 0, column: 1), grid.vertical(row: 0, column: 2)]
+  let single = grid.vertical(row: 4, column: 0)
   #expect(position(free: row + [single]).taking == single.index)
   #expect(position(free: row).taking == row[0].index)
 }
@@ -100,7 +102,7 @@ func order() {
 @Test("S20-04: medium and hard give nothing away while there is another way")
 func safety() {
   // Box 12 has two sides, so a third one would give it away. All others have none.
-  let sides = DotsAndBoxesRules.sides[12]
+  let sides = grid.sides[12]
   let state = DotsPosition(drawn: [sides[0].index, sides[2].index])
   #expect(!state.isSafe(sides[1].index) && !state.isSafe(sides[3].index))
   for seed in 0..<20 {

@@ -270,7 +270,7 @@ func playMatchAndRematch<Rules: GameRules>(
     let outcomes = try await playMatchAndRematch(
       .dotsAndBoxes, DotsAndBoxesRules.self, dropAfter: 20
     ) { view, me, generator in
-      let free = DotsAndBoxesRules.Line.all.filter { !view.lines.contains($0) }
+      let free = view.grid.lines.filter { !view.lines.contains($0) }
       return view.turn == me ? generator.pick(free).map { .init(line: $0) } : nil
     }
     #expect(outcomes.count == 2)

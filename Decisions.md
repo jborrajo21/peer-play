@@ -381,3 +381,11 @@ Choices made without the owner's explicit answer. Change any of them by editing 
 | Who sets the needle? | The player after the guide, once all have talked | One needle that several move at once would be confusing |
 | Do the others see it move? | No, only where it ends | They sit next to each other, and it keeps the links quiet |
 | Three players | 9 rounds and 20 points | With 8 rounds, two would be the guide more often than the third |
+
+## Stage 33: Dots and Boxes for three and four
+
+| Question | Decision | Why |
+|---|---|---|
+| How large is the board? | 36 boxes for three or four | Everyone gets about as many as with two, and lines are still easy to hit on a small phone |
+| Teams of two with four players? | No, everyone for themselves | The boxes are few enough for that |
+| Two have the most boxes | They win together | 36 boxes can end level, and another game would take long |

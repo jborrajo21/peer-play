@@ -70,4 +70,39 @@ final class DotsAndBoxesUITests: XCTestCase {
     XCTAssertTrue(["You won", "Robin won"].contains(result.label))
     keepScreenshot("Dots and Boxes result")
   }
+
+  @MainActor
+  func test_S33_06_wholeGamesOfThreeAndFour() {
+    for (arguments, others) in [
+      (["-players", "3"], ["Robin", "Sam"]),
+      (["-players", "4", "-playAsGuest", "dotsAndBoxes"], ["Sam", "Alex", "Robin"]),
+    ] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-loopback"] + arguments
+      app.launch()
+      if arguments.count == 2 { choose("dotsAndBoxes", in: app) }
+      XCTAssertTrue(app.buttons["line-83"].waitForExistence(timeout: 20))
+      for name in others {
+        XCTAssertTrue(
+          app.descendants(matching: .any)["\(name), 0"].firstMatch.exists, name)
+      }
+      let status = app.staticTexts["status"]
+      let result = app.staticTexts["result"]
+      let free = app.buttons.matching(NSPredicate(format: "value BEGINSWITH 'free'"))
+      let deadline = Date.now.addingTimeInterval(200)
+      var turns = 0
+      while !result.exists, Date.now < deadline {
+        guard status.exists, status.label == "Your turn" else { continue }
+        let count = free.count
+        // From the bottom, while the others draw from the top.
+        let last = free.element(boundBy: max(0, count - 1))
+        if last.exists { last.tap() }
+        turns += 1
+        if turns == 12 { keepScreenshot("Dots and Boxes of \(others.count + 1)") }
+      }
+      XCTAssertTrue(result.waitForExistence(timeout: 5))
+      XCTAssertTrue(result.label.hasSuffix(" won"), result.label)
+      keepScreenshot("Dots and Boxes result of \(others.count + 1)")
+    }
+  }
 }

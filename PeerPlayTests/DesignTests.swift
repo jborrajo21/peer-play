@@ -44,6 +44,7 @@ import Testing
         (.ball, .tableTop), (.whitePiece, .tableTop), (.batHandle, .table),
         (.highlight, .blackPiece), (.blackPiece, .ball),
       ] + GameReview.Quality.allCases.map { ($0.palette, .background) }
+      + Palette.players.map { ($0, .background) }
     for (pairs, minimum) in [(text, 4.5), (pieces, 3)] {
       for (a, b) in pairs {
         let light = contrast(a.values.light, b.values.light)
@@ -71,7 +72,7 @@ import Testing
     }
 
     // The last line in Dots and Boxes, next to boxes that somebody has.
-    for owner in [Palette.accent, .opponent] {
+    for owner in Palette.players {
       let (line, top, bottom) = (
         Palette.gate.values, owner.values, Palette.background.values
       )
