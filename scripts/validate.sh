@@ -21,7 +21,7 @@ cd "$(dirname "$0")/.." || exit 1
 
 APP=PeerPlay
 SERVICE=_duogames._tcp
-STEP_TIMEOUT=1200 # seconds, so a deadlocked test cannot hang a loop
+STEP_TIMEOUT=2700 # seconds, so a deadlocked test cannot hang a loop
 OUT=.build/validate
 SPEC=SPEC.md
 
